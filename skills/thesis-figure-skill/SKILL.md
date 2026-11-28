@@ -35,7 +35,7 @@ python scripts/figtool.py env
 | 模式 | 触发条件 | 路径 |
 |---|---|---|
 | **模板复用** | 用户要求套模板 / 匹配现有骨架 A–G | 选最贴合骨架 → 完整复制 → 全量替换内容与语义校正 |
-| **原创设计** | 用户要求从零原创 / 独特版面 / 复刻参考图 / 骨架改动 ≥3 处 | 以 `tikz-template.tex` 为起点按构造编写，复杂图拼装 snippets |
+| **原创设计** | 用户要求从零原创 / 独特版面 / 复刻参考图 / 骨架改动 ≥3 处 | 以 `tikz-template.tex` 为起点按构造编写，按需内嵌微图与公式 |
 | **沉淀入库** | 用户要求把已有 `.tex` 存进模板库 | 跳过下文，直接加载 `references/save-skeleton.md` |
 
 **交互决策规则**：
@@ -55,7 +55,7 @@ python scripts/figtool.py env
 - 审美准则与视觉审查：`references/design-and-review.md`
 
 **核心铁律（任何模式均必须遵守）**：
-1. **统一现代顶会视觉**：以 `references/tikz-template.tex` 为 preamble（自带跨平台静态无衬线字体级联 + 炭灰墨色 `inkMain` + 低饱和顶会柔色板 + `bending` 库）。**默认白底、零 `drop shadow`、零粗重深色标题栏、每图 ≤ 4–5 主色 + 1 Hero 强调色**；图中语言默认跟随用户输入语言。
+1. **统一经典 draw.io 温润学术视觉**：以 `references/tikz-template.tex` 为 preamble（内置跨平台静态无衬线字体级联 + 炭灰墨色 `inkMain` + 经典 draw.io 低饱和柔和色板 `#DAE8FC/#6C8EBF` 等 + `bending` 库）。**默认白底、零 `drop shadow`、零荧光刺眼色、每图 ≤ 4–5 主色 + 1 Hero 强调色**；图中语言默认跟随用户输入语言。
 2. **按构造布局（By-Construction）**：节奏常量集中定义；宏观模块用 `positioning` / `matrix` / `chains` 展开；分区放 `background` 层用 `fit` 包裹；长标签用 `text width` 换行；居中标题用 `calc` 中点；只有嵌入微图（热力图/曲线/柱图）在 `scope[shift={(parent.center)}]` 内使用局部坐标。
 3. **标准箭头与纯正交路由**：全部使用模板预定义样式（`arrow` / `arrow thick` / `arrow thin` / `arrow short` / `biarrow` / `residual` / `leader` / `fan_trunk`+`fan_stub`），禁止手写 `Stealth[scale=...]`。间距 `< 1.2cm` 必用 `arrow short`；对齐直连不加 `rounded corners`；非对齐走纯正交 90° 弯折并避免 `|-` 穿框。
 4. **模板复用防“拓扑绑架”**：若选定骨架的连线拓扑与用户论文数据流冲突（缺内部箭头、分发错位、缺闭环），**必须**用按构造锚点修改拓扑，绝不允许迁就旧骨架留下错误语义或残留旧标签。
@@ -96,7 +96,7 @@ python scripts/figtool.py build <file.tex> --print-width 15.5
 | TikZ 工程底线、按构造布局、路由宏与避坑 | `references/tikz-engineering.md` |
 | 图契约、顶会审美规范与 5 镜头视觉审查 | `references/design-and-review.md` |
 | 标准 preamble、字体级联与 canonical 样式 | `references/tikz-template.tex` |
-| 骨架 A–G 选型表与 21 个微图零件预览 | `references/tikz-snippets/README.md` |
+| 黄金骨架库 A–G 选型表与预览 | `references/tikz-snippets/README.md` |
 | 扩展色值与语义映射对照 | `references/tikz-colors.md` |
 | 分层架构图专项 | `references/layered-architecture.md` |
 | 时序交互图专项 | `references/sequence-diagram.md` |

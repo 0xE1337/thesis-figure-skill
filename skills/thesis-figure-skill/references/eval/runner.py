@@ -3,15 +3,14 @@
 Regression Eval Harness for thesis-figure-skill (v2 — figtool.py powered).
 
 Tests:
-  1. All Gold-Standard Skeletons (A-G) -> must compile with 0 hard_errors & 0 candidate_errors
-  2. Representative library snippets -> must compile with 0 hard_errors
-  3. Negative lint fixtures (microslope, cjk-traps) -> figtool lint MUST exit 2
-  4. Negative overlap fixtures (overlapping-nodes, node-outside-zone) -> figtool build MUST exit 2
+  1. All 7 Gold-Standard Skeletons (A-G) -> must compile with 0 hard_errors & 0 candidate_errors
+  2. Negative lint fixtures (microslope, cjk-traps) -> figtool lint MUST exit 2
+  3. Negative overlap fixtures (overlapping-nodes, node-outside-zone) -> figtool build MUST exit 2
 
 Usage:
   python references/eval/runner.py                    # run full regression suite
   python references/eval/runner.py -k skeleton        # filter by substring
-  python references/eval/runner.py --update-previews  # also refresh skeleton preview PNGs
+  python references/eval/runner.py --update-previews  # also refresh lightweight 120 DPI skeleton previews
 """
 from __future__ import annotations
 
@@ -59,20 +58,10 @@ def discover() -> list[tuple[str, str, Path]]:
     # 1. All Gold-Standard Skeletons (A-G)
     for p in sorted(SNIPPETS.glob("example-skeleton-*.tex")):
         items.append(("skeleton__" + p.stem.replace("example-skeleton-", ""), "skeleton", p))
-    # 2. Library snippets from library.txt
-    manifest = FIXTURES / "library.txt"
-    if manifest.exists():
-        for line in manifest.read_text(encoding="utf-8").splitlines():
-            line = line.split("#", 1)[0].strip()
-            if not line:
-                continue
-            sp = SNIPPETS / line
-            if sp.exists():
-                items.append(("snippet__" + sp.stem, "snippet", sp))
-    # 3. Negative lint fixtures
+    # 2. Negative lint fixtures
     for p in sorted((FIXTURES / "negative" / "validator").glob("*.tex")):
         items.append(("neg_lint__" + p.stem, "neg-lint", p))
-    # 4. Negative PDF overlap fixtures
+    # 3. Negative PDF overlap fixtures
     for p in sorted((FIXTURES / "negative" / "overlap").glob("*.tex")):
         items.append(("neg_pdf__" + p.stem, "neg-pdf", p))
     return items
@@ -81,7 +70,7 @@ def discover() -> list[tuple[str, str, Path]]:
 def main() -> int:
     ap = argparse.ArgumentParser(description="thesis-figure-skill v2 regression harness")
     ap.add_argument("-k", "--filter", default="", help="Only run fixtures containing substring")
-    ap.add_argument("--update-previews", action="store_true", help="Refresh skeleton preview PNGs")
+    ap.add_argument("--update-previews", action="store_true", help="Refresh skeleton preview PNGs (120 DPI)")
     args = ap.parse_args()
 
     if not FIGTOOL.exists():
@@ -117,8 +106,8 @@ def main() -> int:
                 detail = f"exit={rc} hard={he} cand={ce}"
             else:
                 cmd = ["build", str(tex)]
-                if kind == "skeleton" and args.update_previews:
-                    cmd.extend(["--dpi", "180", "-o", str(PREVIEWS / f"{src.stem}.png")])
+                if args.update_previews:
+                    cmd.extend(["--dpi", "120", "-o", str(PREVIEWS / f"{src.stem}.png")])
                 else:
                     cmd.append("--no-render")
                 rc, data = run_figtool(cmd)
@@ -126,10 +115,7 @@ def main() -> int:
                 he = summ.get("hard_errors", -1)
                 ce = summ.get("candidate_errors", -1)
                 w = summ.get("warnings", 0)
-                if kind == "skeleton":
-                    ok = (he == 0 and ce == 0)
-                else:
-                    ok = (he == 0)
+                ok = (he == 0 and ce == 0)
                 detail = f"status={data.get('status')} hard={he} cand={ce} warn={w}"
                 if not ok:
                     errs = data.get("hard_errors", []) + data.get("candidate_errors", [])

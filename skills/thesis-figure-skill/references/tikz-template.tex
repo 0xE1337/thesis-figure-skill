@@ -1,8 +1,8 @@
 % =====================================================================
 % TikZ Unified Preamble & Canonical Styles (Single Source of Truth)
 % Cross-platform XeLaTeX portable (macOS / Windows / Linux / Overleaf)
-% Aesthetic: Modern NeurIPS / Nature — clean sans-serif UI + LaTeX math,
-% muted pastel fills, crisp borders, slate ink, zero drop shadows.
+% Aesthetic: Classic draw.io warm muted academic palette + clean sans-serif
+% typography + LaTeX math + crisp borders + zero drop shadows.
 % =====================================================================
 
 \documentclass[tikz,border=18pt]{standalone}
@@ -25,39 +25,38 @@
 % bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
 
-% --- Modern Academic Palette (Muted Fill + Crisp Stroke + Slate Ink) ---
-\definecolor{inkMain}{HTML}{1E293B}       % Slate-800 primary text
-\definecolor{inkSub}{HTML}{475569}        % Slate-600 secondary text / default arrows
-\definecolor{inkMuted}{HTML}{64748B}      % Slate-500 captions / leaders
+% --- Classic draw.io Warm Muted Academic Palette ---
+\definecolor{inkMain}{HTML}{2B303A}       % Warm slate-charcoal primary text
+\definecolor{inkSub}{HTML}{525866}        % Secondary text / default arrows
+\definecolor{inkMuted}{HTML}{7B8291}      % Captions / axis ticks / leaders
 
-\definecolor{acaBlueLine}{HTML}{2563EB}   \definecolor{acaBlueFill}{HTML}{EFF6FF}   \definecolor{acaBlueBg}{HTML}{F4F8FF}
-\definecolor{acaPurpleLine}{HTML}{7C3AED} \definecolor{acaPurpleFill}{HTML}{F5F3FF} \definecolor{acaPurpleBg}{HTML}{F8F5FF}
-\definecolor{acaTealLine}{HTML}{0D9488}   \definecolor{acaTealFill}{HTML}{F0FDFA}   \definecolor{acaTealBg}{HTML}{F2FCFA}
-\definecolor{acaGreenLine}{HTML}{059669}  \definecolor{acaGreenFill}{HTML}{ECFDF5}  \definecolor{acaGreenBg}{HTML}{F3FBF7}
-\definecolor{acaOrangeLine}{HTML}{D97706} \definecolor{acaOrangeFill}{HTML}{FFF7ED} \definecolor{acaOrangeBg}{HTML}{FFFBF5}
-\definecolor{acaRedLine}{HTML}{DC2626}    \definecolor{acaRedFill}{HTML}{FEF2F2}    \definecolor{acaRedBg}{HTML}{FFF5F5}
-\definecolor{acaGoldLine}{HTML}{B45309}   \definecolor{acaGoldFill}{HTML}{FEFCE8}   \definecolor{acaGoldBg}{HTML}{FEFDF2}
-\definecolor{acaGreyLine}{HTML}{64748B}   \definecolor{acaGreyFill}{HTML}{F8FAFC}   \definecolor{acaGreyBg}{HTML}{F8FAFC}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FDF3F2}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFBF0}
+\definecolor{acaTealLine}{HTML}{5A938E}   \definecolor{acaTealFill}{HTML}{D6ECE9}   \definecolor{acaTealBg}{HTML}{F2F9F8}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{F8F8F8}
 
-% Embedded data visualization palette (high-contrast cool/accent tones)
-\definecolor{vizBlue}{HTML}{2563EB}
-\definecolor{vizPurple}{HTML}{7C3AED}
-\definecolor{vizTeal}{HTML}{0D9488}
-\definecolor{vizAmber}{HTML}{D97706}
-\definecolor{vizRose}{HTML}{E11D48}
-\definecolor{heatLo}{HTML}{EFF6FF}
-\definecolor{heatMid}{HTML}{93C5FD}
-\definecolor{heatHi}{HTML}{1D4ED8}
+% Harmonized muted data-visualization accents (calm, print-safe)
+\definecolor{vizBlue}{HTML}{5B82B8}
+\definecolor{vizPurple}{HTML}{856198}
+\definecolor{vizGreen}{HTML}{6E9E54}
+\definecolor{vizTeal}{HTML}{4F8A85}
+\definecolor{vizAmber}{HTML}{C98F14}
+\definecolor{vizRose}{HTML}{B85450}
+\definecolor{heatLo}{HTML}{EEF4FC}
+\definecolor{heatMid}{HTML}{A4C0E4}
+\definecolor{heatHi}{HTML}{4E74A8}
 
-% Backwards-compatible aliases for legacy snippets
-\colorlet{zoneBlueBg}{acaBlueBg}     \colorlet{zoneGreenBg}{acaGreenBg}
-\colorlet{zonePurpleBg}{acaPurpleBg} \colorlet{zoneOrangeBg}{acaOrangeBg}
-\colorlet{zoneRedBg}{acaRedBg}       \colorlet{zoneYellowBg}{acaGoldBg}
+% Direct draw.io token aliases
 \colorlet{drawBlueFill}{acaBlueFill}     \colorlet{drawBlueLine}{acaBlueLine}
 \colorlet{drawGreenFill}{acaGreenFill}   \colorlet{drawGreenLine}{acaGreenLine}
 \colorlet{drawOrangeFill}{acaOrangeFill} \colorlet{drawOrangeLine}{acaOrangeLine}
 \colorlet{drawPurpleFill}{acaPurpleFill} \colorlet{drawPurpleLine}{acaPurpleLine}
 \colorlet{drawRedFill}{acaRedFill}       \colorlet{drawRedLine}{acaRedLine}
+\colorlet{drawGoldFill}{acaGoldFill}     \colorlet{drawGoldLine}{acaGoldLine}
 \colorlet{drawGreyFill}{acaGreyFill}     \colorlet{drawGreyLine}{acaGreyLine}
 
 \pgfdeclarelayer{background}
@@ -66,39 +65,37 @@
 % --- Canonical Styles (Single Source of Truth) ---
 \tikzset{
     every node/.style={font=\sffamily\footnotesize, text=inkMain},
-    % Standard module box: always pair with `text width=...` when labels can wrap
     base_box/.style={
         rectangle, rounded corners=4pt, align=center,
         minimum height=0.85cm, inner xsep=8pt, inner ysep=6pt,
         line width=0.8pt, text=inkMain,
     },
     hero_box/.style={
-        base_box, rounded corners=5pt, line width=1.35pt,
+        base_box, rounded corners=5pt, line width=1.3pt,
         fill=acaPurpleFill, draw=acaPurpleLine,
     },
     blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
-    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
-    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
     green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
     orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
     red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
     gold_node/.style={base_box, fill=acaGoldFill, draw=acaGoldLine},
+    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
     grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
-    % Soft container zone (place on background layer with `fit=(...)`)
     zone_box/.style={
         rectangle, rounded corners=6pt, line width=0.8pt,
         inner sep=10pt,
     },
     zone_pill/.style={
         rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
-        font=\sffamily\scriptsize\bfseries, line width=0.6pt,
+        font=\sffamily\scriptsize\bfseries, line width=0.65pt,
     },
     % Canonical arrows: tip scales automatically with line width (never hand-write Stealth[scale=...])
     arrow/.style={
         -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
         line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
     },
-    arrow thick/.style={arrow, line width=1.45pt, color=inkMain},
+    arrow thick/.style={arrow, line width=1.4pt, color=inkMain},
     arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
     arrow short/.style={
         -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
@@ -117,7 +114,6 @@
         densely dotted, line width=0.55pt, color=inkMuted,
         shorten >=2pt, shorten <=2pt,
     },
-    % Tree fan-out / fan-in: trunk+spine use `fan_trunk` (no tip/shorten); branches use `fan_stub`
     fan_trunk/.style={line width=0.95pt, color=inkSub},
     fan_stub/.style={
         -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
@@ -129,17 +125,6 @@
 
 \begin{document}
 \begin{tikzpicture}[node distance=0.8cm and 1.2cm]
-% ---- Single rhythm constants here ----
-% \newlength{\colw}\setlength{\colw}{4.2cm}
-
-% ---- Macro nodes via positioning / matrix / chains ----
-
-% ---- Connectors via node anchors ----
-
-% ---- Background zones via fit on background layer ----
-% \begin{pgfonlayer}{background}
-%   \node[zone_box, fill=acaBlueBg, draw=acaBlueLine!65, fit=(a)(b)] (z1) {};
-% \end{pgfonlayer}
-
+% ---- Rhythm constants -> Relative positioning -> Node anchor arrows -> Background fit zones ----
 \end{tikzpicture}
 \end{document}

@@ -10,12 +10,12 @@
 
 ## v2 核心升级亮点
 
-- **审美天花板拉高（NeurIPS / Nature 现代学术风）**：全面去除廉价阴影与粗重标题横幅，统一低饱和柔色分区 + 高对比细描边 + 炭灰墨色正文（`#1E293B`），支持每图 ≤ 4–5 主色 + 1 Hero 视觉焦点。
+- **经典 draw.io 温润学术审美（零阴影清爽版）**：坚持沉稳耐看的经典 draw.io 低饱和柔和色板（`#DAE8FC/#6C8EBF`、`#D5E8D4/#82B366`、`#FFE6CC/#D79B00`、`#E1D5E7/#9673A6` 等），去除廉价阴影与粗重标题横幅，搭配温和炭灰墨色（`#2B303A`），每图 ≤ 4–5 主色 + 1 Hero 视觉焦点。
 - **跨平台静态无衬线字体栈（Win / Mac / Linux / Overleaf 风格一致）**：生成代码内置 XeLaTeX 原生 `\IfFontExistsTF` 字体级联（中文优先 `PingFang SC` → `Source Han Sans SC` → `Noto Sans CJK SC` → `Microsoft YaHei` → `FandolHei`；英文优先 `Helvetica Neue` → `Arial` → `Liberation Sans`），自动拦截宋体退化与缺字。
 - **按构造布局 + 标准正交路由（高一次成图率）**：彻底废除绝对坐标手算，全面采用 `positioning` / `fit` / `matrix` / `calc` + 标准箭头宏（长/短/树状分叉 `fan_trunk` + `fan_stub`）+ `bending` 库，从根源消除斜线箭头、悬空箭头和改一处崩全局。
-- **Token 消耗大降 85%+**：合并收口原双 Skill 为单一自包含包，主 [SKILL.md](skills/thesis-figure-skill/SKILL.md) 精简至 7.7 KB（较旧版 60.9 KB 缩减 87%），必读静态规则从 ~239 KB 压缩至 27.5 KB，取消强制多子 Agent 重复审图和每轮长篇填表。
+- **Token 消耗大降 85%+**：合并收口原双 Skill 为单一自包含包，主 [SKILL.md](skills/thesis-figure-skill/SKILL.md) 精简至 7.7 KB（较旧版 60.9 KB 缩减 87%），必读静态规则从 ~239 KB 压缩至 27.5 KB，删除 21 个过时零散零件，取消强制多子 Agent 重复审图和每轮长篇填表。
 - **单命令跨平台工具链（零重型依赖）**：新增统一入口 [figtool.py](skills/thesis-figure-skill/scripts/figtool.py)，仅需 `xelatex` + `pymupdf` 即可一键完成静态检查、编译、缺字/宋体检测、PyMuPDF 几何防重叠检测与高分 PNG 渲染，不再依赖 `bash`、`fc-list`、`pdftoppm`、`pdfplumber`、`opencv` 或 `scikit-image`。
-- **7 套全翻新黄金骨架（A–G）+ 21 个微图零件**：补齐缺失的 **A 双栏对称架构**，并将 **E（多模态融合）** 与 **G（端-边-云联邦架构）** 打造为纯中文论文排版标杆，全部纳入 15 项自动化回归测试。
+- **7 套全翻新黄金骨架（A–G）**：补齐缺失的 **A 双栏对称架构**，并将 **E（多模态融合）** 与 **G（端-边-云联邦架构）** 打造为纯中文论文排版标杆，全部纳入自动化回归测试。
 
 ## 效果展示
 
@@ -64,7 +64,7 @@ npx skills add 0xE1337/thesis-figure-skill
 | 模式 | 触发方式 | 说明 |
 |------|---------|------|
 | **模板复用** | "用模板画一张 X 图" / 从骨架 A–G 中选取 | 复用 7 套经回归测试验证的按构造骨架（含 A 双栏对称、E/G 中文标杆），替换内容并按需调整拓扑。最稳最快 |
-| **原创设计** | "原创设计" / "独特版面" / "复刻这张截图" | 以 `tikz-template.tex` 为起点从零按构造布局，复杂图拼装 21 个微图零件 |
+| **原创设计** | "原创设计" / "独特版面" / "复刻这张截图" | 以 `tikz-template.tex` 为起点从零按构造布局，按需内嵌热力图/曲线/公式 |
 | **沉淀入库** | "把这张 `.tex` 存进模板库" | 自动编译校验并入库为新骨架，持续扩充模板资产 |
 
 > 若输入意图未明确，Agent 会先预判骨架贴合度，仅用一次简短提问合并确认“模板复用 vs 原创设计”与“极简 / 中等 / 复杂”档位；已明示需求则直接开画。
@@ -77,19 +77,20 @@ npx skills add 0xE1337/thesis-figure-skill
 本文提出一种基于知识图谱增强与双路冲突门控的医疗大模型问答框架...（粘贴论文段落）
 ```
 
-## 内置现代顶会配色
+## 内置经典 draw.io 温润学术配色
 
-已内置于 `references/tikz-template.tex`（炭灰正文 `#1E293B`，默认无阴影）：
+已内置于 `references/tikz-template.tex`（温和炭灰正文 `#2B303A`，默认无阴影、低饱和耐看）：
 
-| 语义 | 描边 `Line` | 卡片底 `Fill` | 分区底 `Bg` | 典型用途 |
+| 语义 | 边框 `Line` | 卡片底 `Fill` | 分区底 `Bg` | 典型用途 |
 |------|------------|--------------|------------|---------|
-| 蓝 (`acaBlue`) | `#2563EB` | `#EFF6FF` | `#F4F8FF` | 通用模块、输入 |
-| 紫 (`acaPurple`) | `#7C3AED` | `#F5F3FF` | `#F8F5FF` | 核心 Hero、决策层 |
-| 青 (`acaTeal`) | `#0D9488` | `#F0FDFA` | `#F2FCFA` | 安全、验证、辅助特征 |
-| 绿 (`acaGreen`) | `#059669` | `#ECFDF5` | `#F3FBF7` | 输出、创新点、正向提升 |
-| 橙 (`acaOrange`) | `#D97706` | `#FFF7ED` | `#FFFBF5` | 数据流、关键路由 |
-| 红 (`acaRed`) | `#DC2626` | `#FEF2F2` | `#FFF5F5` | 告警、损失、负向反馈 |
-| 灰 (`acaGrey`) | `#64748B` | `#F8FAFC` | `#F8FAFC` | 存储、基础设施、基线 |
+| 蓝 (`acaBlue`) | `#6C8EBF` | `#DAE8FC` | `#F2F6FC` | 通用模块、输入 |
+| 绿 (`acaGreen`) | `#82B366` | `#D5E8D4` | `#F2F8F1` | 核心输出、创新点、正向提升 |
+| 橙 (`acaOrange`) | `#D79B00` | `#FFE6CC` | `#FFF8EE` | 数据流、关键路由 |
+| 紫 (`acaPurple`) | `#9673A6` | `#E1D5E7` | `#F6F2F8` | 核心 Hero、决策层 |
+| 红 (`acaRed`) | `#B85450` | `#F8CECC` | `#FDF3F2` | 告警、损失、负向反馈 |
+| 黄 (`acaGold`) | `#D6B656` | `#FFF2CC` | `#FFFBF0` | 标注、阶段、辅助卡 |
+| 青 (`acaTeal`) | `#5A938E` | `#D6ECE9` | `#F2F9F8` | 安全、验证、辅助特征 |
+| 灰 (`acaGrey`) | `#666666` | `#F5F5F5` | `#F8F8F8` | 存储、基础设施、基线 |
 
 ## 环境要求（极简跨平台）
 

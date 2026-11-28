@@ -10,12 +10,12 @@ Works across **Claude Code, Antigravity, Codex, Cursor, and GPT** agents with na
 
 ## What's New in v2
 
-- **NeurIPS / Nature Aesthetic Ceiling**: Removed cheap drop shadows and heavy solid dark banners; standardized on muted pastel zone washes, crisp borders, slate ink (`#1E293B`), ≤ 4–5 hues + 1 Hero accent, and clear visual hierarchy.
+- **Classic draw.io Warm Muted Academic Aesthetic**: Preserves the calm, print-friendly draw.io pastel palette (`#DAE8FC/#6C8EBF`, `#D5E8D4/#82B366`, `#FFE6CC/#D79B00`, `#E1D5E7/#9673A6`, etc.) with shadow-free crisp borders, warm charcoal ink (`#2B303A`), ≤ 4–5 hues + 1 Hero accent, and clear visual hierarchy.
 - **Portable Static Sans-Serif Typography (Win / Mac / Linux / Overleaf)**: Every `.tex` ships with a native XeLaTeX `\IfFontExistsTF` font cascade (`PingFang SC` → `Source Han Sans SC` → `Noto Sans CJK SC` → `Microsoft YaHei` → `FandolHei`; Latin `Helvetica Neue` → `Arial` → `Liberation Sans`), while automatically blocking serif SimSun fallback and missing glyphs.
 - **Pure By-Construction Layout + Orthogonal Routing**: Eliminated conflicting absolute-coordinate instructions; enforces `positioning` / `fit` / `matrix` / `calc` + canonical arrow styles (`arrow`, `arrow short`, `fan_trunk` + `fan_stub`) + `bending` library to prevent diagonal connectors, floating tips, and cascading layout breakage.
-- **85%+ Token Reduction**: Consolidated into a single self-contained skill; core [SKILL.md](skills/thesis-figure-skill/SKILL.md) trimmed from 60.9 KB to 7.7 KB (-87%), upfront mandatory rules reduced from ~239 KB to 27.5 KB (-88.5%), replacing verbose 19-item essays and mandatory 4-subagent loops with deterministic script checks + exception-only visual review.
+- **85%+ Token Reduction**: Consolidated into a single self-contained skill; core [SKILL.md](skills/thesis-figure-skill/SKILL.md) trimmed from 60.9 KB to 7.7 KB (-87%), upfront mandatory rules reduced from ~239 KB to 27.5 KB (-88.5%), pruned 21 obsolete micro-snippets, and replaced verbose 19-item essays + mandatory 4-subagent loops with deterministic script checks + exception-only visual review.
 - **Single Cross-Platform Python CLI (Zero Heavy Dependencies)**: Unified [figtool.py](skills/thesis-figure-skill/scripts/figtool.py) runs static lint, XeLaTeX compile, font/glyph verification, pure-PyMuPDF geometric overlap checking, and PNG rendering in one command — requiring only `xelatex` + `pymupdf` (no `bash`, `fc-list`, `pdftoppm`, `pdfplumber`, `opencv`, or `scikit-image`).
-- **7 Refurbished Gold-Standard Skeletons (A–G) + 21 Snippets**: Added the missing **Skeleton A (Dual-Column Symmetric Architecture)** and elevated **Skeletons E & G** as Chinese thesis typography benchmarks, all verified by a 15-case automated regression suite.
+- **7 Refurbished Gold-Standard Skeletons (A–G)**: Added the missing **Skeleton A (Dual-Column Symmetric Architecture)** and elevated **Skeletons E & G** as Chinese thesis typography benchmarks, all verified by an automated regression suite.
 
 ## Gallery
 
@@ -64,22 +64,23 @@ Copy `skills/thesis-figure-skill/` into your AI agent's skills directory.
 | Mode | Trigger | Description |
 |------|---------|-------------|
 | **Template Reuse** | "use a template" / matches skeletons A–G | Copy one of 7 regression-tested by-construction skeletons (including A Dual-Column and E/G Chinese benchmarks), replace content, and adapt topology cleanly |
-| **Original Design** | "original layout", "design from scratch", "recreate this image" | Build from `tikz-template.tex` using by-construction idioms and compose from 21 micro-visualization snippets |
+| **Original Design** | "original layout", "design from scratch", "recreate this image" | Build from `tikz-template.tex` using by-construction idioms with embedded formulas and micro-charts |
 | **Save to Library** | "save this `.tex` as a new skeleton" | Validate, standardize, render preview, and register a new reusable skeleton |
 
-## Built-In Academic Palette
+## Built-In Classic draw.io Academic Palette
 
-Predefined in `references/tikz-template.tex` (slate ink `#1E293B`, shadow-free by default):
+Predefined in `references/tikz-template.tex` (warm charcoal ink `#2B303A`, shadow-free muted tones):
 
 | Role | Border (`Line`) | Card (`Fill`) | Zone (`Bg`) | Typical Usage |
 |------|-----------------|---------------|-------------|---------------|
-| Blue (`acaBlue`) | `#2563EB` | `#EFF6FF` | `#F4F8FF` | General modules, inputs |
-| Purple (`acaPurple`) | `#7C3AED` | `#F5F3FF` | `#F8F5FF` | Central Hero, core mechanism |
-| Teal (`acaTeal`) | `#0D9488` | `#F0FDFA` | `#F2FCFA` | Security, verification, auxiliary |
-| Green (`acaGreen`) | `#059669` | `#ECFDF5` | `#F3FBF7` | Outputs, contributions, gains |
-| Orange (`acaOrange`) | `#D97706` | `#FFF7ED` | `#FFFBF5` | Data flow, gating, emphasis |
-| Red (`acaRed`) | `#DC2626` | `#FEF2F2` | `#FFF5F5` | Warnings, loss, feedback loops |
-| Grey (`acaGrey`) | `#64748B` | `#F8FAFC` | `#F8FAFC` | Storage, infra, baselines |
+| Blue (`acaBlue`) | `#6C8EBF` | `#DAE8FC` | `#F2F6FC` | General modules, inputs |
+| Green (`acaGreen`) | `#82B366` | `#D5E8D4` | `#F2F8F1` | Outputs, contributions, gains |
+| Orange (`acaOrange`) | `#D79B00` | `#FFE6CC` | `#FFF8EE` | Data flow, gating, emphasis |
+| Purple (`acaPurple`) | `#9673A6` | `#E1D5E7` | `#F6F2F8` | Central Hero, core mechanism |
+| Red (`acaRed`) | `#B85450` | `#F8CECC` | `#FDF3F2` | Warnings, loss, feedback loops |
+| Gold (`acaGold`) | `#D6B656` | `#FFF2CC` | `#FFFBF0` | Annotations, stages, helper cards |
+| Teal (`acaTeal`) | `#5A938E` | `#D6ECE9` | `#F2F9F8` | Security, verification, auxiliary |
+| Grey (`acaGrey`) | `#666666` | `#F5F5F5` | `#F8F8F8` | Storage, infra, baselines |
 
 ## Requirements (Minimal & Cross-Platform)
 
