@@ -8,7 +8,7 @@
 
 > 输入论文文案/截图 → 4 行图契约 → 按构造生成 TikZ → 单命令零 Token 硬检与渲染 → 异常导向视觉微调 → 交付
 
-## v2 核心升级亮点
+## v3 核心升级亮点
 
 - **标准 draw.io 经典学术审美（通透无阴影）**：框图采用原版 draw.io 经典配色（`#DAE8FC/#6C8EBF`、`#D5E8D4/#82B366`、`#FFE6CC/#D79B00`、`#E1D5E7/#9673A6`、`#F8CECC/#B85450`）搭配纯黑清晰正文（`#000000`），内嵌数据微图采用清澈蓝紫数据色（`#3B82F6`/`#8B5CF6`/`#6D28D9`），去除廉价阴影与灰暗雾感。
 - **跨平台静态无衬线字体栈（Win / Mac / Linux / Overleaf 风格一致）**：生成代码内置 XeLaTeX 原生 `\IfFontExistsTF` 字体级联（中文优先 `PingFang SC` → `Source Han Sans SC` → `Noto Sans CJK SC` → `Microsoft YaHei` → `FandolHei`；英文优先 `Helvetica Neue` → `Arial` → `Liberation Sans`），自动拦截宋体退化与缺字。
@@ -19,7 +19,7 @@
 
 ## 效果展示
 
-### v2 零上下文盲测示例（附完整可编译 `.tex` 源码）
+### v3 零上下文盲测示例（附完整可编译 `.tex` 源码）
 
 | 多智能体双环记忆博弈（中文原创）[`.tex`](examples/11_evomind_multiagent.tex) | 4D 几何扩散框架（英文原创）[`.tex`](examples/12_geodiff_4d.tex) | 车路协同 V2X 感知架构（模板复用）[`.tex`](examples/13_v2x_perception.tex) |
 |:---:|:---:|:---:|

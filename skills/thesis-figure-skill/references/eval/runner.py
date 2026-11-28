@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Regression Eval Harness for thesis-figure-skill (v2 — figtool.py powered).
+Regression Eval Harness for thesis-figure-skill (v3 — figtool.py powered).
 
 Tests:
   1. All 7 Gold-Standard Skeletons (A-G) -> must compile with 0 hard_errors & 0 candidate_errors
@@ -68,7 +68,7 @@ def discover() -> list[tuple[str, str, Path]]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="thesis-figure-skill v2 regression harness")
+    ap = argparse.ArgumentParser(description="thesis-figure-skill v3 regression harness")
     ap.add_argument("-k", "--filter", default="", help="Only run fixtures containing substring")
     ap.add_argument("--update-previews", action="store_true", help="Refresh skeleton preview PNGs (120 DPI)")
     args = ap.parse_args()

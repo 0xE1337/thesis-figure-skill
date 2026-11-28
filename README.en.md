@@ -8,7 +8,7 @@ Works across **Claude Code, Antigravity, Codex, Cursor, and GPT** agents with na
 
 > Thesis prose/screenshot → 4-line Figure Contract → By-Construction TikZ → Single-command zero-token lint/compile/overlap check → Exception-only visual polish → Delivery
 
-## What's New in v2
+## What's New in v3
 
 - **Authentic draw.io Classic Academic Aesthetic**: Uses exact standard draw.io pastel pairs (`#DAE8FC/#6C8EBF`, `#D5E8D4/#82B366`, `#FFE6CC/#D79B00`, `#E1D5E7/#9673A6`, `#F8CECC/#B85450`) with crisp `#000000` ink, clear data-viz accents (`#3B82F6`/`#8B5CF6`/`#6D28D9`), and shadow-free borders.
 - **Portable Static Sans-Serif Typography (Win / Mac / Linux / Overleaf)**: Every `.tex` ships with a native XeLaTeX `\IfFontExistsTF` font cascade (`PingFang SC` → `Source Han Sans SC` → `Noto Sans CJK SC` → `Microsoft YaHei` → `FandolHei`; Latin `Helvetica Neue` → `Arial` → `Liberation Sans`), while automatically blocking serif SimSun fallback and missing glyphs.
@@ -19,7 +19,7 @@ Works across **Claude Code, Antigravity, Codex, Cursor, and GPT** agents with na
 
 ## Gallery
 
-### v2 Blind Cold-Start Showcases (with Compilable `.tex` Sources)
+### v3 Blind Cold-Start Showcases (with Compilable `.tex` Sources)
 
 | EvoMind Multi-Agent Debate (ZH Original, [`.tex`](examples/11_evomind_multiagent.tex)) | GeoDiff-4D Geometry Diffusion (EN Original, [`.tex`](examples/12_geodiff_4d.tex)) | V2X Perception Architecture (Template Reuse, [`.tex`](examples/13_v2x_perception.tex)) |
 |:---:|:---:|:---:|
