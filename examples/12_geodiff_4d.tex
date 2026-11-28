@@ -1,0 +1,796 @@
+% 核心结论：GeoDiff-4D 通过多视角 Plücker 射线几何条件引导 4D 时空分解扩散主干去噪生成 4D 高斯原语，结合可微 4D 高斯渲染与光度几何联合监督，显著提升动态场景合成质量与视角一致性。
+% 图原型与档位：独立原创（三栏主方法流 + 底部紧凑定量对比面板） | 复杂 | 目标印刷宽 15.5cm
+% 证据层级：Hero（5秒视觉锚点）= 中央 4D 分解扩散主干（含 z_T->z_t->z_0 去噪轨迹带、三级分解注意力及稀疏模式微图、显式去噪公式）；支撑 = 左侧多视角输入与相机视锥/极线投影几何图 + 右侧可微 4D-GS 渲染与多模态监督闭环 + 底部 FVD/PSNR 定量对比面板
+% 删除测试：删去重复文字总结条与装饰性图标后，左栏几何投影原理、中栏 Hero 扩散机制、右栏可微渲染监督与底栏定量柱图各回答唯一问题，缺一不可。
+
+% =====================================================================
+% TikZ Unified Preamble & Canonical Styles (Single Source of Truth)
+% =====================================================================
+\documentclass[tikz,border=18pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}       % Crisp pure black box/body text
+\definecolor{inkSub}{HTML}{333333}        % Dark neutral arrows & subtitles
+\definecolor{inkMuted}{HTML}{555555}      % Clear axis ticks & secondary notes
+
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Clear data-visualization palette
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizTeal}{HTML}{14B8A6}
+\definecolor{vizAmber}{HTML}{F59E0B}
+\definecolor{vizRose}{HTML}{EF4444}
+\definecolor{heatLo}{HTML}{DBEAFE}
+\definecolor{heatMid}{HTML}{93C5FD}
+\definecolor{heatHi}{HTML}{3B82F6}
+\definecolor{maskLo}{HTML}{EDE9FE}
+\definecolor{maskHi}{HTML}{6D28D9}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Canonical Styles (Single Source of Truth) ---
+\tikzset{
+    every node/.style={font=\sffamily\footnotesize, text=inkMain},
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.84cm, inner xsep=5pt, inner ysep=4.5pt,
+        line width=0.85pt, text=inkMain,
+    },
+    hero_box/.style={
+        base_box, rounded corners=5pt, line width=1.35pt,
+        fill=acaPurpleFill, draw=acaPurpleLine,
+    },
+    blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+    green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
+    orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+    red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
+    gold_node/.style={base_box, fill=acaGoldFill, draw=acaGoldLine},
+    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
+    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+    canvas_card/.style={
+        rectangle, rounded corners=4.5pt, fill=white,
+        line width=0.85pt, inner sep=0pt,
+    },
+    zone_box/.style={
+        rectangle, rounded corners=6pt, line width=0.85pt,
+        inner sep=8pt,
+    },
+    zone_pill/.style={
+        rectangle, rounded corners=3pt, inner xsep=9pt, inner ysep=2.5pt,
+        font=\sffamily\footnotesize\bfseries, line width=0.75pt, text=inkMain,
+    },
+    % Canonical arrows (never hand-write Stealth[scale=...])
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+    },
+    arrow thick/.style={arrow, line width=1.35pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.85pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    },
+    biarrow/.style={
+        {Stealth[length=3.6pt 1.1, width'=0pt 0.56]}-{Stealth[length=3.6pt 1.1, width'=0pt 0.56]},
+        line width=0.9pt, shorten >=1pt, shorten <=1pt, color=acaPurpleLine!75!black,
+    },
+    residual/.style={
+        -{Stealth[length=4.2pt 1.2, width'=0pt 0.58]},
+        line width=0.95pt, densely dashed, rounded corners=5pt,
+        shorten >=2pt, color=acaPurpleLine!80!black,
+    },
+    leader/.style={
+        densely dotted, line width=0.55pt, color=inkMuted,
+        shorten >=2pt, shorten <=2pt,
+    },
+    fan_trunk/.style={line width=0.95pt, color=inkSub},
+    fan_stub/.style={
+        -{Stealth[length=4.2pt 1.1, width'=0pt 0.56, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=1.5pt, shorten <=0pt, color=inkSub,
+    },
+    tag/.style={font=\sffamily\scriptsize, text=inkSub, inner sep=2pt},
+    annot/.style={font=\sffamily\scriptsize, text=inkMuted, inner sep=2pt},
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=0.45cm and 1.55cm]
+
+% =====================================================================
+% Rhythm Constants (Single Source of Truth)
+% Total column inner height = 9.56cm across all 3 columns by construction
+% Total inner width across top row = 5.20 + 1.55 + 7.70 + 1.55 + 5.20 = 21.20cm
+% Symbol convention (zero overloading):
+%   v, v' in {1..V}: camera view index
+%   \tau  in {1..F}: scene video timestamp / frame index
+%   t     in {0..T}: diffusion denoising step (z_T -> z_t -> z_0)
+% =====================================================================
+\def\colLeftW{5.20cm}
+\def\colHeroW{7.70cm}
+\def\colRightW{5.20cm}
+\def\colGap{1.55cm}
+\def\rowGapLeft{0.40cm}
+\def\rowGapHero{0.38cm}
+\def\rowGapRight{0.50cm}
+\def\quantGap{1.35cm}
+
+% =====================================================================
+% ZONE 1 (LEFT): GEOMETRIC CONDITIONING
+% =====================================================================
+% 1A. Multi-View RGB Input Sequence Card (H = 2.25cm)
+\node[canvas_card, draw=acaBlueLine, minimum width=\colLeftW, minimum height=2.25cm]
+    (mv_card) at (0,0) {};
+
+\begin{scope}[shift={(mv_card.center)}]
+    \node[font=\sffamily\small\bfseries, text=acaBlueLine!65!black, anchor=north]
+        at (0, 1.03) {Multi-View RGB Inputs $\{I_{v,\tau}\}$};
+
+    % Stacked 3-view camera frames on left (shifted slightly up to give clean caption below)
+    \foreach \dx/\dy/\bg in {
+        -2.00/0.09/acaBlueFill!45,
+        -1.74/-0.03/acaBlueFill!70,
+        -1.48/-0.15/white} {
+        \fill[\bg, draw=acaBlueLine, line width=0.7pt, rounded corners=2pt]
+            (\dx, \dy-0.44) rectangle (\dx+1.24, \dy+0.40);
+    }
+    % Stylized dynamic scene silhouette inside front frame
+    \fill[acaBlueBg] (-1.45, -0.56) rectangle (-0.27, 0.22);
+    \fill[acaGreenFill!75] (-1.45, -0.56) rectangle (-0.27, -0.33);
+    \fill[vizBlue!30] (-1.13, -0.21) ellipse (0.16cm and 0.20cm);
+    \fill[vizBlue!58] (-0.95, -0.15) ellipse (0.18cm and 0.23cm);
+    \fill[vizPurple!85, draw=maskHi, line width=0.5pt] (-0.73, -0.09) ellipse (0.20cm and 0.25cm);
+    \fill[vizAmber!90] (-0.59, 0.10) circle (0.08cm);
+    \draw[acaBlueLine!75!black, line width=0.55pt, dashed] (-1.23, -0.23) -- (-0.73, -0.09);
+    % Clean collision-free view stack label underneath the frames
+    \node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine!65!black, anchor=north]
+        at (-1.12, -0.63) {Views $v{=}1\dots V$};
+
+    % Right-side compact input specs
+    \node[font=\sffamily\footnotesize, anchor=west, text=inkMain]
+        at (0.04, 0.24) {$V$ calibrated views};
+    \node[font=\sffamily\footnotesize, anchor=west, text=inkMain]
+        at (0.04, -0.14) {$F$ temporal frames};
+    \node[font=\sffamily\scriptsize, text=inkSub, fill=acaBlueBg, draw=acaBlueLine!65,
+          rounded corners=2pt, inner xsep=4pt, inner ysep=2pt, anchor=west]
+        at (0.04, -0.58) {$\mathbb{R}^{V \times F \times 3 \times H \times W}$};
+\end{scope}
+
+% 1B. Camera Frustum & Epipolar Ray Projection Schematic (H = 5.31cm)
+\node[canvas_card, draw=acaBlueLine, minimum width=\colLeftW, minimum height=5.31cm,
+      below=\rowGapLeft of mv_card] (geom_card) {};
+
+\begin{scope}[shift={(geom_card.center)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=acaBlueLine!65!black, anchor=north]
+        at (0, 2.50) {Camera Frustum \& Epipolar Rays};
+
+    % Coordinates for 2.5D two-view calibrated epipolar geometry
+    \coordinate (o1) at (-1.72, -0.94);
+    \coordinate (o2) at (1.72, -0.94);
+    \coordinate (P3d) at (0.0, 1.32);
+
+    % Left image plane Pi_1 (centered on ray intersection u1 = (-0.998, 0.009))
+    \coordinate (p1TL) at (-1.28, 0.44);
+    \coordinate (p1TR) at (-0.70, 0.24);
+    \coordinate (p1BR) at (-0.70, -0.38);
+    \coordinate (p1BL) at (-1.28, -0.18);
+
+    % Right image plane Pi_2 (mirror symmetric on u2 = (0.998, 0.009))
+    \coordinate (p2TR) at (1.28, 0.44);
+    \coordinate (p2TL) at (0.70, 0.24);
+    \coordinate (p2BL) at (0.70, -0.38);
+    \coordinate (p2BR) at (1.28, -0.18);
+
+    % Exact ray-plane intersections: o + 0.42*(P3d - o)
+    \coordinate (u1) at (-0.998, 0.009);
+    \coordinate (u2) at (0.998, 0.009);
+
+    % Shaded epipolar plane spanned by (o1, P3d, o2)
+    \fill[acaOrangeFill!55, opacity=0.65] (o1) -- (P3d) -- (o2) -- cycle;
+
+    % Back frustum rays
+    \draw[acaBlueLine!75, line width=0.65pt] (o1) -- (p1TL);
+    \draw[acaBlueLine!75, line width=0.65pt] (o1) -- (p1BL);
+    \draw[acaTealLine!75, line width=0.65pt] (o2) -- (p2TR);
+    \draw[acaTealLine!75, line width=0.65pt] (o2) -- (p2BR);
+
+    % Image planes Pi_1 and Pi_2
+    \fill[acaBlueFill!85, draw=acaBlueLine, line width=0.85pt]
+        (p1TL) -- (p1TR) -- (p1BR) -- (p1BL) -- cycle;
+    \fill[acaTealFill!85, draw=acaTealLine, line width=0.85pt]
+        (p2TL) -- (p2TR) -- (p2BR) -- (p2BL) -- cycle;
+
+    % Front frustum rays
+    \draw[acaBlueLine!90, line width=0.65pt] (o1) -- (p1TR);
+    \draw[acaBlueLine!90, line width=0.65pt] (o1) -- (p1BR);
+    \draw[acaTealLine!90, line width=0.65pt] (o2) -- (p2TL);
+    \draw[acaTealLine!90, line width=0.65pt] (o2) -- (p2BL);
+
+    % Epipolar line l_2 across Pi_2 passing directly through u2
+    \draw[acaOrangeLine!90!black, line width=1.25pt] (0.70, -0.16) -- (1.28, 0.18);
+
+    % Camera baseline (strictly horizontal)
+    \draw[inkMuted, densely dashed, line width=0.75pt] (o1) -- (o2);
+
+    % 3D Projection Rays r_1 and r_2 intersecting at P3d
+    \draw[vizBlue, line width=1.1pt] (o1) -- (u1);
+    \draw[arrow short, color=vizBlue, line width=1.1pt] (u1) -- (P3d);
+    \draw[vizTeal!85!black, line width=1.1pt] (o2) -- (u2);
+    \draw[arrow short, color=vizTeal!85!black, line width=1.1pt] (u2) -- (P3d);
+
+    % Optical centers, pixel projections, and 3D point
+    \fill[acaBlueLine!75!black] (o1) circle (2.2pt);
+    \fill[acaTealLine!75!black] (o2) circle (2.2pt);
+    \fill[vizBlue] (u1) circle (2.0pt);
+    \fill[vizTeal!85!black] (u2) circle (2.0pt);
+    \fill[maskHi, draw=white, line width=0.6pt] (P3d) circle (3.0pt);
+
+    % Crisp non-overlapping geometric labels
+    \node[font=\sffamily\footnotesize\bfseries, text=maskHi, anchor=south]
+        at (0.0, 1.44) {$P \in \mathbb{R}^3$};
+    \node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine!65!black, anchor=south east]
+        at (-0.52, 0.74) {$\mathbf{r}_1$};
+    \node[font=\sffamily\scriptsize\bfseries, text=acaTealLine!65!black, anchor=south west]
+        at (0.52, 0.74) {$\mathbf{r}_2$};
+    \node[font=\sffamily\scriptsize, text=inkMain, anchor=south east]
+        at (-1.30, 0.32) {$\Pi_1$};
+    \node[font=\sffamily\scriptsize, text=inkMain, anchor=south west]
+        at (1.30, 0.32) {$\Pi_2$};
+    \node[font=\sffamily\scriptsize\bfseries, text=acaOrangeLine!75!black, anchor=west]
+        at (1.36, 0.00) {$\ell_2$};
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=north]
+        at (-1.72, -1.04) {$C_1(\mathbf{o}_1)$};
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=north]
+        at (1.72, -1.04) {$C_2(\mathbf{o}_2)$};
+    \node[font=\sffamily\scriptsize, text=acaOrangeLine!70!black, align=center, anchor=center]
+        at (0.0, -0.20) {Epipolar\\Plane};
+    \node[font=\sffamily\scriptsize, text=inkMuted, anchor=north]
+        at (0.0, -1.02) {Baseline};
+
+    % Bottom Plucker ray embedding readout bar
+    \node[rectangle, rounded corners=3pt, fill=acaBlueBg, draw=acaBlueLine!70,
+          line width=0.7pt, minimum width=4.70cm, inner ysep=4.5pt,
+          font=\sffamily\footnotesize, text=inkMain, anchor=south]
+        at (0, -2.44) {Pl\"ucker Ray:\; $\mathbf{r} = (\mathbf{d},\, \mathbf{o}\!\times\!\mathbf{d}) \in \mathbb{R}^6$};
+\end{scope}
+
+% 1C. Ray-Conditioned Feature Tokenizer (H = 1.20cm)
+\node[blue_node, minimum width=\colLeftW, minimum height=1.20cm,
+      text width=4.75cm, below=\rowGapLeft of geom_card] (cond_card) {%
+    {\small\bfseries Ray-Conditioned Tokens $\mathbf{c}(\mathbf{r})$}\\[2pt]
+    {\scriptsize\color{inkSub} $\mathrm{Concat}\!\left[\mathcal{E}_{\text{img}}(I_{v,\tau}),\, \mathrm{MLP}(\mathbf{r}_v)\right]$}%
+};
+
+% Internal Zone 1 vertical connectors
+\draw[arrow short] (mv_card.south) -- (geom_card.north);
+\draw[arrow short] (geom_card.south) -- (cond_card.north);
+
+
+% =====================================================================
+% ZONE 2 (CENTER HERO): 4D DECOMPOSED DIFFUSION BACKBONE
+% =====================================================================
+% 2A. Visual Denoising Trajectory Strip (H = 2.25cm)
+\node[canvas_card, draw=acaPurpleLine, line width=1.15pt,
+      minimum width=\colHeroW, minimum height=2.25cm,
+      right=\colGap of mv_card] (traj_card) {};
+
+\begin{scope}[shift={(traj_card.center)}]
+    \node[font=\sffamily\small\bfseries, text=acaPurpleLine!65!black, anchor=north]
+        at (0, 1.03) {4D Latent Denoising Trajectory ($z_T \rightarrow z_t \rightarrow z_0$)};
+
+    % --- Micro-frame 1: Noisy Latent z_T ---
+    \coordinate (fT) at (-2.42, -0.04);
+    \fill[acaGreyBg, draw=acaGreyLine!80, line width=0.75pt, rounded corners=3pt]
+        ($(fT)+(-0.90,-0.48)$) rectangle ($(fT)+(0.90,0.48)$);
+    \foreach \nx/\ny/\nc in {
+        -0.72/0.32/vizBlue!75, -0.50/-0.22/acaPurpleLine!75, -0.34/0.18/acaGreyLine!70,
+        -0.18/-0.34/vizTeal!75, 0.05/0.26/vizBlue!70, 0.24/-0.12/maskHi!65,
+        0.46/0.34/vizAmber!75, 0.66/-0.26/acaGreyLine!80, -0.66/-0.02/maskHi!60,
+        -0.42/0.36/vizTeal!70, -0.20/0.02/vizAmber!70, 0.02/-0.22/vizBlue!80,
+        0.22/0.14/acaGreyLine!65, 0.42/-0.33/vizBlue!70, 0.60/0.08/vizPurple!75,
+        -0.56/-0.33/vizBlue!65, -0.08/0.35/acaPurpleLine!80, 0.35/0.02/vizTeal!75,
+        0.72/0.22/vizBlue!70, -0.30/-0.16/vizRose!60, 0.14/-0.34/vizAmber!70,
+        -0.70/0.14/acaGreyLine!70, 0.54/-0.12/vizPurple!70, -0.10/-0.08/vizBlue!65} {
+        \fill[\nc] ($(fT)+(\nx,\ny)$) circle (1.3pt);
+    }
+    \node[font=\sffamily\scriptsize, text=inkMain, anchor=north]
+        at ($(fT)+(0,-0.54)$) {Noisy $z_T \sim \mathcal{N}(0,I)$};
+
+    % --- Micro-frame 2: Intermediate Latent z_t ---
+    \coordinate (ft) at (0.0, -0.04);
+    \fill[acaPurpleBg, draw=acaPurpleLine, line width=0.8pt, rounded corners=3pt]
+        ($(ft)+(-0.90,-0.48)$) rectangle ($(ft)+(0.90,0.48)$);
+    \fill[vizBlue!35, opacity=0.75] ($(ft)+(-0.32,-0.06)$) ellipse (0.34cm and 0.22cm);
+    \fill[vizPurple!40, opacity=0.75] ($(ft)+(0.08,0.06)$) ellipse (0.37cm and 0.26cm);
+    \fill[vizTeal!35, opacity=0.75] ($(ft)+(0.36,-0.12)$) ellipse (0.27cm and 0.19cm);
+    \fill[vizAmber!35, opacity=0.75] ($(ft)+(0.16,0.22)$) ellipse (0.18cm and 0.13cm);
+    \foreach \nx/\ny in {-0.66/0.28, -0.52/-0.30, 0.62/0.30, 0.66/-0.28, -0.18/0.34, 0.40/-0.32} {
+        \fill[acaGreyLine!55] ($(ft)+(\nx,\ny)$) circle (1.1pt);
+    }
+    \draw[acaPurpleLine!75!black, densely dashed, line width=0.65pt]
+        ($(ft)+(-0.42,-0.12)$) -- ($(ft)+(0.44,0.16)$);
+    \node[font=\sffamily\scriptsize, text=inkMain, anchor=north]
+        at ($(ft)+(0,-0.54)$) {Intermediate $z_t$};
+
+    % --- Micro-frame 3: Clean 4D Gaussian Primitives z_0 ---
+    \coordinate (f0) at (2.42, -0.04);
+    \fill[white, draw=acaGreenLine, line width=0.85pt, rounded corners=3pt]
+        ($(f0)+(-0.90,-0.48)$) rectangle ($(f0)+(0.90,0.48)$);
+    \fill[vizTeal!45, draw=vizTeal!85!black, line width=0.55pt, rotate around={18:($(f0)+(-0.32,-0.15)$)}]
+        ($(f0)+(-0.32,-0.15)$) ellipse (0.28cm and 0.14cm);
+    \fill[vizBlue!50, draw=vizBlue!85!black, line width=0.55pt, rotate around={-22:($(f0)+(0.02,-0.02)$)}]
+        ($(f0)+(0.02,-0.02)$) ellipse (0.32cm and 0.18cm);
+    \fill[vizPurple!55, draw=maskHi, line width=0.6pt, rotate around={12:($(f0)+(0.33,0.08)$)}]
+        ($(f0)+(0.33,0.08)$) ellipse (0.26cm and 0.16cm);
+    \fill[vizAmber!65, draw=acaOrangeLine!85!black, line width=0.55pt]
+        ($(f0)+(0.24,0.26)$) ellipse (0.14cm and 0.09cm);
+    \draw[arrow short, color=maskHi, line width=0.75pt]
+        ($(f0)+(-0.54,-0.23)$) -- ($(f0)+(0.56,0.21)$);
+    \node[font=\sffamily\scriptsize\bfseries, text=acaGreenLine!60!black, anchor=north]
+        at ($(f0)+(0,-0.54)$) {4D Gaussians $z_0$};
+
+    % Symmetric horizontal denoising transition arrows
+    \draw[arrow short, color=acaPurpleLine!80!black] ($(fT)+(0.94,0)$) -- ($(ft)+(-0.94,0)$)
+        node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black] {$\epsilon_\theta$};
+    \draw[arrow short, color=acaPurpleLine!80!black] ($(ft)+(0.94,0)$) -- ($(f0)+(-0.94,0)$)
+        node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black] {$\epsilon_\theta$};
+\end{scope}
+
+% 2B. Cascaded 4D Decomposed U-Net / Diffusion Block (HERO CORE, H = 5.35cm)
+\node[canvas_card, draw=acaPurpleLine, line width=1.35pt,
+      minimum width=\colHeroW, minimum height=5.35cm,
+      below=\rowGapHero of traj_card] (unet_shell) {};
+
+\begin{scope}[shift={(unet_shell.center)}]
+    % Header inside Hero Core (generous gap between title and AdaLN(t))
+    \node[font=\sffamily\small\bfseries, text=acaPurpleLine!65!black, anchor=north west]
+        at (-3.65, 2.57) {4D Decomposed U-Net Block ($\times L$)};
+    \node[rectangle, rounded corners=3pt, fill=acaGoldFill, draw=acaGoldLine,
+          line width=0.7pt, inner xsep=5pt, inner ysep=2pt,
+          font=\sffamily\scriptsize\bfseries, text=inkMain, anchor=north east]
+        (adaln_pill) at (3.62, 2.57) {AdaLN($t$)};
+
+    % Three Cascaded Factorized Attention Blocks (strictly 2 crisp lines each, roomy 0.28cm gaps)
+    \node[blue_node, minimum width=4.95cm, minimum height=0.84cm, text width=4.68cm]
+        (attn_spatial) at (-1.12, 1.28) {%
+        {\footnotesize\bfseries 1. 3D Spatial Self-Attention}\\[1.5pt]
+        {\scriptsize\color{inkSub} Intra-frame multi-view layout ($[BF, N, C]$)}%
+    };
+
+    \node[teal_node, minimum width=4.95cm, minimum height=0.84cm, text width=4.68cm,
+          below=0.28cm of attn_spatial] (attn_temp) {%
+        {\footnotesize\bfseries 2. Temporal Cross-Frame Attention}\\[1.5pt]
+        {\scriptsize\color{inkSub} Motion coherence across $\tau{=}1\dots F$}%
+    };
+
+    \node[orange_node, minimum width=4.95cm, minimum height=0.84cm, text width=4.68cm,
+          below=0.28cm of attn_temp] (attn_epi) {%
+        {\footnotesize\bfseries 3. Epipolar-Guided Cross-Attention}\\[1.5pt]
+        {\scriptsize\color{inkSub} Ray-constrained sampling along epipolar $\ell_v$}%
+    };
+
+    % Residual summation node cleanly inside unet_shell with clear bottom margin
+    \node[circle, fill=acaPurpleFill, draw=acaPurpleLine, line width=0.85pt,
+          inner sep=1.5pt, font=\sffamily\scriptsize\bfseries, text=inkMain,
+          below=0.27cm of attn_epi] (res_add) {$+$};
+
+    % Crisp internal vertical cascade arrows (roomy 0.30cm shafts)
+    \draw[arrow short] (attn_spatial.south) -- (attn_temp.north);
+    \draw[arrow short] (attn_temp.south) -- (attn_epi.north);
+    \draw[arrow short] (attn_epi.south) -- (res_add.north);
+
+    % Mini 4x4 Factorized Attention Sparsity Pattern Glyphs (anchored BY CONSTRUCTION to block centers)
+    \coordinate (gX) at (1.98, 0);
+    % 1) Spatial: 2x2 block-diagonal attention map
+    \coordinate (gS) at (gX |- attn_spatial.center);
+    \foreach \r in {0,1,2,3} {
+        \foreach \c in {0,1,2,3} {
+            \pgfmathtruncatemacro{\samegrp}{((\r<2 && \c<2) || (\r>=2 && \c>=2)) ? 1 : 0}
+            \ifnum\samegrp=1
+                \fill[vizBlue!82] ($(gS)+(\c*0.17-0.34, 0.34-\r*0.17-0.17)$) rectangle ++(0.15, 0.15);
+            \else
+                \fill[heatLo] ($(gS)+(\c*0.17-0.34, 0.34-\r*0.17-0.17)$) rectangle ++(0.15, 0.15);
+            \fi
+        }
+    }
+    \draw[acaBlueLine, line width=0.55pt] ($(gS)+(-0.36,-0.36)$) rectangle ($(gS)+(0.36,0.36)$);
+    \node[font=\sffamily\scriptsize, text=inkMuted, anchor=west] at ($(gS)+(0.42,0)$) {Spatial};
+
+    % 2) Temporal: tri-diagonal banded attention map
+    \coordinate (gT) at (gX |- attn_temp.center);
+    \foreach \r in {0,1,2,3} {
+        \foreach \c in {0,1,2,3} {
+            \pgfmathtruncatemacro{\d}{abs(\r-\c)}
+            \ifnum\d=0
+                \fill[vizTeal!90] ($(gT)+(\c*0.17-0.34, 0.34-\r*0.17-0.17)$) rectangle ++(0.15, 0.15);
+            \else\ifnum\d=1
+                \fill[vizTeal!42] ($(gT)+(\c*0.17-0.34, 0.34-\r*0.17-0.17)$) rectangle ++(0.15, 0.15);
+            \else
+                \fill[acaTealBg] ($(gT)+(\c*0.17-0.34, 0.34-\r*0.17-0.17)$) rectangle ++(0.15, 0.15);
+            \fi\fi
+        }
+    }
+    \draw[acaTealLine, line width=0.55pt] ($(gT)+(-0.36,-0.36)$) rectangle ($(gT)+(0.36,0.36)$);
+    \node[font=\sffamily\scriptsize, text=inkMuted, anchor=west] at ($(gT)+(0.42,0)$) {Temp.};
+
+    % 3) Epipolar: sparse ray-correspondence band
+    \coordinate (gE) at (gX |- attn_epi.center);
+    \foreach \r in {0,1,2,3} {
+        \foreach \c in {0,1,2,3} {
+            \pgfmathtruncatemacro{\hit}{((\r+\c==3) || (\r==1 && \c==1)) ? 1 : 0}
+            \ifnum\hit=1
+                \fill[vizAmber!90] ($(gE)+(\c*0.17-0.34, 0.34-\r*0.17-0.17)$) rectangle ++(0.15, 0.15);
+            \else
+                \fill[acaOrangeBg] ($(gE)+(\c*0.17-0.34, 0.34-\r*0.17-0.17)$) rectangle ++(0.15, 0.15);
+            \fi
+        }
+    }
+    \draw[acaOrangeLine, line width=0.55pt] ($(gE)+(-0.36,-0.36)$) rectangle ($(gE)+(0.36,0.36)$);
+    \node[font=\sffamily\scriptsize, text=inkMuted, anchor=west] at ($(gE)+(0.42,0)$) {Epip.};
+
+    % Explicit Input Tap -> Block 1 + Orthogonal Residual Skip Bypass (clearly connected, decoupled from AdaLN)
+    \coordinate (skX)   at (3.56, 0);
+    \coordinate (skTap) at ($(attn_spatial.north)+(0, 0.24)$);
+    \coordinate (skTR)  at (skX |- skTap);
+    \coordinate (skBR)  at (skX |- res_add.east);
+    \draw[arrow short, color=acaPurpleLine!80!black] (skTap) -- (attn_spatial.north);
+    \fill[acaPurpleLine!80!black] (skTap) circle (2.0pt);
+    \draw[residual, line width=1.0pt] (skTap) -- (skTR) -- (skBR) -- (res_add.east);
+    \node[font=\sffamily\scriptsize, text=acaPurpleLine!65!black, anchor=south west]
+        at ($(res_add.east)+(1.05, 0.05)$) {U-Net Residual Skip};
+\end{scope}
+
+% 2C. Explicit Ray-Conditioned Denoising Objective Formula Card (H = 1.20cm)
+\node[canvas_card, draw=acaPurpleLine, line width=0.95pt,
+      minimum width=\colHeroW, minimum height=1.20cm,
+      below=\rowGapHero of unet_shell] (formula_card) {};
+
+\begin{scope}[shift={(formula_card.center)}]
+    \node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black, anchor=north]
+        at (0, 0.51) {Ray-Conditioned Denoising Objective};
+    \node[font=\sffamily\footnotesize, text=inkMain, anchor=south]
+        at (0, -0.50) {$\mathcal{L}_{\text{diff}} = \mathbb{E}_{z_0,\, \epsilon,\, t}\!\left[\left\|\epsilon - \epsilon_\theta\!\left(z_t,\, t,\, \mathbf{c}(\mathbf{r})\right)\right\|_2^2\right]$};
+\end{scope}
+
+% Internal Zone 2 vertical connections
+\draw[biarrow] (traj_card.south) -- (unet_shell.north)
+    node[midway, right=4pt, font=\sffamily\scriptsize, text=acaPurpleLine!65!black] {Iterative denoising $\epsilon_\theta$};
+\draw[arrow short, color=acaPurpleLine!80!black] (unet_shell.south) -- (formula_card.north);
+
+
+% =====================================================================
+% ZONE 3 (RIGHT): DIFFERENTIABLE 4D RENDERING & SUPERVISION
+% =====================================================================
+% 3A. Differentiable 4D Gaussian Splatting Renderer (H = 2.25cm)
+\node[green_node, minimum width=\colRightW, minimum height=2.25cm,
+      text width=4.80cm, right=\colGap of traj_card] (render_card) {%
+    {\small\bfseries\color{acaGreenLine!55!black} Differentiable 4D-GS Renderer}\\[3pt]
+    {\scriptsize\color{inkSub} Tile-based $\alpha$-blending at novel view $(v', \tau)$}\\[5pt]
+    {\footnotesize\color{inkMain} $\hat{C}(u) = \displaystyle\sum_{i=1}^{N} c_i\,\alpha_i \prod_{j<i}(1-\alpha_j)$}%
+};
+
+% 3B. Rendered Outputs: Side-by-side Visual RGB + Depth/Flow Cards (H = 4.01cm)
+\coordinate (out_top_mid) at ($(render_card.south)+(0, -\rowGapRight)$);
+
+\node[canvas_card, draw=acaGreenLine, minimum width=2.47cm, minimum height=4.01cm,
+      anchor=north east] (out_rgb) at ($(out_top_mid)+(-0.13, 0)$) {};
+
+\node[canvas_card, draw=acaTealLine, minimum width=2.47cm, minimum height=4.01cm,
+      anchor=north west] (out_geo) at ($(out_top_mid)+(0.13, 0)$) {};
+
+% Mini Rendered Novel-View RGB Visual inside out_rgb
+\begin{scope}[shift={(out_rgb.center)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=acaGreenLine!60!black, anchor=north]
+        at (0, 1.86) {Novel-View RGB};
+
+    % Mini rendered scene frame (1.96cm x 2.26cm)
+    \fill[acaBlueBg, draw=acaGreenLine!80, line width=0.7pt, rounded corners=2.5pt]
+        (-0.98, -0.98) rectangle (0.98, 1.28);
+    % Ground plane with subtle perspective lines
+    \fill[acaGreenFill!70] (-0.97, -0.97) rectangle (0.97, -0.40);
+    \draw[acaGreenLine!55, line width=0.45pt] (-0.97, -0.68) -- (0.97, -0.68);
+    \draw[acaGreenLine!55, line width=0.45pt] (-0.45, -0.40) -- (-0.82, -0.97);
+    \draw[acaGreenLine!55, line width=0.45pt] (0.00, -0.40) -- (0.00, -0.97);
+    \draw[acaGreenLine!55, line width=0.45pt] (0.45, -0.40) -- (0.82, -0.97);
+    % Rendered novel-view 4D dynamic subject + motion arrow
+    \fill[vizTeal!30] (-0.42, -0.06) ellipse (0.24cm and 0.37cm);
+    \fill[vizBlue!50] (-0.12, 0.06) ellipse (0.28cm and 0.42cm);
+    \fill[vizPurple!80, draw=maskHi, line width=0.6pt] (0.22, 0.22) ellipse (0.31cm and 0.46cm);
+    \fill[vizAmber!90, draw=acaOrangeLine!80!black, line width=0.45pt] (0.36, 0.60) circle (0.14cm);
+    \draw[arrow short, color=maskHi, line width=0.75pt] (-0.54, -0.14) -- (0.36, 0.26);
+
+    \node[font=\sffamily\footnotesize, text=inkMain, anchor=south]
+        at (0, -1.78) {$\hat{I}_{v',\tau}$};
+\end{scope}
+
+% Mini Rendered Depth & Optical Flow Maps inside out_geo
+\begin{scope}[shift={(out_geo.center)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=acaTealLine!60!black, anchor=north]
+        at (0, 1.86) {Depth \& Flow};
+
+    % Top sub-frame: Smooth Depth Map (1.96cm x 1.04cm)
+    \fill[acaBlueBg, draw=acaTealLine!80, line width=0.65pt, rounded corners=2pt]
+        (-0.98, 0.24) rectangle (0.98, 1.28);
+    \fill[heatLo] (-0.96, 0.26) rectangle (0.96, 0.56);
+    \fill[heatMid!75] (-0.60, 0.46) ellipse (0.48cm and 0.24cm);
+    \fill[heatHi!85] (0.18, 0.72) ellipse (0.42cm and 0.32cm);
+    \fill[maskHi!80] (0.26, 0.78) ellipse (0.20cm and 0.16cm);
+    \node[font=\sffamily\scriptsize\bfseries, text=inkMain, fill=white, fill opacity=0.84,
+          text opacity=1, inner sep=1.5pt, rounded corners=1.5pt, anchor=north west]
+        at (-0.92, 1.24) {Depth};
+
+    % Bottom sub-frame: Optical Flow Quiver Field (1.96cm x 1.04cm)
+    \fill[acaTealBg, draw=acaTealLine!80, line width=0.65pt, rounded corners=2pt]
+        (-0.98, -0.98) rectangle (0.98, 0.06);
+    \foreach \fx in {-0.62, -0.16, 0.30} {
+        \foreach \fy in {-0.72, -0.36} {
+            \draw[arrow short, color=vizTeal!80!black, line width=0.65pt]
+                (\fx, \fy) -- ++(0.32, 0.14);
+        }
+    }
+    \node[font=\sffamily\scriptsize\bfseries, text=inkMain, fill=white, fill opacity=0.84,
+          text opacity=1, inner sep=1.5pt, rounded corners=1.5pt, anchor=north west]
+        at (-0.92, 0.02) {Flow};
+
+    \node[font=\sffamily\footnotesize, text=inkMain, anchor=south]
+        at (0, -1.78) {$\hat{D}_{v',\tau},\; \hat{F}_{\tau\to\tau+1}$};
+\end{scope}
+
+% 3C. Photometric & Geometric Consistency Supervision Loss (H = 2.30cm, full loss terms aligned to outputs)
+\coordinate (loss_top_mid) at ($(out_rgb.south east)!0.5!(out_geo.south west) + (0, -\rowGapRight)$);
+\node[red_node, minimum width=\colRightW, minimum height=2.30cm,
+      text width=4.85cm, anchor=north] (loss_card) at (loss_top_mid) {%
+    {\small\bfseries\color{acaRedLine!60!black} Photometric \& Geometric Loss}\\[6pt]
+    {\scriptsize\color{inkMain} $\mathcal{L}_{\text{sup}} = \mathcal{L}_{\text{rgb}} + \lambda_d \mathcal{L}_{\text{depth}} + \lambda_f \mathcal{L}_{\text{flow}} + \lambda_e \mathcal{L}_{\text{epi}}$}\\[6pt]
+    {\scriptsize\color{inkSub} Multi-view warp + temporal flow consistency}%
+};
+
+% Internal Zone 3 Orthogonal 1->2 Fan-out and 2->1 Fan-in
+\coordinate (z3_sp1) at ($(render_card.south)+(0, -0.23)$);
+\draw[fan_trunk] (render_card.south) -- (z3_sp1);
+\draw[fan_trunk] (z3_sp1 -| out_rgb.north) -- (z3_sp1 -| out_geo.north);
+\draw[fan_stub] (z3_sp1 -| out_rgb.north) -- (out_rgb.north);
+\draw[fan_stub] (z3_sp1 -| out_geo.north) -- (out_geo.north);
+
+\coordinate (z3_sp2) at ($(out_rgb.south)+(0, -0.23)$);
+\draw[fan_trunk] (out_rgb.south) -- (z3_sp2);
+\draw[fan_trunk] (out_geo.south) -- (z3_sp2 -| out_geo.south);
+\draw[fan_trunk] (z3_sp2) -- (z3_sp2 -| out_geo.south);
+\draw[fan_stub] (z3_sp2 -| loss_card.north) -- (loss_card.north);
+
+
+% =====================================================================
+% BACKGROUND ZONES 1, 2, 3 (FIT BY CONSTRUCTION, MATCHED TOP & BOTTOM)
+% =====================================================================
+\begin{pgfonlayer}{background}
+    \node[zone_box, fill=acaBlueBg, draw=acaBlueLine,
+          fit=(mv_card)(geom_card)(cond_card)] (zone1) {};
+    \node[zone_box, fill=acaPurpleBg, draw=acaPurpleLine, line width=1.25pt,
+          fit=(traj_card)(unet_shell)(formula_card)] (zone2) {};
+    \node[zone_box, fill=acaGreenBg, draw=acaGreenLine,
+          fit=(render_card)(out_rgb)(out_geo)(loss_card)] (zone3) {};
+\end{pgfonlayer}
+
+% Zone Title Pills perched cleanly inside each Zone's top border width
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine, text=acaBlueLine!60!black]
+    at (zone1.north) {1. Geometric Conditioning};
+\node[zone_pill, fill=acaPurpleFill, draw=acaPurpleLine, text=acaPurpleLine!60!black, line width=1.0pt]
+    at (zone2.north) {2. 4D Decomposed Diffusion Backbone};
+\node[zone_pill, fill=acaGreenFill, draw=acaGreenLine, text=acaGreenLine!55!black]
+    at (zone3.north) {3. 4D-GS Rendering \& Supervision};
+
+
+% =====================================================================
+% INTER-ZONE MAIN DATA FLOW & SUPERVISION BACKPROP RAIL (PURE ORTHOGONAL)
+% =====================================================================
+% Top Spine: Multi-View RGB -> Denoising Trajectory -> Differentiable 4D-GS Renderer
+\coordinate (ch12) at ($(zone1.east)!0.5!(zone2.west)$);
+\coordinate (ch23) at ($(zone2.east)!0.5!(zone3.west)$);
+
+\draw[arrow thick] (mv_card.east) -- (traj_card.west);
+\node[font=\sffamily\scriptsize\bfseries, text=inkMain, anchor=south]
+    at ($(ch12 |- mv_card.east)+(0, 0.08)$) {Encode};
+
+\draw[arrow thick] (traj_card.east) -- (render_card.west);
+\node[font=\sffamily\scriptsize\bfseries, text=acaGreenLine!55!black, anchor=south]
+    at ($(ch23 |- traj_card.east)+(0, 0.08)$) {$z_0$};
+
+% Geometric Conditioning Stream: Ray Tokens c(r) -> Epipolar Cross-Attention
+\coordinate (ch12_rail) at ($(ch12)+(-0.22, 0)$);
+\draw[arrow thick, color=acaOrangeLine!80!black, rounded corners=5pt]
+    (cond_card.east) -- (ch12_rail |- cond_card.east) -- (ch12_rail |- attn_epi.west) -- (attn_epi.west);
+\node[font=\sffamily\scriptsize\bfseries, text=acaOrangeLine!75!black, anchor=west]
+    at ($(ch12_rail |- cond_card.east)!0.48!(ch12_rail |- attn_epi.west) + (0.06, 0)$) {$\mathbf{c}(\mathbf{r})$};
+
+% End-to-End Supervision Gradient Backpropagation Rail (3 clean segments in open corridor)
+\coordinate (fb_y) at ($(zone2.south)+(0, -0.58)$);
+\coordinate (fb_start) at (loss_card.south |- fb_y);
+\coordinate (fb_end)   at (formula_card.south |- fb_y);
+\draw[acaRedLine!85!black, densely dashed, line width=1.0pt] (loss_card.south) -- (fb_start);
+\draw[acaRedLine!85!black, densely dashed, line width=1.0pt] (fb_start) -- (fb_end);
+\draw[residual, color=acaRedLine!85!black, line width=1.0pt] (fb_end) -- (formula_card.south);
+\node[font=\sffamily\scriptsize\bfseries, text=acaRedLine!65!black, fill=white,
+      inner xsep=4pt, inner ysep=1.5pt, anchor=center]
+    at ($(fb_start)!0.5!(fb_end)$) {$\nabla_\theta \mathcal{L}_{\text{sup}}$ (Joint Optimization: $\mathcal{L}_{\text{total}} = \mathcal{L}_{\text{diff}} + \lambda \mathcal{L}_{\text{sup}}$)};
+
+
+% =====================================================================
+% ZONE 4 (BOTTOM): COMPACT QUANTITATIVE COMPARISON PANEL (FVD & PSNR)
+% Exact outer alignment: inner content spans mv_card.west .. render_card.east = 21.20cm
+% =====================================================================
+\coordinate (q_top_y) at ($(zone2.south)+(0, -\quantGap)$);
+
+% Sub-panel 4A: FVD Bar Chart (7.45cm)
+\node[canvas_card, draw=acaGreyLine!45, minimum width=7.45cm, minimum height=3.55cm,
+      anchor=north west] (q_fvd) at (mv_card.west |- q_top_y) {};
+
+% Sub-panel 4B: PSNR Bar Chart (7.45cm)
+\node[canvas_card, draw=acaGreyLine!45, minimum width=7.45cm, minimum height=3.55cm,
+      right=0.45cm of q_fvd] (q_psnr) {};
+
+% Sub-panel 4C: Compact Shared Legend & Key Gains Card (5.40cm)
+\node[canvas_card, fill=acaGreyBg, draw=acaGreyLine!50, minimum width=5.40cm, minimum height=3.55cm,
+      right=0.45cm of q_psnr] (q_leg) {};
+
+% --- Draw Chart (a): FVD (Lower is Better) ---
+\begin{scope}[shift={(q_fvd.center)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=north]
+        at (0.15, 1.69) {(a) Spatio-Temporal Quality: FVD ($\downarrow$)};
+
+    \coordinate (fvdO) at (-2.65, -1.08);
+    % Clean y-axis ticks (matched height 1.66cm to PSNR chart; scale = 1.66 / 400)
+    \foreach \val/\yh in {0/0.00, 200/0.83, 400/1.66} {
+        \draw[inkSub, line width=0.55pt] ($(fvdO)+(-0.08,\yh)$) -- ($(fvdO)+(0,\yh)$);
+        \node[font=\sffamily\scriptsize, text=inkMuted, anchor=east]
+            at ($(fvdO)+(-0.12,\yh)$) {\val};
+    }
+    \draw[arrow thin, color=inkSub] (fvdO) -- ++(0, 1.92);
+    \draw[inkSub, line width=0.65pt] (fvdO) -- ++(5.85, 0);
+
+    % Strictly proportional bars: h = val / 400 * 1.66
+    % 4D-fy: 342 -> 1.419 | 4DGen: 285 -> 1.183 | STAG4D: 218 -> 0.905 | Ours: 146 -> 0.606
+    \foreach \cx/\bh/\val/\lbl/\col/\bd/\isours in {
+        0.82/1.419/342/4D-fy/acaGreyLine!55/acaGreyLine!85/0,
+        2.20/1.183/285/4DGen/vizBlue!58/acaBlueLine!90/0,
+        3.58/0.905/218/STAG4D/vizTeal!72/acaTealLine!90/0,
+        4.96/0.606/146/Ours/vizPurple!88/maskHi/1} {
+        \fill[\col, draw=\bd, line width=0.75pt, rounded corners=1.2pt]
+            ($(fvdO)+(\cx-0.44, 0)$) rectangle ($(fvdO)+(\cx+0.44, \bh)$);
+        \ifnum\isours=1
+            \node[font=\sffamily\footnotesize\bfseries, text=maskHi, anchor=south]
+                at ($(fvdO)+(\cx, \bh+0.03)$) {\val};
+            \node[font=\sffamily\scriptsize\bfseries, text=maskHi, anchor=north]
+                at ($(fvdO)+(\cx, -0.08)$) {\lbl};
+            \node[rectangle, rounded corners=2pt, fill=acaPurpleFill, draw=acaPurpleLine,
+                  line width=0.55pt, inner xsep=3.5pt, inner ysep=1.2pt,
+                  font=\sffamily\scriptsize\bfseries, text=maskHi, anchor=south]
+                at ($(fvdO)+(\cx, \bh+0.44)$) {$-33.0\%$};
+        \else
+            \node[font=\sffamily\scriptsize, text=inkMain, anchor=south]
+                at ($(fvdO)+(\cx, \bh+0.03)$) {\val};
+            \node[font=\sffamily\scriptsize, text=inkSub, anchor=north]
+                at ($(fvdO)+(\cx, -0.08)$) {\lbl};
+        \fi
+    }
+\end{scope}
+
+% --- Draw Chart (b): PSNR (Higher is Better, Dynamic Y-Axis 20..35) ---
+\begin{scope}[shift={(q_psnr.center)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=north]
+        at (0.15, 1.69) {(b) Novel-View Fidelity: PSNR (dB $\uparrow$)};
+
+    \coordinate (psnrO) at (-2.65, -1.08);
+    % Dynamic y-axis [20, 35], scale = 1.66 / 15 = 0.11067
+    \foreach \val/\yh in {20/0.00, 25/0.553, 30/1.107, 35/1.66} {
+        \draw[inkSub, line width=0.55pt] ($(psnrO)+(-0.08,\yh)$) -- ($(psnrO)+(0,\yh)$);
+        \node[font=\sffamily\scriptsize, text=inkMuted, anchor=east]
+            at ($(psnrO)+(-0.12,\yh)$) {\val};
+    }
+    \draw[arrow thin, color=inkSub] (psnrO) -- ++(0, 1.92);
+    \draw[inkSub, line width=0.65pt] (psnrO) -- ++(5.85, 0);
+
+    % Strictly proportional bars: h = (val - 20) / 15 * 1.66
+    % 4D-fy: 24.1 -> 0.454 | 4DGen: 26.4 -> 0.708 | STAG4D: 28.2 -> 0.907 | Ours: 31.6 -> 1.284
+    \foreach \cx/\bh/\val/\lbl/\col/\bd/\isours in {
+        0.82/0.454/24.1/4D-fy/acaGreyLine!55/acaGreyLine!85/0,
+        2.20/0.708/26.4/4DGen/vizBlue!58/acaBlueLine!90/0,
+        3.58/0.907/28.2/STAG4D/vizTeal!72/acaTealLine!90/0,
+        4.96/1.284/31.6/Ours/vizPurple!88/maskHi/1} {
+        \fill[\col, draw=\bd, line width=0.75pt, rounded corners=1.2pt]
+            ($(psnrO)+(\cx-0.44, 0)$) rectangle ($(psnrO)+(\cx+0.44, \bh)$);
+        \ifnum\isours=1
+            \node[font=\sffamily\footnotesize\bfseries, text=maskHi, anchor=south]
+                at ($(psnrO)+(\cx, \bh+0.03)$) {\val};
+            \node[font=\sffamily\scriptsize\bfseries, text=maskHi, anchor=north]
+                at ($(psnrO)+(\cx, -0.08)$) {\lbl};
+            \node[rectangle, rounded corners=2pt, fill=acaPurpleFill, draw=acaPurpleLine,
+                  line width=0.55pt, inner xsep=3.5pt, inner ysep=1.2pt,
+                  font=\sffamily\scriptsize\bfseries, text=maskHi, anchor=south]
+                at ($(psnrO)+(\cx, \bh+0.39)$) {$+3.4$ dB};
+        \else
+            \node[font=\sffamily\scriptsize, text=inkMain, anchor=south]
+                at ($(psnrO)+(\cx, \bh+0.03)$) {\val};
+            \node[font=\sffamily\scriptsize, text=inkSub, anchor=north]
+                at ($(psnrO)+(\cx, -0.08)$) {\lbl};
+        \fi
+    }
+\end{scope}
+
+% --- Draw Compact Shared Legend & Key Takeaways Card ---
+\begin{scope}[shift={(q_leg.center)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=north west]
+        at (-2.42, 1.62) {Methods \& Key Gains};
+
+    % 2x2 crisp legend grid
+    \fill[acaGreyLine!55, draw=acaGreyLine!85, line width=0.6pt, rounded corners=1pt] (-2.38, 0.90) rectangle (-2.10, 1.12);
+    \node[font=\sffamily\scriptsize, text=inkMain, anchor=west] at (-2.00, 1.01) {4D-fy};
+
+    \fill[vizBlue!58, draw=acaBlueLine!90, line width=0.6pt, rounded corners=1pt] (-0.15, 0.90) rectangle (0.13, 1.12);
+    \node[font=\sffamily\scriptsize, text=inkMain, anchor=west] at (0.23, 1.01) {4DGen};
+
+    \fill[vizTeal!72, draw=acaTealLine!90, line width=0.6pt, rounded corners=1pt] (-2.38, 0.46) rectangle (-2.10, 0.68);
+    \node[font=\sffamily\scriptsize, text=inkMain, anchor=west] at (-2.00, 0.57) {STAG4D};
+
+    \fill[vizPurple!88, draw=maskHi, line width=0.7pt, rounded corners=1pt] (-0.15, 0.46) rectangle (0.13, 0.68);
+    \node[font=\sffamily\scriptsize\bfseries, text=maskHi, anchor=west] at (0.23, 0.57) {GeoDiff-4D (Ours)};
+
+    % Subtle divider
+    \draw[acaGreyLine!35, line width=0.6pt] (-2.38, 0.24) -- (2.38, 0.24);
+
+    % Concise quantitative summary callouts (3 crisp single-line bullets inside q_leg)
+    \node[rectangle, rounded corners=3pt, fill=acaPurpleBg, draw=acaPurpleLine!75,
+          line width=0.65pt, text width=4.50cm, inner xsep=5pt, inner ysep=5pt,
+          font=\sffamily\scriptsize, text=inkMain, align=left, anchor=north west]
+        at (-2.38, 0.06) {%
+        $\bullet$\;\textbf{$-33.0\%$ FVD} vs.\ STAG4D (sharp 4D)\\[4pt]
+        $\bullet$\;\textbf{$+3.4$ dB PSNR} on held-out novel views\\[4pt]
+        $\bullet$\;Pl\"ucker ray + epipolar attn.\ cuts drift%
+    };
+\end{scope}
+
+% Background Zone 4 Frame (exact same inner sep=8pt -> exact outer alignment with zone1..zone3!)
+\begin{pgfonlayer}{background}
+    \node[zone_box, fill=white, draw=acaGreyLine!80,
+          fit=(q_fvd)(q_psnr)(q_leg)] (zone4) {};
+\end{pgfonlayer}
+
+\node[zone_pill, fill=acaGreyFill, draw=acaGreyLine, text=inkMain, anchor=west]
+    at ($(zone4.north west)+(0.45, 0)$) {4. Quantitative Comparison (Dynamic Scene Synthesis)};
+
+
+% =====================================================================
+% FIGURE TITLE (CENTERED VIA CALC MIDPOINT)
+% =====================================================================
+\coordinate (title_mid) at ($(zone1.north west)!0.5!(zone3.north east)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+    at ($(title_mid)+(0, 0.52)$)
+    {GeoDiff-4D: Geometry-Guided 4D Spatio-Temporal Diffusion for Dynamic Scene Synthesis};
+
+\end{tikzpicture}
+\end{document}

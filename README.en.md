@@ -19,6 +19,12 @@ Works across **Claude Code, Antigravity, Codex, Cursor, and GPT** agents with na
 
 ## Gallery
 
+### v2 Blind Cold-Start Showcases (with Compilable `.tex` Sources)
+
+| EvoMind Multi-Agent Debate (ZH Original, [`.tex`](examples/11_evomind_multiagent.tex)) | GeoDiff-4D Geometry Diffusion (EN Original, [`.tex`](examples/12_geodiff_4d.tex)) | V2X Perception Architecture (Template Reuse, [`.tex`](examples/13_v2x_perception.tex)) |
+|:---:|:---:|:---:|
+| ![evomind_multiagent](examples/11_evomind_multiagent.png) | ![geodiff_4d](examples/12_geodiff_4d.png) | ![v2x_perception](examples/13_v2x_perception.png) |
+
 ### Data Visualization Hybrid
 
 | Transformer + Attention Heatmap | zkSNARK Pipeline + Elliptic Curve | Diffusion U-Net + Loss Curve |
@@ -101,7 +107,7 @@ python skills/thesis-figure-skill/scripts/figtool.py env
 # All-in-one static lint + XeLaTeX build + glyph/font check + PyMuPDF overlap check + PNG render
 python skills/thesis-figure-skill/scripts/figtool.py build figure.tex
 
-# Run maintainer regression harness (7 skeletons A-G + snippets + negative gates)
+# Run maintainer regression harness (7 skeletons A-G + negative gates)
 python skills/thesis-figure-skill/references/eval/runner.py
 ```
 

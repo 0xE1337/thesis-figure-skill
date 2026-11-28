@@ -19,6 +19,12 @@
 
 ## 效果展示
 
+### v2 零上下文盲测示例（附完整可编译 `.tex` 源码）
+
+| 多智能体双环记忆博弈（中文原创）[`.tex`](examples/11_evomind_multiagent.tex) | 4D 几何扩散框架（英文原创）[`.tex`](examples/12_geodiff_4d.tex) | 车路协同 V2X 感知架构（模板复用）[`.tex`](examples/13_v2x_perception.tex) |
+|:---:|:---:|:---:|
+| ![evomind_multiagent](examples/11_evomind_multiagent.png) | ![geodiff_4d](examples/12_geodiff_4d.png) | ![v2x_perception](examples/13_v2x_perception.png) |
+
 ### 数据可视化混合图
 
 | Transformer 架构 + 注意力热力图 | zkSNARK 密码学流水线 + 椭圆曲线 | 扩散模型 U-Net + 损失曲线 |
@@ -111,7 +117,7 @@ python skills/thesis-figure-skill/scripts/figtool.py env
 # 一键静态检查 + XeLaTeX 编译 + 缺字/宋体检测 + 几何防重叠 + PNG 渲染
 python skills/thesis-figure-skill/scripts/figtool.py build figure.tex
 
-# 运行维护者回归测试套件（覆盖 A–G 骨架 + 零件 + 负向闸门）
+# 运行维护者回归测试套件（覆盖 A–G 骨架 + 负向闸门）
 python skills/thesis-figure-skill/references/eval/runner.py
 ```
 

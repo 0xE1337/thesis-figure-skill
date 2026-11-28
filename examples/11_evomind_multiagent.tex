@@ -1,0 +1,704 @@
+% =====================================================================
+% 核心结论：EvoMind 通过双环演化记忆中枢、三角色黑板博弈共识场与沙箱双轨反思闭环，协同提升多步推理准确率并压缩 Token 开销。
+% 图原型与档位：独立原创（双环记忆 + 三角博弈核心 + 沙箱双轨反思 + 底部定量双曲线） | 复杂 | 目标印刷宽 15.5cm
+% 证据层级：Hero（5秒视觉锚点）= 中央多智能体辩论与共识博弈场（含三角交互、共享辩论黑板、共识收敛公式与角色能力雷达微图）；支撑 = 左侧双环演化记忆中枢、右侧沙箱执行与双轨反思闭环、底部辩论轮次准确率/Token双曲线面板
+% 删除测试：零重复总结条与纯装饰元素；删去任一面板都将丢失双环巩固机理、三体共识收敛条件、双轨反思分流或轮次效费比证据。
+% =====================================================================
+
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}       % Crisp pure black box/body text
+\definecolor{inkSub}{HTML}{333333}        % Dark neutral arrows & subtitles
+\definecolor{inkMuted}{HTML}{555555}      % Clear axis ticks & secondary notes
+
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Clear data-visualization palette
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizTeal}{HTML}{14B8A6}
+\definecolor{vizAmber}{HTML}{F59E0B}
+\definecolor{vizRose}{HTML}{EF4444}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Canonical Styles (Print-calibrated for 15.5cm width: body \small, labels \footnotesize) ---
+\tikzset{
+    every node/.style={font=\sffamily\small, text=inkMain},
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.88cm, inner xsep=5pt, inner ysep=5pt,
+        line width=0.9pt, text=inkMain,
+    },
+    hero_box/.style={
+        base_box, rounded corners=5pt, line width=1.35pt,
+        fill=white, draw=acaPurpleLine,
+    },
+    blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+    green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
+    orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+    red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
+    gold_node/.style={base_box, fill=acaGoldFill, draw=acaGoldLine},
+    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
+    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+    zone_box/.style={
+        rectangle, rounded corners=6pt, line width=0.9pt,
+        inner sep=8pt,
+    },
+    zone_pill/.style={
+        rectangle, rounded corners=3pt, inner xsep=8pt, inner ysep=3.5pt,
+        font=\sffamily\small\bfseries, line width=0.8pt, text=inkMain,
+    },
+    % Canonical arrows
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=1.0pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+    },
+    arrow thick/.style={arrow, line width=1.45pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.7pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.4pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.9pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    },
+    biarrow/.style={
+        {Stealth[length=4.5pt 1.2, width'=0pt 0.58]}-{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
+        line width=1.0pt, shorten >=2pt, shorten <=2pt, color=inkSub,
+    },
+    biarrow short/.style={
+        {Stealth[length=3.4pt 1.0, width'=0pt 0.55]}-{Stealth[length=3.4pt 1.0, width'=0pt 0.55]},
+        line width=0.9pt, shorten >=1pt, shorten <=1pt, color=inkSub,
+    },
+    residual/.style={
+        -{Stealth[length=4.8pt 1.2, width'=0pt 0.58]},
+        line width=1.05pt, densely dashed, rounded corners=5pt,
+        shorten >=2pt, color=acaPurpleLine!80!black,
+    },
+    leader/.style={
+        densely dotted, line width=0.55pt, color=inkMuted,
+        shorten >=2pt, shorten <=2pt,
+    },
+    fan_trunk/.style={line width=1.05pt, color=inkSub},
+    fan_stub/.style={
+        -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=1.0pt, shorten >=2pt, shorten <=0pt, color=inkSub,
+    },
+    tag/.style={font=\sffamily\footnotesize, text=inkSub, inner sep=2pt},
+    annot/.style={font=\sffamily\footnotesize, text=inkMuted, inner sep=2pt},
+    mini_card/.style={
+        rectangle, rounded corners=4pt, fill=white,
+        draw=acaPurpleLine!75, line width=0.85pt,
+    },
+    kg_chip/.style={
+        rectangle, rounded corners=2.5pt, inner xsep=3.5pt, inner ysep=1.5pt,
+        line width=0.65pt, font=\sffamily\footnotesize, text=inkMain,
+    },
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=0.62cm and 0.90cm]
+
+% ==================== Rhythm Constants ====================
+\def\colGap{1.18}       % Balanced horizontal gap for inter-zone labels
+\def\railPitch{0.65}    % Vertical pitch between dual feedback rails
+
+% =====================================================================
+% 1. CENTER HERO: 多智能体辩论与共识博弈场 (Primary Anchor at Origin)
+% =====================================================================
+
+% Central Shared Debate Blackboard
+\node[hero_box, text width=3.70cm, inner ysep=5.5pt] (bb) at (0,0) {
+    \textbf{共享辩论黑板}\\[2pt]
+    {\footnotesize\color{inkSub} 提案 $\mathcal{P}_t$ · 质询 $\mathcal{Q}_t$ · 状态 $y^{(t)}$}
+};
+
+% Top Vertex: Planner
+\node[blue_node, text width=3.05cm, above=0.68cm of bb] (planner) {
+    \textbf{规划者 Planner}\\[2pt]
+    {\footnotesize\color{inkSub} 任务分解与推理草案}
+};
+
+% Hero Zone Title Pill (pure academic phrasing, zero prompt jargon)
+\node[zone_pill, fill=acaPurpleFill, draw=acaPurpleLine,
+      text=acaPurpleLine!50!black, above=0.35cm of planner] (hero_pill) {
+    多智能体辩论与共识博弈场
+};
+
+% Bottom Vertices: Critic (left) & Verifier (right)
+\coordinate (tri_base) at ($(bb.south)+(0,-0.72cm)$);
+\node[orange_node, text width=2.95cm, anchor=north] (critic) at ($(tri_base)+(-2.45cm,0)$) {
+    \textbf{批判者 Critic}\\[2pt]
+    {\footnotesize\color{inkSub} 反例质询与逻辑审查}
+};
+\node[teal_node, text width=2.95cm, anchor=north] (verifier) at ($(tri_base)+(2.45cm,0)$) {
+    \textbf{工具验证者 Verifier}\\[2pt]
+    {\footnotesize\color{inkSub} 外部调用与证据核验}
+};
+
+% --- Hero Triangular & Blackboard Interactions ---
+% Planner <-> Blackboard (vertical straight biarrow)
+\draw[biarrow short, color=acaPurpleLine!80!black] (planner.south) -- (bb.north)
+    node[midway, right=3pt, tag] {草案/仲裁};
+
+% Critic <-> Blackboard (pure orthogonal, strictly outside bb width; crisp 2x2 stacked label avoids arc!)
+\coordinate (c_bb_out) at ($(critic.north)+(0.12cm,0)$);
+\draw[biarrow, rounded corners=5pt, color=acaOrangeLine!80!black]
+    (c_bb_out) |- (bb.west);
+\node[tag, align=center, anchor=east] at ($(c_bb_out)+( -0.10cm, 0.56cm)$) {质询\\读写};
+
+% Verifier <-> Blackboard (pure orthogonal, strictly outside bb width; crisp 2x2 stacked label avoids arc!)
+\coordinate (v_bb_out) at ($(verifier.north)+(-0.12cm,0)$);
+\draw[biarrow, rounded corners=5pt, color=acaTealLine!80!black]
+    (v_bb_out) |- (bb.east);
+\node[tag, align=center, anchor=west] at ($(v_bb_out)+( 0.10cm, 0.56cm)$) {实证\\校核};
+
+% Outer Triangle Cycle: Planner -> Critic -> Verifier -> Planner (semantically accurate direction!)
+\coordinate (c_arc_in) at ($(critic.north)+(-1.00cm,0)$);
+\coordinate (v_arc_out) at ($(verifier.north)+(1.00cm,0)$);
+
+\draw[arrow, color=acaBlueLine!80!black]
+    (planner.west) to[out=195, in=105] node[pos=0.30, above left=2pt, tag] (lbl_path) {草案送审} (c_arc_in);
+
+\draw[biarrow, color=inkSub]
+    (critic.east) -- (verifier.west)
+    node[midway, above=2pt, tag] {交叉辩驳};
+
+\draw[arrow, color=acaTealLine!80!black]
+    (v_arc_out) to[out=75, in=-15] node[pos=0.70, above right=2pt, tag] (lbl_evid) {证据反馈} (planner.east);
+
+% --- Hero Lower Row: Formula Card (left) & Role Capability Radar (right) ---
+% Align outer edges strictly with Critic west and Verifier east (total span ~8.0cm)
+\coordinate (hero_sub_top_L) at ($(critic.south west)+(0,-0.42cm)$);
+\coordinate (hero_sub_top_R) at ($(verifier.south east)+(0,-0.42cm)$);
+
+% Left Sub-Card: Consensus Convergence Formula (ample width 4.65cm, zero overflow, crisp 2-line legend)
+\node[mini_card, anchor=north west, minimum width=4.65cm, minimum height=3.05cm]
+    (hero_eq) at (hero_sub_top_L) {};
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!50!black, anchor=north]
+    at ($(hero_eq.north)+(0,-0.14cm)$) {共识收敛判据};
+
+\node[align=center, font=\sffamily\small, text=inkMain, anchor=center]
+    at ($(hero_eq.center)+(0,0.18cm)$) {
+    $S^{(t)} = \sum_{k} w_k^{(t)}\,\phi_k(y^{(t)})$\\[5pt]
+    $\|y^{(t)}\!-\!y^{(t-1)}\| < \varepsilon \;\wedge\; S^{(t)} \ge \tau$
+};
+
+\node[annot, align=center, anchor=south] at ($(hero_eq.south)+(0,0.10cm)$) {
+    $k \in \{P,C,V\},\;\; \sum_k w_k^{(t)} = 1$\\[1pt]
+    达标即终止辩论输出 $y^\star$
+};
+
+% Right Sub-Card: Compact Role Capability Radar Mini-Chart (3.15cm × 3.05cm, generous vertical spacing)
+\node[mini_card, anchor=north east, minimum width=3.15cm, minimum height=3.05cm]
+    (hero_radar) at (hero_sub_top_R) {};
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!50!black, anchor=north]
+    at ($(hero_radar.north)+(0,-0.14cm)$) {角色能力雷达微图};
+
+% Card height 3.05cm -> [-1.525, +1.525]; title at +1.385 (bottom ~+1.12);
+% Radar center at -0.05, R=0.52 -> top label [+0.49, +0.78] (0.34cm clear below title!),
+% bottom label [-0.88, -0.59], legend at -1.26 (0.24cm clear below label!) ✓
+\begin{scope}[shift={($(hero_radar.center)+(0,-0.05cm)$)}]
+    \def\radR{0.52}
+    % Concentric diamond grid rings (0.33, 0.67, 1.0)
+    \foreach \s in {0.33, 0.67, 1.0} {
+        \draw[acaGreyLine!35, line width=0.5pt]
+            (0,{\radR*\s}) -- ({\radR*\s},0) -- (0,{-\radR*\s}) -- ({-\radR*\s},0) -- cycle;
+    }
+    % Orthogonal axes
+    \draw[acaGreyLine!50, line width=0.5pt] (0,-\radR) -- (0,\radR);
+    \draw[acaGreyLine!50, line width=0.5pt] (-\radR,0) -- (\radR,0);
+
+    % Planner polygon (vizBlue): 规划=0.95, 验证=0.45, 纠偏=0.60, 批判=0.40
+    \fill[vizBlue, fill opacity=0.18]
+        (0,{0.95*\radR}) -- ({0.45*\radR},0) -- (0,{-0.60*\radR}) -- ({-0.40*\radR},0) -- cycle;
+    \draw[vizBlue, line width=1.0pt]
+        (0,{0.95*\radR}) -- ({0.45*\radR},0) -- (0,{-0.60*\radR}) -- ({-0.40*\radR},0) -- cycle;
+
+    % Critic polygon (acaOrangeLine): 规划=0.48, 验证=0.52, 纠偏=0.85, 批判=0.95
+    \fill[acaOrangeLine, fill opacity=0.18]
+        (0,{0.48*\radR}) -- ({0.52*\radR},0) -- (0,{-0.85*\radR}) -- ({-0.95*\radR},0) -- cycle;
+    \draw[acaOrangeLine, line width=1.0pt]
+        (0,{0.48*\radR}) -- ({0.52*\radR},0) -- (0,{-0.85*\radR}) -- ({-0.95*\radR},0) -- cycle;
+
+    % Verifier polygon (vizTeal): 规划=0.40, 验证=0.95, 纠偏=0.72, 批判=0.58
+    \fill[vizTeal, fill opacity=0.18]
+        (0,{0.40*\radR}) -- ({0.95*\radR},0) -- (0,{-0.72*\radR}) -- ({-0.58*\radR},0) -- cycle;
+    \draw[vizTeal, line width=1.0pt]
+        (0,{0.40*\radR}) -- ({0.95*\radR},0) -- (0,{-0.72*\radR}) -- ({-0.58*\radR},0) -- cycle;
+
+    % Horizontal Chinese axis labels (\footnotesize for crisp 15.5cm readability)
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=south] at (0,{\radR+0.03}) {规划};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=north] at (0,{-\radR-0.03}) {纠偏};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=east]  at ({-\radR-0.05},0) {批判};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west]  at ({\radR+0.05},0) {验证};
+
+    % Compact legend at bottom of radar card
+    \node[font=\sffamily\footnotesize, text=inkMain, anchor=center] at (0,-1.20) {%
+        {\color{vizBlue}\rule[1pt]{7pt}{2.4pt}} P \;\;
+        {\color{acaOrangeLine}\rule[1pt]{7pt}{2.4pt}} C \;\;
+        {\color{vizTeal}\rule[1pt]{7pt}{2.4pt}} V
+    };
+\end{scope}
+
+% Background Fit: Hero Zone
+\begin{pgfonlayer}{background}
+    \node[zone_box, fill=acaPurpleBg, draw=acaPurpleLine, line width=1.4pt,
+          inner xsep=9pt, inner ysep=8pt,
+          fit=(hero_pill)(planner)(critic)(verifier)(hero_eq)(hero_radar)] (hero_zone) {};
+\end{pgfonlayer}
+
+% =====================================================================
+% 2. LEFT ZONE: 双层环形演化记忆中枢 (Anchored Left of Hero Zone)
+% =====================================================================
+
+\coordinate (mem_x_center) at ($(hero_zone.west)+(-\colGap cm - 2.55cm, 0)$);
+\coordinate (mem_pill_pos) at (mem_x_center |- hero_pill.center);
+
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine,
+      text=acaBlueLine!50!black] (mem_pill) at (mem_pill_pos) {
+    双层环形演化记忆中枢
+};
+
+% Task Query Input card cleanly at top of Left Zone
+\node[gold_node, text width=3.55cm, minimum height=0.80cm, inner ysep=4pt,
+      below=0.35cm of mem_pill] (task_in) {
+    \textbf{任务查询输入 $Q$}\\[1pt]
+    {\footnotesize\color{inkSub} 语境编码与检索触发}
+};
+
+% Center of the Concentric Dual-Ring (vertically filling Left Zone cleanly)
+\coordinate (ring_top_anchor) at ($(task_in.south)+(0,-0.48cm)$);
+\coordinate (ring_bot_anchor) at ($(mem_x_center |- hero_eq.south)+(0,0.06cm)$);
+\coordinate (mem_c) at ($(ring_top_anchor)!0.5!(ring_bot_anchor)$);
+
+% Invisible anchor bounding box for outer ring
+\node[minimum width=4.68cm, minimum height=5.55cm, inner sep=0pt] (dual_ring_box) at (mem_c) {};
+
+% Draw Dual-Ring Memory Architecture inside local scope at (mem_c)
+\begin{scope}[shift={(mem_c)}]
+    \def\rxOut{2.32}
+    \def\ryOut{2.68}
+    \def\rxIn{1.04}
+    \def\ryIn{0.96}
+
+    % Outer Ring fill + crisp solid border + inner orbital dashed track
+    \fill[acaBlueBg] (0,0) ellipse [x radius=\rxOut, y radius=\ryOut];
+    \draw[acaBlueLine, line width=1.35pt] (0,0) ellipse [x radius=\rxOut, y radius=\ryOut];
+    \draw[acaBlueLine!55, densely dashed, line width=0.75pt]
+        (0,0) ellipse [x radius=2.16, y radius=2.51];
+
+    % Inner Ring (Short-Term Episodic Working Memory)
+    \fill[acaTealFill!85] (0,0) ellipse [x radius=\rxIn, y radius=\ryIn];
+    \draw[acaTealLine, line width=1.25pt] (0,0) ellipse [x radius=\rxIn, y radius=\ryIn];
+
+    % Inner Ring Text (crisp \small bold + \footnotesize)
+    \node[align=center, font=\sffamily\small, text=inkMain] (st_mem) at (0,0.02) {
+        \textbf{短期情景}\\[-1pt]
+        \textbf{工作记忆}\\[2pt]
+        {\footnotesize\color{inkSub} 轨迹窗 $W_t$}
+    };
+
+    % Outer Ring Top Badge: covers outer ellipse apex cleanly so incoming arrow never pierces arc!
+    \node[blue_node, text width=3.15cm, minimum height=0.78cm, inner ysep=3.5pt]
+        (lt_top) at (0,2.24) {
+        \textbf{长期语义图谱记忆}\\[1pt]
+        {\footnotesize\color{inkSub} 图谱 $\mathcal{G}=(\mathcal{V},\mathcal{E})$}
+    };
+
+    % Outer Ring Bottom Mini Semantic Graph Motif (4 crisp pill chips -> ZERO line-on-text overlap!)
+    \node[rectangle, rounded corners=4pt, fill=white, draw=acaBlueLine!85, line width=0.85pt,
+          minimum width=3.05cm, minimum height=1.08cm] (lt_graph) at (0,-1.94) {};
+
+    \begin{scope}[shift={(lt_graph.center)}]
+        \node[kg_chip, fill=acaBlueFill, draw=acaBlueLine] (k1) at (-0.98, 0.24) {事实};
+        \node[kg_chip, fill=acaTealFill, draw=acaTealLine] (k2) at (0.00, 0.24) {规则};
+        \node[kg_chip, fill=acaOrangeFill, draw=acaOrangeLine] (k3) at (-0.48, -0.26) {反例};
+        \node[kg_chip, fill=acaPurpleFill, draw=acaPurpleLine] (k4) at (0.96, -0.26) {策略};
+        \draw[acaBlueLine!85, line width=0.8pt] (k1.east) -- (k2.west);
+        \draw[acaBlueLine!85, line width=0.8pt] (k1.south) -- (k3.north west);
+        \draw[acaBlueLine!85, line width=0.8pt] (k2.south) -- (k3.north east);
+        \draw[acaBlueLine!85, line width=0.8pt] (k2.east) -- (k4.north);
+        \draw[acaBlueLine!85, line width=0.8pt] (k3.east) -- (k4.west);
+    \end{scope}
+
+    % Bidirectional Closed-Loop Arcs strictly inside annular corridor (zero outer ellipse touch!)
+    % Left Arc: Consolidation Write (Inner -> Outer, upward clockwise)
+    \draw[arrow, color=acaBlueLine!80!black, line width=1.1pt]
+        (-0.90,-0.54) to[out=192, in=168, looseness=0.88] (-1.38,1.72);
+
+    % Right Arc: Semantic Recall (Outer -> Inner, downward clockwise)
+    \draw[arrow, color=acaTealLine!80!black, line width=1.1pt]
+        (1.38,1.72) to[out=12, in=-12, looseness=0.88] (0.90,-0.54);
+
+    % Crisp horizontal labels centered in left/right annular corridors (on white pills)
+    \node[rectangle, rounded corners=2.5pt, fill=white, draw=acaBlueLine!65, line width=0.65pt,
+          inner xsep=3pt, inner ysep=2pt, align=center,
+          font=\sffamily\footnotesize\bfseries, text=acaBlueLine!50!black]
+        at (-1.66, 0.24) {巩固\\写入};
+
+    \node[rectangle, rounded corners=2.5pt, fill=white, draw=acaTealLine!65, line width=0.65pt,
+          inner xsep=3pt, inner ysep=2pt, align=center,
+          font=\sffamily\footnotesize\bfseries, text=acaTealLine!50!black]
+        at (1.66, 0.24) {语义\\召回};
+\end{scope}
+
+% Arrow from Task Query Input cleanly straight into Long-Term Outer Top Badge (zero arc clash!)
+\draw[arrow short] (task_in.south) -- (lt_top.north);
+
+% Vertical alignment helper matching Hero bottom
+\coordinate (mem_bot_align) at (mem_x_center |- hero_eq.south);
+
+\begin{pgfonlayer}{background}
+    \node[zone_box, fill=acaBlueBg!55, draw=acaBlueLine, line width=0.95pt,
+          inner xsep=8pt, inner ysep=8pt,
+          fit=(mem_pill)(task_in)(dual_ring_box)(mem_bot_align)] (mem_zone) {};
+\end{pgfonlayer}
+
+% =====================================================================
+% 3. RIGHT ZONE: 沙箱执行与双轨反思闭环 (Evenly Distributed Vertical Rhythm)
+% =====================================================================
+
+\coordinate (right_x_center) at ($(hero_zone.east)+(\colGap cm + 2.15cm, 0)$);
+\coordinate (right_pill_pos) at (right_x_center |- hero_pill.center);
+
+\node[zone_pill, fill=acaGreyFill, draw=acaGreyLine,
+      text=inkMain] (right_pill) at (right_pill_pos) {
+    沙箱执行与反思闭环
+};
+
+% Distribute all 4 nodes evenly between right_pill.south and hero_eq.south -> ZERO dead white void!
+% Top node anchored near planner/bb upper band, bottom node at hero_eq.south, middle two evenly spaced
+\node[grey_node, text width=3.10cm, minimum height=1.08cm, below=0.55cm of right_pill] (sandbox) {
+    \textbf{代码/工具沙箱执行}\\[2pt]
+    {\footnotesize\color{inkSub} 隔离求值 · 单元校验}
+};
+
+\node[red_node, text width=3.10cm, minimum height=1.08cm, anchor=south] (reflector)
+    at (right_x_center |- hero_eq.south) {
+    \textbf{失败归因反思器}\\[2pt]
+    {\footnotesize\color{inkSub} 根因定位 · 经验提炼}
+};
+
+% Place Gate at 35% and Final Answer at 68% between sandbox.south and reflector.north (perfectly even!)
+\coordinate (r_span_top) at (sandbox.south);
+\coordinate (r_span_bot) at (reflector.north);
+
+\node[diamond, aspect=2.1, fill=acaGoldFill, draw=acaGoldLine, line width=0.95pt,
+      inner xsep=3pt, inner ysep=2.5pt, font=\sffamily\footnotesize\bfseries] (gate)
+    at ($(r_span_top)!0.32!(r_span_bot)$) {
+    执行通过？
+};
+
+\node[green_node, text width=3.10cm, minimum height=1.05cm] (final_ans)
+    at ($(r_span_top)!0.70!(r_span_bot)$) {
+    \textbf{最终答案输出}\\[2pt]
+    {\footnotesize\color{inkSub} 沙箱实证可靠结论}
+};
+
+% Internal Right Zone Connectors
+\draw[arrow short] (sandbox.south) -- (gate.north);
+
+\draw[arrow short, color=acaGreenLine!75!black] (gate.south) -- (final_ans.north)
+    node[midway, left=3pt, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!55!black] {通过};
+
+% Fail bypass cleanly on right outside final_ans
+\coordinate (fail_wp_top) at ($(final_ans.east |- gate.east)+(0.60cm,0)$);
+\coordinate (fail_wp_bot) at (fail_wp_top |- reflector.east);
+\draw[arrow, rounded corners=5pt, color=acaRedLine!85!black]
+    (gate.east) -- (fail_wp_top) -- (fail_wp_bot) -- (reflector.east);
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!65!black, anchor=south]
+    at ($(gate.east)!0.55!(fail_wp_top)+(0,2pt)$) {失败};
+
+% Right Zone Background Fit
+\begin{pgfonlayer}{background}
+    \node[zone_box, fill=acaGreyBg, draw=acaGreyLine!85, line width=0.95pt,
+          inner xsep=9pt, inner ysep=8pt,
+          fit=(right_pill)(sandbox)(gate)(final_ans)(reflector)(fail_wp_top)] (right_zone) {};
+\end{pgfonlayer}
+
+% =====================================================================
+% 4. INTER-ZONE FORWARD CONNECTIONS (Visually Aligned Main Horizontal Spine)
+% =====================================================================
+
+% Align both forward arrows near the upper-middle spine so left -> middle -> right reads smoothly!
+\coordinate (spine_L_y) at ($(bb.west)+(0,0.45cm)$);
+\draw[arrow thick, color=acaBlueLine!75!black]
+    (mem_zone.east |- spine_L_y) -- (hero_zone.west |- spine_L_y)
+    node[midway, above=3pt, font=\sffamily\footnotesize\bfseries, text=acaBlueLine!50!black] {记忆先验};
+
+\draw[arrow thick, color=acaPurpleLine!75!black]
+    (hero_zone.east |- sandbox.west) -- (right_zone.west |- sandbox.west)
+    node[midway, above=3pt, font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!50!black] {共识方案};
+
+% =====================================================================
+% 5. DUAL-TRACK ORTHOGONAL FEEDBACK RAILS (Top-to-Bottom 1 -> 2, Zero Crossings)
+% =====================================================================
+
+\coordinate (upper_bot) at (hero_zone.south);
+
+% Rail Y coordinates (cleanly separated by \railPitch)
+\coordinate (rail1_y) at ($(upper_bot)+(0, -0.60cm)$);
+\coordinate (rail2_y) at ($(upper_bot)+(0, -1.25cm)$);
+
+% Trunk from Reflector south to split point
+\coordinate (fb_start) at (reflector.south);
+\coordinate (fb_split) at (fb_start |- rail1_y);
+
+% Trunk down to Rail 1 split (no arrow, pure vertical segment)
+\draw[fan_trunk, color=acaRedLine!85!black] (fb_start) -- (fb_split);
+\fill[acaRedLine!85!black] (fb_split) circle (1.8pt);
+
+% --- Feedback Track 1 (Top Rail): Debate Re-Planning -> Center Hero (Purple) ---
+\coordinate (r1_turn) at (hero_zone.south |- rail1_y);
+\draw[residual, color=acaPurpleLine!80!black]
+    (fb_split) -| (hero_zone.south);
+
+\node[rectangle, rounded corners=2pt, fill=white, inner xsep=4pt, inner ysep=1.5pt,
+      font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!50!black]
+    at ($(fb_split)!0.50!(r1_turn)$) {反馈轨 1：重规划指令（触发辩论修正）};
+
+% --- Feedback Track 2 (Bottom Rail): Long-Term Memory Writeback -> Left Hub (Blue) ---
+% Split into two L-segments sharing named coordinates (matching rounded 5pt bends, zero distortion)
+\coordinate (r2_turn) at (mem_zone.south |- rail2_y);
+\coordinate (r2_mid) at ($(r2_turn)+(0.65cm,0)$);
+\draw[line width=1.05pt, densely dashed, rounded corners=5pt, color=acaBlueLine!80!black]
+    (fb_split) |- (r2_mid);
+\draw[residual, color=acaBlueLine!80!black]
+    (r2_mid) -| (mem_zone.south);
+
+\node[rectangle, rounded corners=2pt, fill=white, inner xsep=4pt, inner ysep=1.5pt,
+      font=\sffamily\footnotesize\bfseries, text=acaBlueLine!50!black]
+    at ($(r2_turn)!0.38!(fb_split |- rail2_y)$) {反馈轨 2：反思经验写回（巩固长期语义图谱）};
+
+% =====================================================================
+% 6. BOTTOM QUANTITATIVE PANEL: 辩论轮次准确率 (↑) 与 Token 开销 (↓) 双曲线对比
+% =====================================================================
+
+\coordinate (panel_nw) at ($(mem_zone.west |- rail2_y)+(0,-0.46cm)$);
+\coordinate (panel_ne) at ($(right_zone.east |- rail2_y)+(0,-0.46cm)$);
+\coordinate (panel_sw) at ($(panel_nw)+(0,-4.55cm)$);
+\coordinate (panel_se) at ($(panel_ne)+(0,-4.55cm)$);
+
+% Clean white panel spanning exact full width of the 3 upper zones
+\begin{pgfonlayer}{background}
+    \node[zone_box, fill=white, draw=acaGreyLine!75, line width=0.95pt,
+          inner sep=0pt, fit=(panel_nw)(panel_se)] (quant_panel) {};
+\end{pgfonlayer}
+
+% Top Header Bar inside Quantitative Panel (Title Left + Shared Legend Right)
+\node[font=\sffamily\small\bfseries, text=inkMain, anchor=west]
+    at ($(quant_panel.north west)+(0.36cm,-0.36cm)$) {
+    定量对比：辩论轮次（1–5 轮）下的推理准确率（$\uparrow$）与 Token 开销（$\downarrow$）
+};
+
+% Shared Legend on Top-Right (with exact matching curve markers, \footnotesize)
+\coordinate (leg_anchor) at ($(quant_panel.north east)+(-0.36cm,-0.36cm)$);
+\node[font=\sffamily\footnotesize, text=inkMain, anchor=east] (leg_base) at (leg_anchor) {无反思基线};
+\draw[acaGreyLine, densely dashed, line width=1.2pt]
+    ($(leg_base.west)+(-0.62cm,0)$) -- ($(leg_base.west)+(-0.08cm,0)$);
+\fill[white] ($(leg_base.west)+(-0.35cm,0)$) circle (2.2pt);
+\draw[acaGreyLine, line width=0.9pt] ($(leg_base.west)+(-0.35cm,0)$) circle (2.2pt);
+
+\node[font=\sffamily\footnotesize, text=inkMain, anchor=east] (leg_evo)
+    at ($(leg_base.west)+(-0.92cm,0)$) {EvoMind（本文）};
+\draw[vizBlue, line width=1.5pt]
+    ($(leg_evo.west)+(-0.62cm,0)$) -- ($(leg_evo.west)+(-0.08cm,0)$);
+\fill[vizBlue] ($(leg_evo.west)+(-0.35cm,0)$) circle (2.4pt);
+
+% Subtle divider cleanly above subplot titles (y_div = 4.55 - 0.66 = 3.89; titles end ~3.32 -> 0.57cm clear!)
+\draw[acaGreyLine!25, line width=0.6pt]
+    ($(quant_panel.north west)+(0.34cm,-0.66cm)$) -- ($(quant_panel.north east)+(-0.34cm,-0.66cm)$);
+
+% --- Subplot A (Left): Reasoning Accuracy (%) vs Debate Rounds (1-5) ---
+% Evenly balanced horizontal distribution across full panel width!
+\begin{scope}[shift={($(quant_panel.south west)+(1.15cm, 0.84cm)$)}]
+    \def\pw{5.65}
+    \def\ph{1.95}
+    % Subtle horizontal gridlines (60%, 75%, 90% mapped from [55, 95] -> y = (v-55)/40 * 1.95)
+    \foreach \v/\yl in {60/0.2438, 75/0.975, 90/1.7063} {
+        \draw[acaGreyLine!20, line width=0.45pt] (0,\yl) -- (\pw,\yl);
+        \draw[inkMuted, line width=0.65pt] (-0.08,\yl) -- (0,\yl);
+        \node[font=\sffamily\footnotesize, text=inkMuted, anchor=east] at (-0.12,\yl) {\v\%};
+    }
+
+    % Axes
+    \draw[arrow thin, color=inkSub] (0,0) -- (0,{\ph+0.24});
+    \draw[arrow thin, color=inkSub] (0,0) -- ({\pw+0.25},0);
+
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=south west]
+        at (-0.30,{\ph+0.28}) {推理准确率（$\uparrow$）};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=north]
+        at ({\pw/2}, -0.38) {辩论轮次};
+
+    % X ticks (Rounds 1..5 at x = 0.45, 1.60, 2.75, 3.90, 5.05)
+    \foreach \r/\xr in {1/0.45, 2/1.60, 3/2.75, 4/3.90, 5/5.05} {
+        \draw[inkMuted, line width=0.65pt] (\xr,0) -- (\xr,-0.08);
+        \node[font=\sffamily\footnotesize, text=inkMuted, anchor=north] at (\xr,-0.09) {\r};
+    }
+
+    % Exact data coordinates: y = (v-55)/40 * 1.95
+    % EvoMind:  (1,62)->0.3413, (2,74)->0.9263, (3,82)->1.3163, (4,86)->1.5113, (5,88)->1.6088
+    % Baseline: (1,60)->0.2438, (2,66)->0.5363, (3,69)->0.6825, (4,70)->0.7313, (5,70)->0.7313
+    \coordinate (aE1) at (0.45, 0.3413);
+    \coordinate (aE2) at (1.60, 0.9263);
+    \coordinate (aE3) at (2.75, 1.3163);
+    \coordinate (aE4) at (3.90, 1.5113);
+    \coordinate (aE5) at (5.05, 1.6088);
+
+    \coordinate (aB1) at (0.45, 0.2438);
+    \coordinate (aB2) at (1.60, 0.5363);
+    \coordinate (aB3) at (2.75, 0.6825);
+    \coordinate (aB4) at (3.90, 0.7313);
+    \coordinate (aB5) at (5.05, 0.7313);
+
+    % Shaded accuracy gain band
+    \fill[vizBlue, fill opacity=0.10]
+        (aE1) -- (aE2) -- (aE3) -- (aE4) -- (aE5) --
+        (aB5) -- (aB4) -- (aB3) -- (aB2) -- (aB1) -- cycle;
+
+    % Curves
+    \draw[acaGreyLine, densely dashed, line width=1.2pt]
+        (aB1) -- (aB2) -- (aB3) -- (aB4) -- (aB5);
+    \draw[vizBlue, line width=1.5pt]
+        (aE1) -- (aE2) -- (aE3) -- (aE4) -- (aE5);
+
+    % Markers
+    \foreach \p in {aE1,aE2,aE3,aE4,aE5} {
+        \fill[vizBlue] (\p) circle (2.3pt);
+    }
+    \foreach \p in {aB1,aB2,aB3,aB4,aB5} {
+        \fill[white] (\p) circle (2.1pt);
+        \draw[acaGreyLine, line width=0.9pt] (\p) circle (2.1pt);
+    }
+
+    % Endpoint annotations (right-aligned inside curve x-range -> zero overflow; +18 pp exact unit!)
+    \node[font=\sffamily\footnotesize\bfseries, text=vizBlue!80!black, anchor=south east]
+        at ($(aE5)+(-0.02,0.08)$) {88\%};
+    \node[font=\sffamily\footnotesize, text=inkMuted, anchor=north east]
+        at ($(aB5)+(-0.02,-0.08)$) {70\%};
+
+    \draw[biarrow short, color=vizBlue!80!black] ($(aB5)+(0.24,0.04)$) -- ($(aE5)+(0.24,-0.04)$)
+        node[midway, right=2pt, font=\sffamily\footnotesize\bfseries, text=vizBlue!80!black] {+18\,pp};
+\end{scope}
+
+% --- Subplot B (Middle): Token Cost (k) vs Debate Rounds (1-5) ---
+\begin{scope}[shift={($(quant_panel.south west)+(9.15cm, 0.84cm)$)}]
+    \def\pw{5.65}
+    \def\ph{1.95}
+    % Horizontal gridlines (0k, 6k, 12k mapped from [0, 12] -> y = v/12 * 1.95)
+    \foreach \v/\yl in {0/0.0, 6/0.975, 12/1.95} {
+        \draw[acaGreyLine!20, line width=0.45pt] (0,\yl) -- (\pw,\yl);
+        \draw[inkMuted, line width=0.65pt] (-0.08,\yl) -- (0,\yl);
+        \node[font=\sffamily\footnotesize, text=inkMuted, anchor=east] at (-0.12,\yl) {\v k};
+    }
+
+    % Axes
+    \draw[arrow thin, color=inkSub] (0,0) -- (0,{\ph+0.24});
+    \draw[arrow thin, color=inkSub] (0,0) -- ({\pw+0.25},0);
+
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=south west]
+        at (-0.30,{\ph+0.28}) {Token 开销（$\downarrow$）};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=north]
+        at ({\pw/2}, -0.38) {辩论轮次};
+
+    % X ticks
+    \foreach \r/\xr in {1/0.45, 2/1.60, 3/2.75, 4/3.90, 5/5.05} {
+        \draw[inkMuted, line width=0.65pt] (\xr,0) -- (\xr,-0.08);
+        \node[font=\sffamily\footnotesize, text=inkMuted, anchor=north] at (\xr,-0.09) {\r};
+    }
+
+    % Exact data coordinates: y = v/12 * 1.95
+    % Baseline: (1,2.2)->0.3575, (2,4.4)->0.7150, (3,6.8)->1.1050, (4,9.3)->1.5113, (5,11.8)->1.9175
+    % EvoMind:  (1,2.1)->0.3413, (2,3.2)->0.5200, (3,4.1)->0.6663, (4,4.7)->0.7638, (5,5.1)->0.8288
+    \coordinate (tB1) at (0.45, 0.3575);
+    \coordinate (tB2) at (1.60, 0.7150);
+    \coordinate (tB3) at (2.75, 1.1050);
+    \coordinate (tB4) at (3.90, 1.5113);
+    \coordinate (tB5) at (5.05, 1.9175);
+
+    \coordinate (tE1) at (0.45, 0.3413);
+    \coordinate (tE2) at (1.60, 0.5200);
+    \coordinate (tE3) at (2.75, 0.6663);
+    \coordinate (tE4) at (3.90, 0.7638);
+    \coordinate (tE5) at (5.05, 0.8288);
+
+    % Shaded Token saving region
+    \fill[vizGreen, fill opacity=0.10]
+        (tB1) -- (tB2) -- (tB3) -- (tB4) -- (tB5) --
+        (tE5) -- (tE4) -- (tE3) -- (tE2) -- (tE1) -- cycle;
+
+    % Curves
+    \draw[acaGreyLine, densely dashed, line width=1.2pt]
+        (tB1) -- (tB2) -- (tB3) -- (tB4) -- (tB5);
+    \draw[vizBlue, line width=1.5pt]
+        (tE1) -- (tE2) -- (tE3) -- (tE4) -- (tE5);
+
+    % Markers
+    \foreach \p in {tE1,tE2,tE3,tE4,tE5} {
+        \fill[vizBlue] (\p) circle (2.3pt);
+    }
+    \foreach \p in {tB1,tB2,tB3,tB4,tB5} {
+        \fill[white] (\p) circle (2.1pt);
+        \draw[acaGreyLine, line width=0.9pt] (\p) circle (2.1pt);
+    }
+
+    % Endpoint annotations (exact math: (11.8-5.1)/11.8 = -56.8%)
+    \node[font=\sffamily\footnotesize, text=inkMuted, anchor=east]
+        at ($(tB5)+(-0.14,0.03)$) {11.8k};
+    \node[font=\sffamily\footnotesize\bfseries, text=vizBlue!80!black, anchor=north east]
+        at ($(tE5)+(-0.02,-0.08)$) {5.1k};
+
+    \draw[biarrow short, color=acaGreenLine!75!black] ($(tB5)+(0.24,-0.04)$) -- ($(tE5)+(0.24,0.04)$)
+        node[midway, right=2pt, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!55!black] {-56.8\%};
+\end{scope}
+
+% --- Right Summary Takeaway Card inside Quantitative Panel (Balanced Right Spacing) ---
+\node[rectangle, rounded corners=4pt, fill=acaBlueBg, draw=acaBlueLine!70, line width=0.85pt,
+      anchor=east, text width=4.65cm, align=left, inner xsep=8pt, inner ysep=8pt]
+    (quant_card) at ($(quant_panel.south east)+(-0.36cm, 1.98cm)$) {
+    {\small\bfseries\color{acaBlueLine!50!black} 第 5 轮效费比增益}\\[5pt]
+    {\footnotesize\color{inkMain} $\bullet$ 准确率：\textbf{\color{vizBlue!80!black}+18\,pp}（88\% vs 70\%）}\\[4pt]
+    {\footnotesize\color{inkMain} $\bullet$ Token：\textbf{\color{acaGreenLine!55!black}-56.8\%}（5.1k vs 11.8k）}\\[4pt]
+    {\footnotesize\color{inkSub} $\bullet$ 动因：记忆复用 + 早停 $\tau$}
+};
+
+% =====================================================================
+% 7. MAIN FIGURE TITLE (Calc Midpoint Above All Zones)
+% =====================================================================
+\coordinate (fig_top_mid) at ($(mem_zone.north west)!0.5!(right_zone.north east)$);
+\node[font=\sffamily\Large\bfseries, text=inkMain, anchor=south]
+    at ($(fig_top_mid)+(0,0.40cm)$) {
+    双环记忆反思驱动的多智能体协同推理框架（EvoMind）
+};
+
+\end{tikzpicture}
+\end{document}

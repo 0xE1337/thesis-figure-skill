@@ -1,0 +1,263 @@
+% 核心结论：车路协同感知系统通过时空同步、V2X 跨端注意力融合与风险预警闭环调度，克服单车遮挡并提升轨迹预测与碰撞预警可靠性。
+% 图原型与档位：E多模态（复用微调下游与闭环） | 中等 | 目标印刷宽 15.5cm
+% 证据层级：Hero（5秒视觉锚点）=V2X 跨端融合模块（含跨端注意力热力图、融合公式与通信自适应门控）；支撑=三路车路感知输入、时空对齐投影、轨迹预测、分级碰撞风险预警及车路协同调度反馈闭环
+% 删除测试：已移除原骨架底部的定量消融柱图与无关下游冗余阶段，保留的每一分区与调度闭环均承担独立架构语义，删去任一模块都会导致车路协同链路残缺。
+
+\documentclass[tikz,border=12pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
+
+% --- Classic draw.io Academic Palette (Zero Shadow, High Contrast) ---
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+\definecolor{heatLo}{HTML}{DBEAFE}        \definecolor{heatHi}{HTML}{3B82F6}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Single Source of Truth for Zone Row Rhythm ---
+\newlength{\zoneh}\setlength{\zoneh}{8.9cm}
+\def\zonesep{0.65cm}
+
+\tikzset{
+  every node/.style={font=\sffamily\footnotesize, text=inkMain},
+  card/.style={
+    rectangle, rounded corners=4pt, align=center,
+    inner xsep=6pt, inner ysep=6pt, line width=0.8pt,
+  },
+  subchip/.style={
+    rectangle, rounded corners=3pt, align=center,
+    minimum height=0.60cm, inner xsep=5pt, inner ysep=3pt,
+    line width=0.65pt, font=\sffamily\footnotesize,
+  },
+  zone_slot/.style={
+    rectangle, minimum height=\zoneh, anchor=north west, inner sep=0pt,
+  },
+  stage_pill/.style={
+    rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
+    font=\sffamily\footnotesize\bfseries, line width=0.65pt, anchor=south,
+  },
+  arrow/.style={
+    -{Stealth[length=4.6pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+  },
+  arrow thick/.style={arrow, line width=1.35pt, color=acaPurpleLine},
+  arrow short/.style={
+    -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+    line width=0.85pt, shorten >=1.5pt, shorten <=1pt, color=inkSub,
+  },
+  feedback_seg/.style={line width=1.05pt, densely dashed, color=acaRedLine},
+  feedback_end/.style={
+    -{Stealth[length=4.6pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=1.05pt, densely dashed, shorten >=2pt, color=acaRedLine,
+  },
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% =====================================================================
+% 5 MACRO ZONES (Chained Left -> Right via `right=of`)
+% =====================================================================
+\node[zone_slot, minimum width=3.55cm]                          (zInput)  at (0,0) {};
+\node[zone_slot, minimum width=3.05cm, right=\zonesep of zInput] (zAlign)  {};
+\node[zone_slot, minimum width=6.35cm, right=\zonesep of zAlign] (zFusion) {}; % HERO
+\node[zone_slot, minimum width=4.00cm, right=\zonesep of zFusion](zPred)   {};
+\node[zone_slot, minimum width=4.00cm, right=\zonesep of zPred]  (zWarn)   {};
+
+% =====================================================================
+% STAGE 1: 多源感知输入（车端 + 路侧）
+% =====================================================================
+\begin{scope}[shift={(zInput.center)}]
+  \node[card, fill=acaBlueFill, draw=acaBlueLine, minimum width=2.95cm, minimum height=2.00cm]
+    (lidar) at (0, 2.80) {{\small\textbf{车端激光雷达}}\\[3pt]3D 点云体素编码\\[1pt]{\color{inkSub} 空间几何特征}};
+  \node[card, fill=acaGreenFill, draw=acaGreenLine, minimum width=2.95cm, minimum height=2.00cm]
+    (cam) at (0, 0) {{\small\textbf{车端相机}}\\[3pt]多视角图像编码\\[1pt]{\color{inkSub} 纹理语义特征}};
+  \node[card, fill=acaOrangeFill, draw=acaOrangeLine, minimum width=2.95cm, minimum height=2.00cm]
+    (rsu) at (0, -2.80) {{\small\textbf{路侧 RSU 感知}}\\[3pt]路侧多传感接入\\[1pt]{\color{inkSub} 盲区超视距特征}};
+\end{scope}
+
+% =====================================================================
+% STAGE 2: 时空对齐与投影
+% =====================================================================
+\node[card, fill=white, draw=acaGreyLine!85, minimum width=2.50cm, minimum height=1.72cm]
+  (projL) at (zAlign.center |- lidar) {{\small\textbf{点云 BEV 投影}}\\[3pt]{\color{inkSub} 自车统一网格}};
+\node[card, fill=white, draw=acaGreyLine!85, minimum width=2.50cm, minimum height=1.72cm]
+  (projC) at (zAlign.center |- cam)   {{\small\textbf{视角变换投影}}\\[3pt]{\color{inkSub} 2D$\rightarrow$BEV 映射}};
+\node[card, fill=white, draw=acaGreyLine!85, minimum width=2.50cm, minimum height=1.72cm]
+  (projR) at (zAlign.center |- rsu)   {{\small\textbf{V2X 时空同步}}\\[3pt]{\color{inkSub} 时延补偿与对齐}};
+
+% =====================================================================
+% STAGE 3: V2X 跨端融合模块 (HERO)
+% =====================================================================
+\node[card, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.4pt,
+      minimum width=5.75cm, minimum height=7.85cm] (hero) at (zFusion.center |- cam) {};
+\begin{scope}[shift={(hero.center)}]
+  \node[font=\sffamily\normalsize\bfseries, text=acaPurpleLine!65!black] at (0, 3.32)
+    {V2X 跨端融合模块};
+  \node[font=\sffamily\footnotesize, text=inkSub] at (0, 2.80)
+    {跨端交叉注意力 + 通信自适应门控};
+
+  % 3 color-matched feature chips (left)
+  \node[subchip, fill=acaBlueFill,   draw=acaBlueLine,   minimum width=2.40cm] (chipL) at (-1.38, 1.80) {车端雷达 ($\mathbf{F}_{\text{L}}$)};
+  \node[subchip, fill=acaGreenFill,  draw=acaGreenLine,  minimum width=2.40cm] (chipC) at (-1.38, 1.04) {车端相机 ($\mathbf{F}_{\text{C}}$)};
+  \node[subchip, fill=acaOrangeFill, draw=acaOrangeLine, minimum width=2.40cm] (chipR) at (-1.38, 0.28) {路侧 RSU ($\mathbf{F}_{\text{R}}$)};
+
+  % Embedded 5x5 Cross-Agent Attention Heatmap (right)
+  \begin{scope}[shift={(0.55, 0.04)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!65!black, anchor=south] at (0.88, 1.78) {跨端注意力权重};
+    \foreach \r in {0,...,4}\foreach \c in {0,...,4}{
+      \pgfmathtruncatemacro\v{int(max(14, 94 - abs(\r-\c)*20))}
+      \fill[heatHi!\v!heatLo] ({\c*0.35},{(4-\r)*0.34}) rectangle ++(0.32,0.31);
+    }
+    \draw[acaPurpleLine!70, line width=0.5pt] (0,0) rectangle (1.72,1.67);
+  \end{scope}
+
+  % Core Fusion Formula Card (single crisp line)
+  \node[subchip, fill=white, draw=acaPurpleLine!75, minimum width=5.35cm, minimum height=0.82cm]
+    at (0, -0.92) {$\mathbf{F}_{\text{fuse}} = \sum_{m\in\{\text{L,C,R}\}} \alpha_m\,\mathrm{Attn}(Q_{\text{ego}}, K_m, V_m)$};
+
+  % Communication-Adaptive Gating Card
+  \node[card, fill=white, draw=acaPurpleLine, line width=0.9pt,
+        text width=4.95cm, minimum height=1.72cm] (gate) at (0, -2.62)
+    {{\small\bfseries\color{acaPurpleLine!65!black} V2X 通信自适应门控}\\[4pt]
+     {车端与路侧盲区动态加权（$\sum_m \alpha_m = 1$）}\\[2pt]
+     {\color{inkMuted} 丢包与高时延下自动重归一化}};
+\end{scope}
+
+% =====================================================================
+% STAGE 4: 协同检测与轨迹预测
+% =====================================================================
+\begin{scope}[shift={(zPred.center)}]
+  \node[card, fill=acaGreenFill, draw=acaGreenLine, minimum width=3.45cm, minimum height=2.30cm]
+    (det) at (0, 2.08) {{\small\textbf{协同目标检测与跟踪}}\\[3pt]跨端 3D 检测与状态估计\\[1pt]{\color{inkSub} 输出运动状态与历史轨}};
+
+  \node[card, fill=white, draw=acaGreenLine, line width=0.95pt, minimum width=3.45cm, minimum height=2.70cm]
+    (traj) at (0, -1.98) {{\small\textbf{多模态轨迹预测}}\\[3pt]时空交互与轨迹解码\\[3pt]$P(\hat{\mathbf{Y}}_{1:T}\mid\mathbf{F}_{\text{fuse}},\mathbf{S}_{t-H:t})$};
+\end{scope}
+\draw[arrow thick, color=acaGreenLine] (det.south) -- (traj.north);
+\node[font=\sffamily\footnotesize\bfseries, text=acaGreenLine!65!black, anchor=west]
+  at ($(det.south)!0.5!(traj.north)+(0.10,0)$) {状态与轨迹};
+
+% =====================================================================
+% STAGE 5: 碰撞风险预警
+% =====================================================================
+\begin{scope}[shift={(zWarn.center)}]
+  \node[card, fill=acaOrangeFill, draw=acaOrangeLine, minimum width=3.45cm, minimum height=2.30cm]
+    (risk) at (0, 2.08) {{\small\textbf{时空冲突风险评估}}\\[3pt]TTC 与最小安全距计算\\[1pt]{\color{inkSub} 盲区潜在冲突概率建模}};
+
+  \node[card, fill=acaRedFill, draw=acaRedLine, line width=1.15pt, minimum width=3.45cm, minimum height=2.70cm]
+    (warn) at (0, -1.98) {{\small\textbf{分级碰撞风险预警}}\\[3pt]低 / 中 / 高三级风险判定\\[2pt]{\color{inkSub} 人机提示与紧急避险}};
+\end{scope}
+\draw[arrow thick, color=acaRedLine] (risk.south) -- (warn.north);
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!80!black, anchor=west]
+  at ($(risk.south)!0.5!(warn.north)+(0.10,0)$) {风险等级};
+
+% =====================================================================
+% ZONE BACKGROUNDS & UNIFORM TOP PILLS
+% =====================================================================
+\begin{pgfonlayer}{background}
+  \foreach \z/\bg/\ln in {
+    zInput/acaBlueBg/acaBlueLine!45,
+    zAlign/acaGreyBg/acaGreyLine!45,
+    zFusion/acaPurpleBg/acaPurpleLine!55,
+    zPred/acaGreenBg/acaGreenLine!45,
+    zWarn/acaRedBg/acaRedLine!45} {
+    \fill[\bg, rounded corners=8pt] (\z.south west) rectangle (\z.north east);
+    \draw[\ln, dashed, line width=0.8pt, rounded corners=8pt] (\z.south west) rectangle (\z.north east);
+  }
+\end{pgfonlayer}
+
+\node[stage_pill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine!65!black]   at ($(zInput.north)+(0,0.16)$)  {阶段一：多源感知输入};
+\node[stage_pill, fill=acaGreyFill,   draw=acaGreyLine!70,   text=inkSub]                 at ($(zAlign.north)+(0,0.16)$)  {时空对齐与投影};
+\node[stage_pill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine!65!black] at ($(zFusion.north)+(0,0.16)$) {阶段二：V2X 跨端融合};
+\node[stage_pill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine!65!black]  at ($(zPred.north)+(0,0.16)$)   {阶段三：轨迹预测};
+\node[stage_pill, fill=acaRedFill,    draw=acaRedLine!70,    text=acaRedLine!80!black]    at ($(zWarn.north)+(0,0.16)$)   {阶段四：碰撞风险预警};
+
+% =====================================================================
+% FORWARD CONNECTIONS — 100% Orthogonal (zero diagonal, zero straight rounded corners)
+% =====================================================================
+\draw[arrow] (lidar.east) -- (projL.west);
+\draw[arrow] (cam.east)   -- (projC.west);
+\draw[arrow] (rsu.east)   -- (projR.west);
+
+\draw[arrow] (projL.east) -- (hero.west |- projL);
+\draw[arrow] (projC.east) -- (hero.west |- projC);
+\draw[arrow] (projR.east) -- (hero.west |- projR);
+
+\draw[arrow thick] (hero.east |- det)  -- (det.west);
+\draw[arrow thick] (hero.east |- traj) -- (traj.west);
+
+\coordinate (gPW) at ($(zPred.east)!0.5!(zWarn.west)$);
+\draw[arrow] (det.east) -- (risk.west);
+\draw[arrow, rounded corners=4pt] (traj.east) -| (gPW) |- ([yshift=-16pt]risk.west);
+
+% =====================================================================
+% ORTHOGONAL U-SHAPE FEEDBACK LOOP: 碰撞风险预警 -> 车路协同调度 -> 多源感知
+% =====================================================================
+\coordinate (fbRailR)  at ($(zWarn.east)+(1.0,0)$);
+\coordinate (fbRailL)  at ($(zInput.west)+(-1.0,0)$);
+\coordinate (fbBotY)   at ($(zInput.south)+(0,-1.55)$);
+\coordinate (schedMid) at ($(zInput.south west)!0.5!(zWarn.south east)$);
+
+\node[card, fill=acaRedBg, draw=acaRedLine, dashed, line width=0.95pt,
+      minimum width=9.4cm, minimum height=1.24cm] (sched) at (schedMid |- fbBotY)
+  {{\small\bfseries\color{acaRedLine!80!black} 车路协同调度}\\[3pt]
+   {\color{inkSub} 高风险盲区 ROI 优先请求 \;\textbar\; V2X 带宽与采样频率动态重配}};
+
+\coordinate (fbBR)   at (fbBotY -| fbRailR);
+\coordinate (fbBL)   at (fbBotY -| fbRailL);
+\coordinate (fbRmid) at ($(fbBR)!0.15!(sched.east)$);
+\coordinate (fbLmid) at ($(fbBL)!0.15!(sched.west)$);
+
+% Right leg: warn -> right rail (down only, no overshoot!) -> bottom rail -> sched
+\draw[feedback_seg, rounded corners=6pt]
+  (warn.east) -| (fbBR) -- (fbRmid);
+\draw[feedback_end]
+  (fbRmid) -- (sched.east);
+
+% Left leg: sched -> bottom rail -> left rail -> 3 sensing inputs
+\draw[feedback_seg]
+  (sched.west) -- (fbLmid);
+\draw[feedback_seg, rounded corners=6pt]
+  (fbLmid) -| (fbRailL |- lidar.west);
+\foreach \t in {lidar, cam, rsu} {
+  \draw[feedback_end, shorten <=0pt] (fbRailL |- \t.west) -- (\t.west);
+}
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!80!black, anchor=south]
+  at ($(sched.east)!0.5!(fbBR)+(0,0.08)$) {高风险预警与盲区反馈};
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!80!black, anchor=south]
+  at ($(fbBL)!0.5!(sched.west)+(0,0.08)$) {协同调度指令下发};
+
+% =====================================================================
+% TITLE — centered over full layout via calc midpoint
+% =====================================================================
+\coordinate (rowTop) at ($(zInput.north west)!0.5!(zWarn.north east)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+  at ($(rowTop)+(0,1.16)$) {车路协同自动驾驶感知与碰撞风险预警系统架构};
+\node[font=\sffamily\footnotesize, text=inkMuted, anchor=south]
+  at ($(rowTop)+(0,0.72)$) {融合车端激光雷达、车端相机与路侧 RSU 的 V2X 跨端感知、轨迹预测与闭环协同调度};
+
+\end{tikzpicture}
+\end{document}
