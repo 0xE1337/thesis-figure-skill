@@ -33,15 +33,15 @@
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
 
 % --- Modern Academic Palette ---
-\definecolor{inkMain}{HTML}{2B303A}
-\definecolor{inkSub}{HTML}{525866}
-\definecolor{inkMuted}{HTML}{7B8291}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
-\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
-\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
-\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
 \definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}
-\definecolor{vizBlue}{HTML}{5B82B8}       \definecolor{vizPurple}{HTML}{856198}
+\definecolor{vizBlue}{HTML}{3B82F6}       \definecolor{vizPurple}{HTML}{8B5CF6}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
@@ -111,7 +111,7 @@
       right=\citygap of localB] (localC) {};
 
 \foreach \id/\cname in {A/城市 A, B/城市 B, C/城市 C} {
-  \node[font=\sffamily\footnotesize\bfseries, text=acaGreenLine, anchor=north]
+  \node[font=\sffamily\footnotesize\bfseries, text=acaGreenLine!65!black, anchor=north]
     at ($(local\id.north)+(0,-0.22)$) {\cname \,$\cdot$\, ST-GNN 本地模型};
   \node[subchip] (spat\id) at ($(local\id.center)+(-1.05,-0.12)$) {空间注意力};
   \node[subchip] (temp\id) at ($(local\id.center)+( 1.05,-0.12)$) {时间卷积};
@@ -127,7 +127,7 @@
 \node[card, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.4pt,
       minimum width=8.2cm, minimum height=2.05cm] (server)
   at ($(cityTopMid)+(0, 3.65)$)
-  {{\small\bfseries\color{acaPurpleLine} 联邦中心聚合服务器（Hero）}\\[4pt]
+  {{\small\bfseries\color{acaPurpleLine!65!black} 联邦中心聚合服务器（Hero）}\\[4pt]
    {\footnotesize 加权 FedAvg 聚合：$w^{t+1} = \sum_{k=1}^{3} \frac{n_k}{n} w_k^{t+1}$}\\[2pt]
    {\scriptsize\color{inkSub} 全局模型下发与通信压缩调度}};
 
@@ -171,11 +171,11 @@
         fill=acaOrangeBg, draw=acaOrangeLine!45, dashed, line width=0.85pt] (edgezone) {};
 \end{pgfonlayer}
 
-\node[zpill, fill=acaPurpleFill, draw=acaPurpleLine!70, text=acaPurpleLine, anchor=north west]
+\node[zpill, fill=acaPurpleFill, draw=acaPurpleLine!70, text=acaPurpleLine!65!black, anchor=north west]
   at ($(aggzone.north west)+(0.25,-0.20)$)   {第 3 层：联邦聚合层};
-\node[zpill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine, anchor=south west]
+\node[zpill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine!65!black, anchor=south west]
   at ($(trainzone.north west)+(0.18,0.10)$)  {第 2 层：本地训练层};
-\node[zpill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine, anchor=south west]
+\node[zpill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine!75!black, anchor=south west]
   at ($(edgezone.north west)+(0.18,0.10)$)   {第 1 层：边缘采集层};
 
 % =====================================================================
@@ -190,7 +190,7 @@
 \draw[upload_arr, rounded corners=5pt]
   ([xshift=-22pt]localC.north) -- ++(0, 1.30) -| ([xshift=64pt]server.south);
 
-\node[font=\sffamily\scriptsize\bfseries, text=acaOrangeLine,
+\node[font=\sffamily\scriptsize\bfseries, text=acaOrangeLine!75!black,
       fill=white, inner xsep=4pt, inner ysep=1.5pt]
   at ($(localA.north)!0.5!(localB.north)+(0.45, 1.30)$) {上传梯度 $\Delta w_k$};
 
@@ -202,7 +202,7 @@
 \draw[download_arr, rounded corners=5pt]
   ([xshift=42pt]server.south) -- ++(0, -1.55) -| ([xshift=-48pt]localC.north);
 
-\node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine,
+\node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine!65!black,
       fill=white, inner xsep=4pt, inner ysep=1.5pt]
   at ($(localB.north)!0.5!(localC.north)+(0.52, 0.72)$) {下发全局参数 $w^{t+1}$};
 
@@ -213,7 +213,7 @@
 \coordinate (iterBot) at ($(trainzone.east)+(0.55, 0)$);
 \draw[arrow, color=acaPurpleLine] (iterTop) -- (iterBot);
 \draw[arrow, densely dashed, color=acaPurpleLine] ($(iterBot)+(0.45,0)$) -- ($(iterTop)+(0.45,0)$);
-\node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine, anchor=west, align=center]
+\node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black, anchor=west, align=center]
   at ($(iterTop)!0.5!(iterBot)+(0.62, 0)$) {联邦\\迭代\\闭环};
 
 % =====================================================================
@@ -228,9 +228,9 @@
   \draw[acaBlueLine!55, line width=0.85pt, rounded corners=8pt] (panel.south west) rectangle (panel.north east);
 \end{pgfonlayer}
 
-\node[zpill, fill=acaBlueFill, draw=acaBlueLine!70, text=acaBlueLine, anchor=north west]
+\node[zpill, fill=acaBlueFill, draw=acaBlueLine!70, text=acaBlueLine!65!black, anchor=north west]
   at ($(panel.north west)+(0.32,-0.20)$) {实验结果：三城市联合交通预测性能};
-\node[zpill, fill=acaGreenFill, draw=acaGreenLine!70, text=acaGreenLine, anchor=north east]
+\node[zpill, fill=acaGreenFill, draw=acaGreenLine!70, text=acaGreenLine!65!black, anchor=north east]
   at ($(panel.north east)+(-0.32,-0.20)$) {原始数据不出域 $\cdot$ 隐私零泄露};
 
 \begin{scope}[shift={($(panel.south west)+(1.45,0.45)$)}]
@@ -246,19 +246,19 @@
   \fill[acaGreyFill, draw=acaGreyLine, line width=0.6pt] (1.15,0) rectangle (1.85, 1.77);
   \fill[vizBlue!80,  draw=acaBlueLine, line width=0.6pt] (2.00,0) rectangle (2.70, 1.45);
   \node[font=\sffamily\tiny, text=inkSub, anchor=south] at (1.50,1.79) {22.1};
-  \node[font=\sffamily\tiny\bfseries, text=vizBlue, anchor=south] at (2.35,1.47) {18.1};
+  \node[font=\sffamily\tiny\bfseries, text=vizBlue!85!black, anchor=south] at (2.35,1.47) {18.1};
   \node[font=\sffamily\scriptsize, text=inkMain, anchor=north] at (1.92,-0.06) {MAE};
   \draw[arrow short, color=acaGreenLine, line width=1.0pt] (2.88,1.77) -- (2.88,1.45);
-  \node[font=\sffamily\tiny\bfseries, text=acaGreenLine, anchor=west] at (2.96,1.61) {$-18.1\%$};
+  \node[font=\sffamily\tiny\bfseries, text=acaGreenLine!65!black, anchor=west] at (2.96,1.61) {$-18.1\%$};
 
   % RMSE: 25.3 vs 19.8
   \fill[acaGreyFill, draw=acaGreyLine, line width=0.6pt] (4.05,0) rectangle (4.75, 2.02);
   \fill[vizBlue!80,  draw=acaBlueLine, line width=0.6pt] (4.90,0) rectangle (5.60, 1.58);
   \node[font=\sffamily\tiny, text=inkSub, anchor=south] at (4.40,2.04) {25.3};
-  \node[font=\sffamily\tiny\bfseries, text=vizBlue, anchor=south] at (5.25,1.60) {19.8};
+  \node[font=\sffamily\tiny\bfseries, text=vizBlue!85!black, anchor=south] at (5.25,1.60) {19.8};
   \node[font=\sffamily\scriptsize, text=inkMain, anchor=north] at (4.82,-0.06) {RMSE};
   \draw[arrow short, color=acaGreenLine, line width=1.0pt] (5.78,2.02) -- (5.78,1.58);
-  \node[font=\sffamily\tiny\bfseries, text=acaGreenLine, anchor=west] at (5.86,1.80) {$-21.7\%$};
+  \node[font=\sffamily\tiny\bfseries, text=acaGreenLine!65!black, anchor=west] at (5.86,1.80) {$-21.7\%$};
 
   % Legend & summary card on the right half of panel
   \begin{scope}[shift={(8.25, 0.35)}]

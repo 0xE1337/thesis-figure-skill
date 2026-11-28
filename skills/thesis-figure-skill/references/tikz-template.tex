@@ -1,8 +1,8 @@
 % =====================================================================
 % TikZ Unified Preamble & Canonical Styles (Single Source of Truth)
 % Cross-platform XeLaTeX portable (macOS / Windows / Linux / Overleaf)
-% Aesthetic: Classic draw.io warm muted academic palette + clean sans-serif
-% typography + LaTeX math + crisp borders + zero drop shadows.
+% Aesthetic: Authentic draw.io Classic Palette (neither overly neon nor
+% foggy/desaturated) + crisp black text + clear data-viz colors + zero shadows.
 % =====================================================================
 
 \documentclass[tikz,border=18pt]{standalone}
@@ -25,30 +25,33 @@
 % bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
 
-% --- Classic draw.io Warm Muted Academic Palette ---
-\definecolor{inkMain}{HTML}{2B303A}       % Warm slate-charcoal primary text
-\definecolor{inkSub}{HTML}{525866}        % Secondary text / default arrows
-\definecolor{inkMuted}{HTML}{7B8291}      % Captions / axis ticks / leaders
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}       % Crisp pure black box/body text
+\definecolor{inkSub}{HTML}{333333}        % Dark neutral arrows & subtitles
+\definecolor{inkMuted}{HTML}{555555}      % Clear axis ticks & secondary notes
 
-\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
-\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
-\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
-\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FDF3F2}
-\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFBF0}
-\definecolor{acaTealLine}{HTML}{5A938E}   \definecolor{acaTealFill}{HTML}{D6ECE9}   \definecolor{acaTealBg}{HTML}{F2F9F8}
-\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{F8F8F8}
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
 
-% Harmonized muted data-visualization accents (calm, print-safe)
-\definecolor{vizBlue}{HTML}{5B82B8}
-\definecolor{vizPurple}{HTML}{856198}
-\definecolor{vizGreen}{HTML}{6E9E54}
-\definecolor{vizTeal}{HTML}{4F8A85}
-\definecolor{vizAmber}{HTML}{C98F14}
-\definecolor{vizRose}{HTML}{B85450}
-\definecolor{heatLo}{HTML}{EEF4FC}
-\definecolor{heatMid}{HTML}{A4C0E4}
-\definecolor{heatHi}{HTML}{4E74A8}
+% Clear data-visualization palette (original cool/crisp contrast for embedded plots)
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizTeal}{HTML}{14B8A6}
+\definecolor{vizAmber}{HTML}{F59E0B}
+\definecolor{vizRose}{HTML}{EF4444}
+\definecolor{heatLo}{HTML}{DBEAFE}
+\definecolor{heatMid}{HTML}{93C5FD}
+\definecolor{heatHi}{HTML}{3B82F6}
+\definecolor{maskLo}{HTML}{EDE9FE}
+\definecolor{maskHi}{HTML}{6D28D9}
 
 % Direct draw.io token aliases
 \colorlet{drawBlueFill}{acaBlueFill}     \colorlet{drawBlueLine}{acaBlueLine}
@@ -68,7 +71,7 @@
     base_box/.style={
         rectangle, rounded corners=4pt, align=center,
         minimum height=0.85cm, inner xsep=8pt, inner ysep=6pt,
-        line width=0.8pt, text=inkMain,
+        line width=0.85pt, text=inkMain,
     },
     hero_box/.style={
         base_box, rounded corners=5pt, line width=1.3pt,
@@ -88,7 +91,7 @@
     },
     zone_pill/.style={
         rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
-        font=\sffamily\scriptsize\bfseries, line width=0.65pt,
+        font=\sffamily\scriptsize\bfseries, line width=0.7pt, text=inkMain,
     },
     % Canonical arrows: tip scales automatically with line width (never hand-write Stealth[scale=...])
     arrow/.style={
@@ -108,7 +111,7 @@
     residual/.style={
         -{Stealth[length=4.2pt 1.2, width'=0pt 0.58]},
         line width=0.9pt, densely dashed, rounded corners=5pt,
-        shorten >=2pt, color=acaPurpleLine,
+        shorten >=2pt, color=acaPurpleLine!80!black,
     },
     leader/.style={
         densely dotted, line width=0.55pt, color=inkMuted,

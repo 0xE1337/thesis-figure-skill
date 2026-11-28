@@ -34,17 +34,17 @@
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
 
 % --- Modern Academic Palette ---
-\definecolor{inkMain}{HTML}{2B303A}
-\definecolor{inkSub}{HTML}{525866}
-\definecolor{inkMuted}{HTML}{7B8291}
-\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
-\definecolor{acaTealLine}{HTML}{5A938E}   \definecolor{acaTealFill}{HTML}{D6ECE9}   \definecolor{acaTealBg}{HTML}{F2F9F8}
-\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
-\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
 \definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}
-\definecolor{vizBlue}{HTML}{5B82B8}       \definecolor{vizPurple}{HTML}{856198}
-\definecolor{vizTeal}{HTML}{4F8A85}       \definecolor{vizAmber}{HTML}{C98F14}
+\definecolor{vizBlue}{HTML}{3B82F6}       \definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizTeal}{HTML}{14B8A6}       \definecolor{vizAmber}{HTML}{F59E0B}
 
 \pgfdeclarelayer{deepbg}
 \pgfdeclarelayer{background}
@@ -110,10 +110,10 @@
   \draw[acaTealLine!45,   dashed, line width=0.85pt, rounded corners=8pt] (panelZone.south west)  rectangle (panelZone.north east);
 \end{pgfonlayer}
 
-\node[zpill, fill=acaBlueFill,   draw=acaBlueLine!65,   text=acaBlueLine]   at ($(clientZone.north west)+(0.32,-0.22)$) {1. Client Layer (Federated Participants)};
-\node[zpill, fill=acaPurpleFill, draw=acaPurpleLine!65, text=acaPurpleLine] at ($(cryptoZone.north west)+(0.32,-0.22)$) {2. Cryptographic Aggregation Pipeline (Hero)};
-\node[zpill, fill=acaGreenFill,  draw=acaTealLine!65,   text=acaTealLine]   at ($(globalZone.north west)+(0.32,-0.22)$) {3. Global Model \& Empirical Evaluation};
-\node[zpill, fill=acaTealFill,   draw=acaTealLine!65,   text=acaTealLine]   at ($(panelZone.north west)+(0.32,-0.22)$)  {Security \& Trade-off Profile};
+\node[zpill, fill=acaBlueFill,   draw=acaBlueLine!65,   text=acaBlueLine!65!black]   at ($(clientZone.north west)+(0.32,-0.22)$) {1. Client Layer (Federated Participants)};
+\node[zpill, fill=acaPurpleFill, draw=acaPurpleLine!65, text=acaPurpleLine!65!black] at ($(cryptoZone.north west)+(0.32,-0.22)$) {2. Cryptographic Aggregation Pipeline (Hero)};
+\node[zpill, fill=acaGreenFill,  draw=acaTealLine!65,   text=acaTealLine!65!black]   at ($(globalZone.north west)+(0.32,-0.22)$) {3. Global Model \& Empirical Evaluation};
+\node[zpill, fill=acaTealFill,   draw=acaTealLine!65,   text=acaTealLine!65!black]   at ($(panelZone.north west)+(0.32,-0.22)$)  {Security \& Trade-off Profile};
 
 % =====================================================================
 % BAND 1: 4 Parallel Client Cards
@@ -122,7 +122,7 @@
   \foreach \i/\name/\samples/\xc in {A/Client A/10K/-6.75, B/Client B/8K/-2.25, C/Client C/12K/2.25, D/Client D/6K/6.75} {
     \node[card, fill=white, draw=acaBlueLine!80, minimum width=3.9cm, minimum height=3.8cm]
       (client\i) at (\xc, 0) {};
-    \node[font=\sffamily\footnotesize\bfseries, text=acaBlueLine] at (\xc, 1.50) {\name};
+    \node[font=\sffamily\footnotesize\bfseries, text=acaBlueLine!65!black] at (\xc, 1.50) {\name};
     \node[font=\sffamily\scriptsize, text=inkSub] at (\xc, 1.08) {Dataset: \samples\ samples};
     \begin{scope}[shift={(\xc-1.15, -0.58)}]
       \draw[axis_arr] (0,0) -- (0,1.25);
@@ -143,7 +143,7 @@
   % Step 1: CKKS Encryption
   \node[card, fill=white, draw=acaPurpleLine, line width=1.2pt,
         minimum width=5.2cm, minimum height=4.25cm] (ckks) at (-5.9, 0) {};
-  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine] at (-5.9, 1.65)
+  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!65!black] at (-5.9, 1.65)
     {Step 1: CKKS Encryption};
   \node[font=\sffamily\scriptsize, text=inkMain] at (-5.9, 1.05)
     {$\mathrm{Enc}(m) = (c_0, c_1) \in R_q^2$};
@@ -158,7 +158,7 @@
   % Step 2: Secure Aggregation
   \node[card, fill=white, draw=acaPurpleLine, line width=1.2pt,
         minimum width=5.2cm, minimum height=4.25cm] (secagg) at (0, 0) {};
-  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine] at (0, 1.65)
+  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!65!black] at (0, 1.65)
     {Step 2: Homomorphic Sum};
   \node[font=\sffamily\scriptsize, text=inkMain] at (0, 1.02)
     {$C_{\text{agg}} = \sum_{i=1}^{N} \mathrm{Enc}(\Delta w_i)$};
@@ -174,7 +174,7 @@
   % Step 3: DP Noise Injection
   \node[card, fill=white, draw=acaPurpleLine, line width=1.2pt,
         minimum width=5.2cm, minimum height=4.25cm] (dp) at (5.9, 0) {};
-  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine] at (5.9, 1.65)
+  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!65!black] at (5.9, 1.65)
     {Step 3: DP Noise Injection};
   \node[font=\sffamily\scriptsize, text=inkMain] at (5.9, 1.05)
     {$\tilde{w} = w + \mathcal{N}(0, \sigma^2 C^2 / N)$};
@@ -186,8 +186,8 @@
     \draw[acaOrangeLine, line width=1.0pt, smooth, samples=48, domain=0.25:2.85]
       plot (\x, {1.25*exp(-3.2*(\x-1.55)*(\x-1.55))});
     \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (1.55, -0.08) {Noise magnitude};
-    \node[font=\sffamily\tiny, text=acaPurpleLine, anchor=west] at (0.15, 1.35) {$\varepsilon = 2.0$};
-    \node[font=\sffamily\tiny, text=acaPurpleLine, anchor=east] at (3.10, 1.35) {$\delta = 10^{-5}$};
+    \node[font=\sffamily\tiny, text=acaPurpleLine!65!black, anchor=west] at (0.15, 1.35) {$\varepsilon = 2.0$};
+    \node[font=\sffamily\tiny, text=acaPurpleLine!65!black, anchor=east] at (3.10, 1.35) {$\delta = 10^{-5}$};
   \end{scope}
 \end{scope}
 
@@ -199,7 +199,7 @@
 \foreach \i/\lab in {A/\Delta w_A, B/\Delta w_B, C/\Delta w_C, D/\Delta w_D} {
   \coordinate (cDrop\i) at (client\i.south |- cryptoZone.north);
   \draw[arrow short, color=acaPurpleLine] (client\i.south) -- (cDrop\i);
-  \node[font=\sffamily\tiny, text=acaPurpleLine, fill=white, inner sep=1.5pt, anchor=west]
+  \node[font=\sffamily\tiny, text=acaPurpleLine!65!black, fill=white, inner sep=1.5pt, anchor=west]
     at ($(clientZone.south -| client\i.south)!0.5!(cryptoZone.north -| client\i.south)+(0.10,0)$) {$\lab$};
 }
 
@@ -235,9 +235,9 @@
       plot (\x, {2.24 - 2.05*exp(-0.75*(\x-0.55))});
     \draw[vizAmber, line width=1.0pt, densely dashed, smooth, samples=30, domain=0.55:5.75]
       plot (\x, {1.50 - 1.32*exp(-0.55*(\x-0.55))});
-    \node[font=\sffamily\tiny\bfseries, text=vizBlue, anchor=west]  at (5.80, 2.44) {91.2\%};
-    \node[font=\sffamily\tiny\bfseries, text=vizTeal, anchor=west]  at (5.80, 2.16) {89.8\%};
-    \node[font=\sffamily\tiny\bfseries, text=vizAmber, anchor=west] at (5.80, 1.48) {82.1\%};
+    \node[font=\sffamily\tiny\bfseries, text=vizBlue!85!black, anchor=west]  at (5.80, 2.44) {91.2\%};
+    \node[font=\sffamily\tiny\bfseries, text=vizTeal!80!black, anchor=west]  at (5.80, 2.16) {89.8\%};
+    \node[font=\sffamily\tiny\bfseries, text=vizAmber!75!black, anchor=west] at (5.80, 1.48) {82.1\%};
     % Clean boxed legend placed in open lower-right area (zero gridline/curve clash)
     \fill[white, draw=acaGreyLine!35, line width=0.4pt, rounded corners=2pt]
       (2.55, 0.14) rectangle (5.68, 1.08);
@@ -264,21 +264,21 @@
       \node[font=\sffamily\tiny, text=inkMuted, anchor=east] at (0.58,\y) {\lab};
     }
     \fill[acaBlueFill, draw=acaBlueLine, line width=0.75pt] (1.25,0) rectangle (2.45,2.32);
-    \node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine, anchor=south] at (1.85,2.35) {100 MB};
+    \node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine!65!black, anchor=south] at (1.85,2.35) {100 MB};
     \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (1.85,-0.08) {Plaintext};
 
     \fill[acaTealFill, draw=acaTealLine, line width=0.75pt] (3.15,0) rectangle (4.35,0.81);
-    \node[font=\sffamily\scriptsize\bfseries, text=acaTealLine, anchor=south] at (3.75,0.84) {35 MB};
+    \node[font=\sffamily\scriptsize\bfseries, text=acaTealLine!65!black, anchor=south] at (3.75,0.84) {35 MB};
     \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (3.75,-0.08) {CKKS Packing};
 
     \draw[arrow short, color=acaTealLine, line width=1.1pt] (2.82,2.28) -- (2.82,0.88);
-    \node[font=\sffamily\scriptsize\bfseries, text=acaTealLine, anchor=west] at (2.94,1.58) {$-65\%$};
+    \node[font=\sffamily\scriptsize\bfseries, text=acaTealLine!65!black, anchor=west] at (2.94,1.58) {$-65\%$};
   \end{scope}
 \end{scope}
 
 % Orthogonal Crypto -> FedAvg arrow (label centered cleanly in white inter-zone gap)
 \draw[arrow, color=acaPurpleLine] (secagg.south) -- (fedavg.north);
-\node[font=\sffamily\tiny\bfseries, text=acaPurpleLine, fill=white, inner sep=2pt, anchor=west]
+\node[font=\sffamily\tiny\bfseries, text=acaPurpleLine!65!black, fill=white, inner sep=2pt, anchor=west]
   at ($(cryptoZone.south -| secagg.south)!0.5!(globalZone.north -| secagg.south)+(0.14,0)$)
   {Decrypted $\tilde{w}_{\text{global}}$};
 
@@ -327,7 +327,7 @@
 
   \node[card, fill=white, draw=acaTealLine!60, text width=4.8cm, align=left,
         font=\sffamily\scriptsize, below=0.35cm of rleg] (adv)
-    {{\bfseries\color{acaTealLine} Key Guarantees}\\[3pt]
+    {{\bfseries\color{acaTealLine!65!black} Key Guarantees}\\[3pt]
      $\bullet$ 128-bit CKKS homomorphic sum\\
      $\bullet$ $(\varepsilon,\delta)$-DP noise calibration\\
      $\bullet$ $65\%$ communication reduction\\[3pt]

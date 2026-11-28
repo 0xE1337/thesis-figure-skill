@@ -36,18 +36,18 @@
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
 
 % --- Modern Academic Palette ---
-\definecolor{inkMain}{HTML}{2B303A}
-\definecolor{inkSub}{HTML}{525866}
-\definecolor{inkMuted}{HTML}{7B8291}
-\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
-\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
-\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
-\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FDF3F2}
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
 \definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}
-\definecolor{vizBlue}{HTML}{5B82B8}       \definecolor{vizPurple}{HTML}{856198}
-\definecolor{heatLo}{HTML}{EEF4FC}        \definecolor{heatHi}{HTML}{4E74A8}
-\definecolor{maskLo}{HTML}{F3EEF7}        \definecolor{maskHi}{HTML}{856198}
+\definecolor{vizBlue}{HTML}{3B82F6}       \definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{heatLo}{HTML}{DBEAFE}        \definecolor{heatHi}{HTML}{3B82F6}
+\definecolor{maskLo}{HTML}{EDE9FE}        \definecolor{maskHi}{HTML}{6D28D9}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
@@ -72,7 +72,7 @@
   addcircle/.style={
     circle, draw=acaOrangeLine, fill=acaOrangeFill, line width=0.85pt,
     minimum size=0.52cm, inner sep=0pt, font=\sffamily\footnotesize\bfseries,
-    text=acaOrangeLine,
+    text=acaOrangeLine!75!black,
   },
   zone_pill/.style={
     rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
@@ -114,7 +114,7 @@
 % Positional Encoding card with embedded sinusoid waves
 \node[block, fill=white, draw=acaGreyLine!80, minimum height=2.05cm,
       above=0.45cm of enc_plus] (enc_pe) {};
-\node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine, anchor=north]
+\node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine!65!black, anchor=north]
   at ($(enc_pe.north)+(0,-0.12)$) {Positional Encoding ($\sin/\cos$)};
 \begin{scope}[shift={($(enc_pe.center)+(-1.95,-0.55)$)}]
   \draw[inkMuted!60, line width=0.4pt] (0,0) -- (3.9,0);
@@ -129,7 +129,7 @@
 % Multi-Head Attention (HERO inside Encoder)
 \node[block, fill=acaBlueFill, draw=acaBlueLine, line width=1.25pt,
       minimum height=3.85cm, above=0.65cm of enc_pe] (enc_mha) {};
-\node[font=\sffamily\footnotesize\bfseries, text=acaBlueLine, anchor=north]
+\node[font=\sffamily\footnotesize\bfseries, text=acaBlueLine!65!black, anchor=north]
   at ($(enc_mha.north)+(0,-0.14)$) {Multi-Head Self-Attention};
 \begin{scope}[shift={($(enc_mha.center)+(0,-0.15)$)}]
   % Embedded 5x5 attention weight matrix (left)
@@ -156,7 +156,7 @@
 
 \node[block, fill=acaOrangeFill, draw=acaOrangeLine, minimum height=1.55cm,
       above=\vgap of enc_norm1] (enc_ffn) {};
-\node[font=\sffamily\footnotesize\bfseries, text=acaOrangeLine, anchor=north]
+\node[font=\sffamily\footnotesize\bfseries, text=acaOrangeLine!75!black, anchor=north]
   at ($(enc_ffn.north)+(0,-0.12)$) {Feed-Forward Network};
 \node[font=\sffamily\scriptsize, text=inkMain, anchor=south]
   at ($(enc_ffn.south)+(0,0.16)$) {$\mathrm{FFN}(x) = \max(0, xW_1 + b_1)W_2 + b_2$};
@@ -190,7 +190,7 @@
 % Masked Multi-Head Attention with causal lower-triangular mask heatmap
 \node[block, fill=acaRedFill, draw=acaRedLine, line width=1.1pt,
       minimum height=3.1cm, above=0.65cm of dec_plus] (dec_mmha) {};
-\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine, anchor=north]
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!80!black, anchor=north]
   at ($(dec_mmha.north)+(0,-0.14)$) {Masked Multi-Head Attention};
 \begin{scope}[shift={($(dec_mmha.center)+(0,-0.18)$)}]
   \begin{scope}[shift={(-1.95,-0.55)}]
@@ -216,7 +216,7 @@
 % Cross-Attention (HERO counterpart receiving K,V from Encoder)
 \node[block, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.25pt,
       minimum height=1.75cm, above=\vgap of dec_norm1] (dec_xattn) {};
-\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine, anchor=north]
+\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!65!black, anchor=north]
   at ($(dec_xattn.north)+(0,-0.14)$) {Cross-Attention (Enc--Dec)};
 \node[subbox, draw=acaPurpleLine!70, minimum width=1.35cm]
   at ($(dec_xattn.south)+(-1.1,0.52)$) {$K, V$ from Enc};
@@ -244,7 +244,7 @@
 % Output Probabilities card with embedded bar chart
 \node[block, fill=white, draw=acaRedLine, minimum height=2.05cm,
       above=0.5cm of dec_lin] (dec_prob) {};
-\node[font=\sffamily\scriptsize\bfseries, text=acaRedLine, anchor=north]
+\node[font=\sffamily\scriptsize\bfseries, text=acaRedLine!80!black, anchor=north]
   at ($(dec_prob.north)+(0,-0.12)$) {Output Probabilities $P(w)$};
 \begin{scope}[shift={($(dec_prob.center)+(-1.9,-0.62)$)}]
   \draw[inkMuted!70, line width=0.4pt] (0,0) -- (3.8,0);
@@ -252,11 +252,11 @@
                           3/1.05/vizPurple, 4/0.38/acaBlueFill, 5/0.22/acaBlueFill, 6/0.18/acaBlueFill} {
     \fill[\col, draw=inkSub!50, line width=0.3pt] ({\k*0.5+0.2},0) rectangle ++(0.34,\h);
   }
-  \node[font=\sffamily\tiny\bfseries, text=vizPurple, anchor=west] at (2.15, 0.96) {$\arg\max$};
+  \node[font=\sffamily\tiny\bfseries, text=vizPurple!85!black, anchor=west] at (2.15, 0.96) {$\arg\max$};
   \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (1.9,-0.02) {Vocabulary $|V|$};
 \end{scope}
 
-\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine, above=0.45cm of dec_prob]
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!80!black, above=0.45cm of dec_prob]
   (dec_out) {Predicted Token};
 
 % =====================================================================
@@ -271,9 +271,9 @@
         fit=(dec_mmha)(dec_norm1)(dec_xattn)(dec_norm2)(dec_ffn)(dec_norm3)(dec_stack)] (zDec) {};
 \end{pgfonlayer}
 
-\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine!65, text=acaBlueLine, anchor=south west]
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine!65, text=acaBlueLine!65!black, anchor=south west]
   at ($(zEnc.north west)+(0.15,0.08)$) {Encoder ($N \times 6$)};
-\node[zone_pill, fill=acaOrangeFill, draw=acaOrangeLine!65, text=acaOrangeLine, anchor=south east]
+\node[zone_pill, fill=acaOrangeFill, draw=acaOrangeLine!65, text=acaOrangeLine!75!black, anchor=south east]
   at ($(zDec.north east)+(-0.15,0.08)$) {Decoder ($N \times 6$)};
 
 % =====================================================================
@@ -302,7 +302,7 @@
 % Orthogonal Cross-Column Bridge (Encoder -> Decoder Cross-Attention)
 \coordinate (midRail) at ($(zEnc.east)!0.5!(zDec.west)$);
 \draw[bridge] (enc_stack.east) -| (midRail) |- (dec_xattn.west);
-\node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine,
+\node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black,
       fill=white, fill opacity=0.92, text opacity=1, inner sep=3pt]
   at (midRail |- dec_norm2) {$K, V$};
 

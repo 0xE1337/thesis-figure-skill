@@ -32,17 +32,17 @@
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
 
 % --- Modern Academic Palette ---
-\definecolor{inkMain}{HTML}{2B303A}
-\definecolor{inkSub}{HTML}{525866}
-\definecolor{inkMuted}{HTML}{7B8291}
-\definecolor{acaTealLine}{HTML}{5A938E}   \definecolor{acaTealFill}{HTML}{D6ECE9}   \definecolor{acaTealBg}{HTML}{F2F9F8}
-\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
-\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
-\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
 \definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}
-\definecolor{vizBlue}{HTML}{5B82B8}
-\definecolor{heatLo}{HTML}{F3EEF7}        \definecolor{heatHi}{HTML}{856198}
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{heatLo}{HTML}{EDE9FE}        \definecolor{heatHi}{HTML}{6D28D9}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
@@ -103,11 +103,11 @@
 \end{pgfonlayer}
 
 % Clean recessed top-left pills inside each bento card
-\node[zpill, fill=acaTealFill,   draw=acaTealLine!70,   text=acaTealLine]   at ($(LU.north west)+(0.28,-0.22)$)   {A. Hyperparameters};
-\node[zpill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine]   at ($(RU.north west)+(0.28,-0.22)$)   {B. Benchmark Accuracy (\%)};
-\node[zpill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine] at ($(HERO.north west)+(0.28,-0.22)$) {C. Core Transformer Block (Hero)};
-\node[zpill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine] at ($(LD.north west)+(0.28,-0.22)$)   {D. Serving Latency Breakdown};
-\node[zpill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine]  at ($(RD.north west)+(0.28,-0.22)$)   {E. Efficiency Summary};
+\node[zpill, fill=acaTealFill,   draw=acaTealLine!70,   text=acaTealLine!65!black]   at ($(LU.north west)+(0.28,-0.22)$)   {A. Hyperparameters};
+\node[zpill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine!65!black]   at ($(RU.north west)+(0.28,-0.22)$)   {B. Benchmark Accuracy (\%)};
+\node[zpill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine!65!black] at ($(HERO.north west)+(0.28,-0.22)$) {C. Core Transformer Block (Hero)};
+\node[zpill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine!75!black] at ($(LD.north west)+(0.28,-0.22)$)   {D. Serving Latency Breakdown};
+\node[zpill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine!65!black]  at ($(RD.north west)+(0.28,-0.22)$)   {E. Efficiency Summary};
 
 % =====================================================================
 % LU PANEL: 2-column compact Hyperparameters table
@@ -131,9 +131,9 @@
       \fill[acaTealFill] (\xL+0.02, \ypos-\rowH) rectangle (\xL+\colW-0.02, \ypos);
     \fi
     \node[anchor=west, font=\sffamily\scriptsize, text=inkSub] at (\xL+0.25, \ypos-\rowH/2) {\kA};
-    \node[anchor=east, font=\sffamily\scriptsize\bfseries, text=acaTealLine] at (-0.25, \ypos-\rowH/2) {\vA};
+    \node[anchor=east, font=\sffamily\scriptsize\bfseries, text=acaTealLine!65!black] at (-0.25, \ypos-\rowH/2) {\vA};
     \node[anchor=west, font=\sffamily\scriptsize, text=inkSub] at (0.30, \ypos-\rowH/2) {\kB};
-    \node[anchor=east, font=\sffamily\scriptsize\bfseries, text=acaTealLine] at (\xL+\colW-0.25, \ypos-\rowH/2) {\vB};
+    \node[anchor=east, font=\sffamily\scriptsize\bfseries, text=acaTealLine!65!black] at (\xL+\colW-0.25, \ypos-\rowH/2) {\vB};
   }
   \draw[acaTealLine!35, line width=0.4pt] (0, \yTop - 5*\rowH) -- (0, \yTop);
 \end{scope}
@@ -191,11 +191,11 @@
   % Right: 2 formula cards
   \node[ibox, fill=white, draw=acaPurpleLine!80, text width=6.1cm, minimum height=1.22cm]
     at (5.8, 0.72)
-    {{\scriptsize\bfseries\color{acaPurpleLine} Scaled Dot-Product Attention}\\[3pt]
+    {{\scriptsize\bfseries\color{acaPurpleLine!65!black} Scaled Dot-Product Attention}\\[3pt]
      $\scriptstyle\mathrm{Attn}(Q,K,V) = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$};
   \node[ibox, fill=white, draw=acaPurpleLine!80, text width=6.1cm, minimum height=1.22cm]
     at (5.8, -0.78)
-    {{\scriptsize\bfseries\color{acaPurpleLine} SwiGLU Feed-Forward}\\[3pt]
+    {{\scriptsize\bfseries\color{acaPurpleLine!65!black} SwiGLU Feed-Forward}\\[3pt]
      $\scriptstyle\mathrm{SwiGLU}(x) = \big(\mathrm{SiLU}(xW_1) \odot xW_2\big) W_3$};
 \end{scope}
 
@@ -223,10 +223,10 @@
 \begin{scope}[shift={($(RD.center)+(0,-0.22)$)}]
   \node[ibox, fill=white, draw=acaGreenLine, line width=0.9pt, minimum width=3.9cm, minimum height=1.35cm]
     at (-2.25, 0.15)
-    {{\large\bfseries\color{acaGreenLine} 63.4\%}\\[2pt]{\scriptsize\color{inkSub} 6-Benchmark Avg.}};
+    {{\large\bfseries\color{acaGreenLine!65!black} 63.4\%}\\[2pt]{\scriptsize\color{inkSub} 6-Benchmark Avg.}};
   \node[ibox, fill=white, draw=acaOrangeLine, line width=0.9pt, minimum width=3.9cm, minimum height=1.35cm]
     at (2.25, 0.15)
-    {{\large\bfseries\color{acaOrangeLine} 2.8$\times$}\\[2pt]{\scriptsize\color{inkSub} KV-Cache Reduction}};
+    {{\large\bfseries\color{acaOrangeLine!75!black} 2.8$\times$}\\[2pt]{\scriptsize\color{inkSub} KV-Cache Reduction}};
   \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (0, -0.68)
     {Pareto-optimal accuracy-to-memory frontier under 350M budget};
 \end{scope}

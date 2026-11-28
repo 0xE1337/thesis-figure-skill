@@ -33,16 +33,16 @@
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
 
 % --- Modern Academic Palette ---
-\definecolor{inkMain}{HTML}{2B303A}
-\definecolor{inkSub}{HTML}{525866}
-\definecolor{inkMuted}{HTML}{7B8291}
-\definecolor{acaTealLine}{HTML}{5A938E}   \definecolor{acaTealFill}{HTML}{D6ECE9}   \definecolor{acaTealBg}{HTML}{F2F9F8}
-\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
-\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
-\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
 \definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}
-\definecolor{heatLo}{HTML}{F3EEF7}        \definecolor{heatHi}{HTML}{856198}
+\definecolor{heatLo}{HTML}{EDE9FE}        \definecolor{heatHi}{HTML}{6D28D9}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
@@ -100,11 +100,11 @@
 \end{pgfonlayer}
 
 % Clean soft stage pills perched above each container (zero dark heavy bars)
-\node[stage_pill, fill=acaTealFill,   draw=acaTealLine!70,   text=acaTealLine]   at ($(s1.north)+(0,0.12)$) {1. Input};
-\node[stage_pill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine]   at ($(s2.north)+(0,0.12)$) {2. Encode};
-\node[stage_pill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine] at ($(s3.north)+(0,0.12)$) {3. Core Module (Hero)};
-\node[stage_pill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine] at ($(s4.north)+(0,0.12)$) {4. Decode};
-\node[stage_pill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine]  at ($(s5.north)+(0,0.12)$) {5. Output};
+\node[stage_pill, fill=acaTealFill,   draw=acaTealLine!70,   text=acaTealLine!65!black]   at ($(s1.north)+(0,0.12)$) {1. Input};
+\node[stage_pill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine!65!black]   at ($(s2.north)+(0,0.12)$) {2. Encode};
+\node[stage_pill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine!65!black] at ($(s3.north)+(0,0.12)$) {3. Core Module (Hero)};
+\node[stage_pill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine!75!black] at ($(s4.north)+(0,0.12)$) {4. Decode};
+\node[stage_pill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine!65!black]  at ($(s5.north)+(0,0.12)$) {5. Output};
 
 % Inter-stage canonical arrows (gap=0.75cm -> arrow short keeps clean visible stem)
 \foreach \a/\b in {s1/s2, s2/s3, s3/s4, s4/s5} {
@@ -153,14 +153,14 @@
 % =====================================================================
 \node[ibox, fill=white, draw=acaPurpleLine, line width=1.0pt,
       text width=3.9cm, minimum height=2.25cm, below=0.45cm of s3.north] (s3_hero)
-  {{\footnotesize\bfseries\color{acaPurpleLine} Sparse Cross-Attention + FFN}\\[5pt]
+  {{\footnotesize\bfseries\color{acaPurpleLine!65!black} Sparse Cross-Attention + FFN}\\[5pt]
    {\scriptsize Multi-Head Routing ($\mathcal{O}(N\log N)$)}\\[4pt]
    {\scriptsize Residual Gate + Pre-LayerNorm}};
 \node[ibox, fill=acaPurpleFill, draw=acaPurpleLine!80,
       text width=3.9cm, minimum height=1.05cm, below=0.55cm of s3_hero] (s3_form)
   {$y = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) V$};
 \draw[arrow short, color=acaPurpleLine] (s3_hero.south) -- (s3_form.north);
-\node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine, anchor=south]
+\node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black, anchor=south]
   at ($(s3.south)+(0,0.32)$) {Core Contribution};
 
 % =====================================================================
@@ -191,7 +191,7 @@
   {\textbf{Structured Prediction}};
 \node[ibox, fill=white, draw=acaGreenLine, line width=1.0pt,
       minimum height=1.75cm, below=0.65cm of s5_out] (s5_kpi)
-  {{\Large\bfseries\color{acaGreenLine} 92.4\%}\\[4pt]
+  {{\Large\bfseries\color{acaGreenLine!65!black} 92.4\%}\\[4pt]
    {\scriptsize\color{inkSub} Top-1 Accuracy}\\[2pt]
    {\tiny\color{inkMuted} $+7.0\%$ over Baseline}};
 \draw[arrow short, color=acaGreenLine] (s5_out.south) -- (s5_kpi.north);

@@ -32,18 +32,18 @@
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
 
 % --- Modern Academic Palette ---
-\definecolor{inkMain}{HTML}{2B303A}
-\definecolor{inkSub}{HTML}{525866}
-\definecolor{inkMuted}{HTML}{7B8291}
-\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
-\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
-\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
-\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FDF3F2}
-\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{F8F8F8}
-\definecolor{vizBlue}{HTML}{5B82B8}       \definecolor{vizGreen}{HTML}{6E9E54}
-\definecolor{vizAmber}{HTML}{C98F14}      \definecolor{vizPurple}{HTML}{856198}
-\definecolor{heatLo}{HTML}{EEF4FC}        \definecolor{heatHi}{HTML}{4E74A8}
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+\definecolor{vizBlue}{HTML}{3B82F6}       \definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizAmber}{HTML}{F59E0B}      \definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{heatLo}{HTML}{DBEAFE}        \definecolor{heatHi}{HTML}{3B82F6}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
@@ -131,7 +131,7 @@
 \node[card, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.4pt,
       minimum width=6.4cm, minimum height=8.9cm] (cmt) at (zCMT.center |- path) {};
 \begin{scope}[shift={(cmt.center)}]
-  \node[font=\sffamily\small\bfseries, text=acaPurpleLine] at (0, 3.85)
+  \node[font=\sffamily\small\bfseries, text=acaPurpleLine!65!black] at (0, 3.85)
     {跨模态 Transformer（CMT）};
   \node[font=\sffamily\scriptsize, text=inkSub] at (0, 3.30)
     {6 层交叉注意力 + 门控融合};
@@ -143,7 +143,7 @@
 
   % Embedded 6x6 Cross-Modal Attention Heatmap (right)
   \begin{scope}[shift={(0.25, 0.15)}]
-    \node[font=\sffamily\tiny\bfseries, text=acaPurpleLine, anchor=south] at (1.02, 2.08) {跨模态注意力权重};
+    \node[font=\sffamily\tiny\bfseries, text=acaPurpleLine!65!black, anchor=south] at (1.02, 2.08) {跨模态注意力权重};
     \foreach \r in {0,...,5}\foreach \c in {0,...,5}{
       \pgfmathtruncatemacro\v{int(max(12, 95 - abs(\r-\c)*18))}
       \fill[heatHi!\v!heatLo] ({\c*0.34},{(5-\r)*0.33}) rectangle ++(0.32,0.31);
@@ -158,7 +158,7 @@
   % Modality Gating Card (MCG)
   \node[card, fill=white, draw=acaPurpleLine, line width=0.9pt,
         text width=5.6cm, minimum height=1.80cm] (mcg) at (0, -2.85)
-    {{\footnotesize\bfseries\color{acaPurpleLine} 模态自适应门控（MCG）}\\[4pt]
+    {{\footnotesize\bfseries\color{acaPurpleLine!65!black} 模态自适应门控（MCG）}\\[4pt]
      {\scriptsize CT $0.45$ \quad|\quad 病理 $0.35$ \quad|\quad 病历 $0.20$}\\[2pt]
      {\tiny\color{inkMuted} 缺失模态自动重归一化（$\sum g_m = 1$）}};
 \end{scope}
@@ -168,11 +168,11 @@
 % =====================================================================
 \begin{scope}[shift={(zDiag.center)}]
   \node[card, fill=acaGreenFill, draw=acaGreenLine, minimum width=3.3cm, minimum height=1.85cm]
-    (coarse) at (0, 3.0) {\textbf{粗分类头}\\[2pt]{\scriptsize 5 类疾病大类}\\[1pt]{\tiny\color{acaGreenLine} 准确率 96.2\%}};
+    (coarse) at (0, 3.0) {\textbf{粗分类头}\\[2pt]{\scriptsize 5 类疾病大类}\\[1pt]{\tiny\color{acaGreenLine!65!black} 准确率 96.2\%}};
 
   \node[card, fill=white, draw=acaGreenLine, minimum width=3.45cm, minimum height=4.4cm]
     (fine) at (0, -1.65) {};
-  \node[font=\sffamily\footnotesize\bfseries, text=acaGreenLine] at (0, 0.15) {细分类头};
+  \node[font=\sffamily\footnotesize\bfseries, text=acaGreenLine!65!black] at (0, 0.15) {细分类头};
   \node[font=\sffamily\scriptsize, text=inkSub] at (0, -0.32) {23 个具体病种};
   \begin{scope}[shift={(-1.12, -3.35)}]
     \draw[axis_arr] (0.35,0) -- (0.35,2.15);
@@ -184,14 +184,14 @@
     }
     \fill[vizGreen!75] (0.68,0) rectangle (1.28,1.83);
     \fill[vizBlue!75]  (1.58,0) rectangle (2.18,1.70);
-    \node[font=\sffamily\tiny\bfseries, text=vizGreen, anchor=south] at (0.98,1.85) {96.2};
-    \node[font=\sffamily\tiny\bfseries, text=vizBlue,  anchor=south] at (1.88,1.72) {89.7};
+    \node[font=\sffamily\tiny\bfseries, text=vizGreen!75!black, anchor=south] at (0.98,1.85) {96.2};
+    \node[font=\sffamily\tiny\bfseries, text=vizBlue!85!black,  anchor=south] at (1.88,1.72) {89.7};
     \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (0.98,-0.04) {粗分类};
     \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (1.88,-0.04) {细分类};
   \end{scope}
 \end{scope}
 \draw[arrow thick, color=acaGreenLine] (coarse.south) -- (fine.north);
-\node[font=\sffamily\tiny\bfseries, text=acaGreenLine, anchor=west]
+\node[font=\sffamily\tiny\bfseries, text=acaGreenLine!65!black, anchor=west]
   at ($(coarse.south)!0.5!(fine.north)+(0.10,0)$) {层次 Softmax};
 
 % =====================================================================
@@ -200,7 +200,7 @@
 \begin{scope}[shift={(zExplain.center)}]
   \node[card, fill=white, draw=acaBlueLine, minimum width=3.35cm, minimum height=2.55cm]
     (gradcam) at (0, 3.15) {};
-  \node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine] at (0, 4.08) {Grad-CAM 视觉定位};
+  \node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine!65!black] at (0, 4.08) {Grad-CAM 视觉定位};
   \begin{scope}[shift={(-0.78, 2.28)}]
     \foreach \r in {0,...,3}\foreach \c in {0,...,3}{
       \pgfmathtruncatemacro\v{int(20 + mod(\r*19+\c*29+15, 78))}
@@ -211,7 +211,7 @@
 
   \node[card, fill=white, draw=acaOrangeLine, minimum width=3.35cm, minimum height=3.15cm]
     (shap) at (0, -0.35) {};
-  \node[font=\sffamily\scriptsize\bfseries, text=acaOrangeLine] at (0, 0.90) {SHAP 特征贡献度};
+  \node[font=\sffamily\scriptsize\bfseries, text=acaOrangeLine!75!black] at (0, 0.90) {SHAP 特征贡献度};
   \begin{scope}[shift={(-1.32, -1.65)}]
     \draw[inkMuted!65, line width=0.45pt] (0.85,0.12) -- (0.85,2.05);
     \foreach \y/\w/\lab/\op in {1.68/1.55/主诉/85, 1.22/1.18/检查/68, 0.76/0.82/年龄/52, 0.30/0.48/性别/36} {
@@ -255,12 +255,12 @@
   }
 \end{pgfonlayer}
 
-\node[stage_pill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine]   at ($(zInput.north)+(0,0.14)$)   {阶段一：特征提取};
+\node[stage_pill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine!65!black]   at ($(zInput.north)+(0,0.14)$)   {阶段一：特征提取};
 \node[stage_pill, fill=acaGreyFill,   draw=acaGreyLine!70,   text=inkSub]        at ($(zProj.north)+(0,0.14)$)    {投影对齐};
-\node[stage_pill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine] at ($(zCMT.north)+(0,0.14)$)     {阶段二：跨模态注意力融合};
-\node[stage_pill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine]  at ($(zDiag.north)+(0,0.14)$)    {阶段三：层次诊断};
-\node[stage_pill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine] at ($(zExplain.north)+(0,0.14)$) {阶段四：可解释性};
-\node[stage_pill, fill=acaRedFill,    draw=acaRedLine!70,    text=acaRedLine]    at ($(zValid.north)+(0,0.14)$)   {阶段五：验证};
+\node[stage_pill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine!65!black] at ($(zCMT.north)+(0,0.14)$)     {阶段二：跨模态注意力融合};
+\node[stage_pill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine!65!black]  at ($(zDiag.north)+(0,0.14)$)    {阶段三：层次诊断};
+\node[stage_pill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine!75!black] at ($(zExplain.north)+(0,0.14)$) {阶段四：可解释性};
+\node[stage_pill, fill=acaRedFill,    draw=acaRedLine!70,    text=acaRedLine!80!black]    at ($(zValid.north)+(0,0.14)$)   {阶段五：验证};
 
 % =====================================================================
 % CONNECTIONS — 100% Orthogonal (zero diagonal, zero straight rounded corners)
@@ -300,7 +300,7 @@
   \fill[acaBlueBg, rounded corners=8pt] (aucpanel.south west) rectangle (aucpanel.north east);
   \draw[acaBlueLine!55, line width=0.85pt, rounded corners=8pt] (aucpanel.south west) rectangle (aucpanel.north east);
 \end{pgfonlayer}
-\node[stage_pill, fill=acaBlueFill, draw=acaBlueLine!70, text=acaBlueLine, anchor=north west]
+\node[stage_pill, fill=acaBlueFill, draw=acaBlueLine!70, text=acaBlueLine!65!black, anchor=north west]
   at ($(aucpanel.north west)+(0.35,-0.20)$) {多模态融合定量消融对比（AUC）};
 
 \begin{scope}[shift={($(aucpanel.center)+(-8.4,-1.30)$)}]
@@ -311,23 +311,23 @@
     \node[font=\sffamily\tiny, text=inkMuted, anchor=east] at (0.42,\y) {\lab};
   }
   \fill[vizBlue!75]   (1.25,0) rectangle (2.25,1.96);
-  \node[font=\sffamily\scriptsize\bfseries, text=vizBlue, anchor=south] at (1.75,1.98) {0.891};
+  \node[font=\sffamily\scriptsize\bfseries, text=vizBlue!85!black, anchor=south] at (1.75,1.98) {0.891};
   \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (1.75,-0.06) {CT 单模态};
 
   \fill[vizGreen!75]  (3.15,0) rectangle (4.15,1.88);
-  \node[font=\sffamily\scriptsize\bfseries, text=vizGreen, anchor=south] at (3.65,1.90) {0.876};
+  \node[font=\sffamily\scriptsize\bfseries, text=vizGreen!75!black, anchor=south] at (3.65,1.90) {0.876};
   \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (3.65,-0.06) {病理单模态};
 
   \fill[vizAmber!75]  (5.05,0) rectangle (6.05,1.58);
-  \node[font=\sffamily\scriptsize\bfseries, text=vizAmber, anchor=south] at (5.55,1.60) {0.812};
+  \node[font=\sffamily\scriptsize\bfseries, text=vizAmber!75!black, anchor=south] at (5.55,1.60) {0.812};
   \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (5.55,-0.06) {病历单模态};
 
   \fill[vizPurple!85] (7.05,0) rectangle (8.25,2.24);
-  \node[font=\sffamily\scriptsize\bfseries, text=vizPurple, anchor=south] at (7.65,2.26) {0.943};
-  \node[font=\sffamily\scriptsize\bfseries, text=vizPurple, anchor=north] at (7.65,-0.06) {本文 MedFusion};
+  \node[font=\sffamily\scriptsize\bfseries, text=vizPurple!85!black, anchor=south] at (7.65,2.26) {0.943};
+  \node[font=\sffamily\scriptsize\bfseries, text=vizPurple!85!black, anchor=north] at (7.65,-0.06) {本文 MedFusion};
 
   \draw[arrow short, color=acaPurpleLine, line width=1.1pt] (8.65,1.62) -- (8.65,2.22);
-  \node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine, anchor=west] at (8.78,1.92) {$+5.8\%$ vs CT};
+  \node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black, anchor=west] at (8.78,1.92) {$+5.8\%$ vs CT};
 \end{scope}
 
 % Compact Legend inside AUC panel (right side, generously separated from bar chart)
@@ -354,7 +354,7 @@
 \draw[feedback_end, rounded corners=6pt]
   (fbBotY -| fbRailL) |- (path.west);
 
-\node[font=\sffamily\scriptsize\bfseries, text=acaRedLine, anchor=north]
+\node[font=\sffamily\scriptsize\bfseries, text=acaRedLine!80!black, anchor=north]
   at ($(fbBotY)+(0,-0.08)$) {MDT 临床专家反馈与模型持续迭代闭环};
 
 % =====================================================================

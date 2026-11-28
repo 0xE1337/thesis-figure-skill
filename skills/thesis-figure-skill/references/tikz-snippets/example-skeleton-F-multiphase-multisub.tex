@@ -31,17 +31,17 @@
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
 
 % --- Modern Academic Palette ---
-\definecolor{inkMain}{HTML}{2B303A}
-\definecolor{inkSub}{HTML}{525866}
-\definecolor{inkMuted}{HTML}{7B8291}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F6F2F8}
-\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F2F6FC}
-\definecolor{acaTealLine}{HTML}{5A938E}   \definecolor{acaTealFill}{HTML}{D6ECE9}   \definecolor{acaTealBg}{HTML}{F2F9F8}
-\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F2F8F1}
-\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFF8EE}
-\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FDF3F2}
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
 \definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}
-\definecolor{vizBlue}{HTML}{5B82B8}       \definecolor{vizGreen}{HTML}{6E9E54}       \definecolor{vizAmber}{HTML}{C98F14}
+\definecolor{vizBlue}{HTML}{3B82F6}       \definecolor{vizGreen}{HTML}{22C55E}       \definecolor{vizAmber}{HTML}{F59E0B}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
@@ -89,7 +89,7 @@
 
 \node[rectangle, rounded corners=4pt, fill=acaRedFill, draw=acaRedLine!60,
       text width=3.4cm, inner sep=5pt, align=left, font=\sffamily\scriptsize,
-      text=acaRedLine, below=0.65cm of crs] (secnote)
+      text=acaRedLine!80!black, below=0.65cm of crs] (secnote)
   {\textbf{Security Model}\\$\lambda=128$-bit, semi-honest\\UC-secure protocol};
 
 % =====================================================================
@@ -130,7 +130,7 @@
       minimum height=1.35cm, below=0.65cm of ot] (eval)
   {\textbf{Circuit Evaluation}\\[2pt]{\scriptsize $y = \mathrm{Eval}(\tilde{C}, \tilde{x})$}};
 
-\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine, above=0.28cm of garbled]
+\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!65!black, above=0.28cm of garbled]
   (mpclabel) {Secure MPC Engine (Hero)};
 
 \coordinate (engTop) at ($(mpclabel.north)+(0,0.18)$);
@@ -154,7 +154,7 @@
 
 \node[rectangle, rounded corners=5pt, fill=white, draw=acaBlueLine!80, line width=0.8pt,
       minimum width=3.75cm, minimum height=2.55cm, below=0.85cm of verify] (perf) {};
-\node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine, anchor=north]
+\node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine!65!black, anchor=north]
   at ($(perf.north)+(0,-0.14)$) {Overhead Profile};
 \begin{scope}[shift={($(perf.center)+(-1.55,-0.92)$)}]
   \draw[inkMuted!75, line width=0.5pt] (0.2,0) -- (0.2,1.62);
@@ -162,9 +162,9 @@
   \fill[vizBlue!80]  (0.50,0) rectangle (1.02,1.32);
   \fill[vizGreen!80] (1.38,0) rectangle (1.90,0.98);
   \fill[vizAmber!85] (2.26,0) rectangle (2.78,0.38);
-  \node[font=\sffamily\tiny\bfseries, text=vizBlue,  anchor=south] at (0.76,1.34) {2.3s};
-  \node[font=\sffamily\tiny\bfseries, text=vizGreen, anchor=south] at (1.64,1.00) {1.2MB};
-  \node[font=\sffamily\tiny\bfseries, text=vizAmber, anchor=south] at (2.52,0.40) {288B};
+  \node[font=\sffamily\tiny\bfseries, text=vizBlue!85!black,  anchor=south] at (0.76,1.34) {2.3s};
+  \node[font=\sffamily\tiny\bfseries, text=vizGreen!75!black, anchor=south] at (1.64,1.00) {1.2MB};
+  \node[font=\sffamily\tiny\bfseries, text=vizAmber!75!black, anchor=south] at (2.52,0.40) {288B};
   \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (0.76,-0.04) {Latency};
   \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (1.64,-0.04) {Comm};
   \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (2.52,-0.04) {Proof};
@@ -196,10 +196,10 @@
 \end{pgfonlayer}
 
 % Phase pills anchored uniformly above all 4 zones
-\node[phase_pill, fill=acaPurpleFill, draw=acaPurpleLine!70, text=acaPurpleLine] at ($(z1.north)+(0,0.14)$) {Phase 1: Setup};
-\node[phase_pill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine]   at ($(z2.north)+(0,0.14)$) {Phase 2: Input Sharing};
-\node[phase_pill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine] at ($(z3.north)+(0,0.14)$) {Phase 3: Secure Compute};
-\node[phase_pill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine]  at ($(z4.north)+(0,0.14)$) {Phase 4: Output \& Proof};
+\node[phase_pill, fill=acaPurpleFill, draw=acaPurpleLine!70, text=acaPurpleLine!65!black] at ($(z1.north)+(0,0.14)$) {Phase 1: Setup};
+\node[phase_pill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine!65!black]   at ($(z2.north)+(0,0.14)$) {Phase 2: Input Sharing};
+\node[phase_pill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine!65!black] at ($(z3.north)+(0,0.14)$) {Phase 3: Secure Compute};
+\node[phase_pill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine!65!black]  at ($(z4.north)+(0,0.14)$) {Phase 4: Output \& Proof};
 
 % =====================================================================
 % CONNECTIONS — 100% Pure Horizontal / Vertical Orthogonal Arrows!

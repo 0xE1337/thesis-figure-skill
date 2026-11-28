@@ -10,7 +10,7 @@
 
 ## v2 核心升级亮点
 
-- **经典 draw.io 温润学术审美（零阴影清爽版）**：坚持沉稳耐看的经典 draw.io 低饱和柔和色板（`#DAE8FC/#6C8EBF`、`#D5E8D4/#82B366`、`#FFE6CC/#D79B00`、`#E1D5E7/#9673A6` 等），去除廉价阴影与粗重标题横幅，搭配温和炭灰墨色（`#2B303A`），每图 ≤ 4–5 主色 + 1 Hero 视觉焦点。
+- **标准 draw.io 经典学术审美（通透无阴影）**：框图采用原版 draw.io 经典配色（`#DAE8FC/#6C8EBF`、`#D5E8D4/#82B366`、`#FFE6CC/#D79B00`、`#E1D5E7/#9673A6`、`#F8CECC/#B85450`）搭配纯黑清晰正文（`#000000`），内嵌数据微图采用清澈蓝紫数据色（`#3B82F6`/`#8B5CF6`/`#6D28D9`），去除廉价阴影与灰暗雾感。
 - **跨平台静态无衬线字体栈（Win / Mac / Linux / Overleaf 风格一致）**：生成代码内置 XeLaTeX 原生 `\IfFontExistsTF` 字体级联（中文优先 `PingFang SC` → `Source Han Sans SC` → `Noto Sans CJK SC` → `Microsoft YaHei` → `FandolHei`；英文优先 `Helvetica Neue` → `Arial` → `Liberation Sans`），自动拦截宋体退化与缺字。
 - **按构造布局 + 标准正交路由（高一次成图率）**：彻底废除绝对坐标手算，全面采用 `positioning` / `fit` / `matrix` / `calc` + 标准箭头宏（长/短/树状分叉 `fan_trunk` + `fan_stub`）+ `bending` 库，从根源消除斜线箭头、悬空箭头和改一处崩全局。
 - **Token 消耗大降 85%+**：合并收口原双 Skill 为单一自包含包，主 [SKILL.md](skills/thesis-figure-skill/SKILL.md) 精简至 7.7 KB（较旧版 60.9 KB 缩减 87%），必读静态规则从 ~239 KB 压缩至 27.5 KB，删除 21 个过时零散零件，取消强制多子 Agent 重复审图和每轮长篇填表。
@@ -77,9 +77,9 @@ npx skills add 0xE1337/thesis-figure-skill
 本文提出一种基于知识图谱增强与双路冲突门控的医疗大模型问答框架...（粘贴论文段落）
 ```
 
-## 内置经典 draw.io 温润学术配色
+## 内置标准 draw.io 经典配色
 
-已内置于 `references/tikz-template.tex`（温和炭灰正文 `#2B303A`，默认无阴影、低饱和耐看）：
+已内置于 `references/tikz-template.tex`（纯黑正文 `#000000`，默认无阴影，内嵌图表配 `#3B82F6`/`#8B5CF6`/`#6D28D9` 清澈数据色）：
 
 | 语义 | 边框 `Line` | 卡片底 `Fill` | 分区底 `Bg` | 典型用途 |
 |------|------------|--------------|------------|---------|
