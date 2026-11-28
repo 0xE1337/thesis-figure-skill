@@ -1,224 +1,145 @@
 % =====================================================================
-% TikZ 模板骨架（步骤③加载）
-%
-% 用法：复制本文件为新 .tex，按需修改。所有 ⚠️ 注释为防御性写法，禁删。
-%
-% ⚠️ 编译前必须 `fc-list | grep "PingFang SC"` 确认 CJK 字体存在
-%    平台优先级：macOS → PingFang SC; Linux → Noto Sans CJK SC;
-%               Windows → SimHei / Microsoft YaHei
-% ⚠️ 编译后必须 `grep "Missing character" *.log`——xelatex 对缺失字体静默失败
+% TikZ Unified Preamble & Canonical Styles (Single Source of Truth)
+% Cross-platform XeLaTeX portable (macOS / Windows / Linux / Overleaf)
+% Aesthetic: Modern NeurIPS / Nature — clean sans-serif UI + LaTeX math,
+% muted pastel fills, crisp borders, slate ink, zero drop shadows.
 % =====================================================================
 
-\documentclass[tikz,border=25pt]{standalone}
-\usepackage{tikz}
-% Overleaf 编译时可替换为 \usepackage{ctex}
-% 方案 B（无 ctex 时）：\usepackage{fontspec} + \setmainfont{...} + \setsansfont{...}
-% ⚠️ 不要用 ucharclasses 方案——中英混排场景下 Missing character 高发
-\usepackage[fontset=none]{ctex}
-\setCJKmainfont{PingFang SC}   % ← 按本机可用字体替换
-\setCJKsansfont{PingFang SC}   % ← 同上
-\usetikzlibrary{shapes, arrows.meta, bending, positioning, fit, backgrounds, calc, shadows}
-% ⚠️ bending library 必须加载 — 否则箭头 tip 在曲线/弯折路径上对齐失效（深度调研发现的根因）
-
-% 含数学公式时额外引入：
-% \usepackage{amsmath, amssymb}
-% 密码学/形式化领域含 ⟦⟧ 时引入：
+\documentclass[tikz,border=18pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+% Optional for cryptography brackets \llbracket \rrbracket:
 % \usepackage{stmaryrd}
 
-% =====================================================================
-% 配色（学术配色，默认）—— 详见 references/tikz-colors.md
-% 如需 draw.io 经典配色或仅引入子集，从 tikz-colors.md 拷贝对应块即可
-% =====================================================================
-\definecolor{acaBlueLine}{HTML}{6080B0}      \definecolor{acaBlueFill}{HTML}{DBEAFE}
-\definecolor{acaGreenLine}{HTML}{30A060}     \definecolor{acaGreenFill}{HTML}{A0D0A0}
-\definecolor{acaOrangeLine}{HTML}{D06020}    \definecolor{acaOrangeFill}{HTML}{FFE6CC}
-\definecolor{acaPurpleLine}{HTML}{6020D0}    \definecolor{acaPurpleFill}{HTML}{E1D5E7}
-\definecolor{acaRedLine}{HTML}{B05050}       \definecolor{acaRedFill}{HTML}{F8CECC}
-\definecolor{acaGreyLine}{HTML}{666666}      \definecolor{acaGreyFill}{HTML}{F5F5F5}
-\definecolor{acaGoldLine}{HTML}{D09000}      \definecolor{acaGoldFill}{HTML}{F8F8E0}
-\definecolor{acaTealLine}{HTML}{009060}      \definecolor{acaTealFill}{HTML}{D1FAE5}
-\definecolor{acaCyanLine}{HTML}{00B0D0}      \definecolor{acaCyanFill}{HTML}{E0F7FA}
-\definecolor{acaPinkLine}{HTML}{D06090}      \definecolor{acaPinkFill}{HTML}{FCE4EC}
-\definecolor{acaYellowLine}{HTML}{E0C060}    \definecolor{acaYellowFill}{HTML}{FFF8E1}
-\definecolor{acaLimeLine}{HTML}{80B060}      \definecolor{acaLimeFill}{HTML}{E8F5E9}
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
 
-% draw.io 兼容别名（指向学术配色）—— 旧代码可直接复用
-\colorlet{drawBlueFill}{acaBlueFill}    \colorlet{drawBlueLine}{acaBlueLine}
-\colorlet{drawGreenFill}{acaGreenFill}  \colorlet{drawGreenLine}{acaGreenLine}
-\colorlet{drawOrangeFill}{acaOrangeFill}\colorlet{drawOrangeLine}{acaOrangeLine}
-\colorlet{drawPurpleFill}{acaPurpleFill}\colorlet{drawPurpleLine}{acaPurpleLine}
-\colorlet{drawRedFill}{acaRedFill}      \colorlet{drawRedLine}{acaRedLine}
-\colorlet{drawGreyFill}{acaGreyFill}    \colorlet{drawGreyLine}{acaGreyLine}
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
 
-% zone 背景色（极浅）
-\definecolor{zoneBlueBg}{HTML}{E0E0F8}
-\definecolor{zoneGreenBg}{HTML}{ECFDF5}
-\definecolor{zonePurpleBg}{HTML}{F5F3FF}
-\definecolor{zoneRedBg}{HTML}{F8E0E0}
-\definecolor{zoneYellowBg}{HTML}{F8F0C0}
-\definecolor{zoneOrangeBg}{HTML}{FFF5EB}
+% --- Modern Academic Palette (Muted Fill + Crisp Stroke + Slate Ink) ---
+\definecolor{inkMain}{HTML}{1E293B}       % Slate-800 primary text
+\definecolor{inkSub}{HTML}{475569}        % Slate-600 secondary text / default arrows
+\definecolor{inkMuted}{HTML}{64748B}      % Slate-500 captions / leaders
+
+\definecolor{acaBlueLine}{HTML}{2563EB}   \definecolor{acaBlueFill}{HTML}{EFF6FF}   \definecolor{acaBlueBg}{HTML}{F4F8FF}
+\definecolor{acaPurpleLine}{HTML}{7C3AED} \definecolor{acaPurpleFill}{HTML}{F5F3FF} \definecolor{acaPurpleBg}{HTML}{F8F5FF}
+\definecolor{acaTealLine}{HTML}{0D9488}   \definecolor{acaTealFill}{HTML}{F0FDFA}   \definecolor{acaTealBg}{HTML}{F2FCFA}
+\definecolor{acaGreenLine}{HTML}{059669}  \definecolor{acaGreenFill}{HTML}{ECFDF5}  \definecolor{acaGreenBg}{HTML}{F3FBF7}
+\definecolor{acaOrangeLine}{HTML}{D97706} \definecolor{acaOrangeFill}{HTML}{FFF7ED} \definecolor{acaOrangeBg}{HTML}{FFFBF5}
+\definecolor{acaRedLine}{HTML}{DC2626}    \definecolor{acaRedFill}{HTML}{FEF2F2}    \definecolor{acaRedBg}{HTML}{FFF5F5}
+\definecolor{acaGoldLine}{HTML}{B45309}   \definecolor{acaGoldFill}{HTML}{FEFCE8}   \definecolor{acaGoldBg}{HTML}{FEFDF2}
+\definecolor{acaGreyLine}{HTML}{64748B}   \definecolor{acaGreyFill}{HTML}{F8FAFC}   \definecolor{acaGreyBg}{HTML}{F8FAFC}
+
+% Embedded data visualization palette (high-contrast cool/accent tones)
+\definecolor{vizBlue}{HTML}{2563EB}
+\definecolor{vizPurple}{HTML}{7C3AED}
+\definecolor{vizTeal}{HTML}{0D9488}
+\definecolor{vizAmber}{HTML}{D97706}
+\definecolor{vizRose}{HTML}{E11D48}
+\definecolor{heatLo}{HTML}{EFF6FF}
+\definecolor{heatMid}{HTML}{93C5FD}
+\definecolor{heatHi}{HTML}{1D4ED8}
+
+% Backwards-compatible aliases for legacy snippets
+\colorlet{zoneBlueBg}{acaBlueBg}     \colorlet{zoneGreenBg}{acaGreenBg}
+\colorlet{zonePurpleBg}{acaPurpleBg} \colorlet{zoneOrangeBg}{acaOrangeBg}
+\colorlet{zoneRedBg}{acaRedBg}       \colorlet{zoneYellowBg}{acaGoldBg}
+\colorlet{drawBlueFill}{acaBlueFill}     \colorlet{drawBlueLine}{acaBlueLine}
+\colorlet{drawGreenFill}{acaGreenFill}   \colorlet{drawGreenLine}{acaGreenLine}
+\colorlet{drawOrangeFill}{acaOrangeFill} \colorlet{drawOrangeLine}{acaOrangeLine}
+\colorlet{drawPurpleFill}{acaPurpleFill} \colorlet{drawPurpleLine}{acaPurpleLine}
+\colorlet{drawRedFill}{acaRedFill}       \colorlet{drawRedLine}{acaRedLine}
+\colorlet{drawGreyFill}{acaGreyFill}     \colorlet{drawGreyLine}{acaGreyLine}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
 
-\begin{document}
-\begin{tikzpicture}[
-    node distance=1.2cm and 2cm,
-    every node/.style={font=\footnotesize},
-    base_box/.style={rectangle, rounded corners=3pt, align=center,
-        minimum height=0.9cm, minimum width=2.8cm,
-        inner sep=10pt,                          % 防御：文字不贴框边
-        drop shadow={opacity=0.15}, thick},
+% --- Canonical Styles (Single Source of Truth) ---
+\tikzset{
+    every node/.style={font=\sffamily\footnotesize, text=inkMain},
+    % Standard module box: always pair with `text width=...` when labels can wrap
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.85cm, inner xsep=8pt, inner ysep=6pt,
+        line width=0.8pt, text=inkMain,
+    },
+    hero_box/.style={
+        base_box, rounded corners=5pt, line width=1.35pt,
+        fill=acaPurpleFill, draw=acaPurpleLine,
+    },
     blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
     green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
     orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
-    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
-    red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine, font=\footnotesize\bfseries},
-    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
-    % 扩展配色
+    red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
     gold_node/.style={base_box, fill=acaGoldFill, draw=acaGoldLine},
-    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
-    cyan_node/.style={base_box, fill=acaCyanFill, draw=acaCyanLine},
-    pink_node/.style={base_box, fill=acaPinkFill, draw=acaPinkLine},
-    yellow_node/.style={base_box, fill=acaYellowFill, draw=acaYellowLine},
-    lime_node/.style={base_box, fill=acaLimeFill, draw=acaLimeLine},
-    % ╔════════════════════════════════════════════════════════════════╗
-    % ║ 箭头/连线 canonical styles（深度调研后的最佳实践，2026-05-18）║
-    % ╠════════════════════════════════════════════════════════════════╣
-    % ║ 关键设计原则（来自 arrows.meta + bending library 官方推荐）：    ║
-    % ║                                                                 ║
-    % ║ 1. tip 大小 = `<dim> <line_width_factor>` 语法，**自动跟随线宽** ║
-    % ║    例: `length=5pt 1.5` = 5pt + 1.5×line_width                  ║
-    % ║    不要再用 `scale=0.75-1.3` 这种绝对 scale（4 轮 Batch 教训）   ║
-    % ║                                                                 ║
-    % ║ 2. width' (带 prime) = tip 宽相对 tip 长 的比例                ║
-    % ║    例: `width'=0pt 0.6` = 宽是长的 60%（黄金三角比例）          ║
-    % ║                                                                 ║
-    % ║ 3. shorten = `<dim> <line_width_factor>`，自动跟随线宽           ║
-    % ║    例: `shorten >=0pt 0.5` = 0.5×line_width                     ║
-    % ║                                                                 ║
-    % ║ 4. line width 是核心调节量，不是 tip scale                     ║
-    % ║    1.0pt = 默认 / 1.6pt = 强调 / 0.6pt = 细节                  ║
-    % ║                                                                 ║
-    % ║ 5. PlotNeuralNet（业界标杆）用 `ultra thick` + 默认 Stealth     ║
-    % ║    粗线+默认 tip 比 细线+缩放 tip 视觉更稳                      ║
-    % ╚════════════════════════════════════════════════════════════════╝
+    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+    % Soft container zone (place on background layer with `fit=(...)`)
+    zone_box/.style={
+        rectangle, rounded corners=6pt, line width=0.8pt,
+        inner sep=10pt,
+    },
+    zone_pill/.style={
+        rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
+        font=\sffamily\scriptsize\bfseries, line width=0.6pt,
+    },
+    % Canonical arrows: tip scales automatically with line width (never hand-write Stealth[scale=...])
     arrow/.style={
-        -{Stealth[length=5pt 1.5, width'=0pt 0.6, sep=0pt 0.5]},
-        line width=1.0pt,
-        shorten >=2pt, shorten <=1pt,            % ⚠️ shorten 不支持 dual-arg；
-                                                 % 用绝对 pt（TeX Live 2024 实测验证）
-        color=black!70,
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
     },
-    arrow thick/.style={arrow, line width=1.6pt},    % 主流 / 强调
-    arrow thin/.style={arrow, line width=0.6pt},     % 细节 / 次要
-    arrow short/.style={                             % 短箭头（< 1.5cm = 42pt）专用
-        -{Stealth[length=3pt 1.0, width'=0pt 0.5, sep=0pt 0.3]},
-        line width=0.8pt,                            % 比 arrow 细，tip 更紧凑
-        shorten >=1pt, shorten <=0pt,                % shorten 减半，stem 保留
-        color=black!70,
+    arrow thick/.style={arrow, line width=1.45pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.8pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
     },
-    residual/.style={                                % 残差/skip 虚线
-        -{Stealth[length=4pt 1.2, width'=0pt 0.6]},
-        line width=0.9pt,
-        densely dashed,
-        rounded corners=5pt,
-        shorten >=2pt,
-        color=acaPurpleLine,
+    biarrow/.style={
+        {Stealth[length=4.5pt 1.2, width'=0pt 0.58]}-{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
+        line width=0.95pt, shorten >=2pt, shorten <=2pt, color=inkSub,
     },
-    leader/.style={                                  % 标注引线
-        densely dotted,
-        line width=0.5pt,
-        color=black!50,
+    residual/.style={
+        -{Stealth[length=4.2pt 1.2, width'=0pt 0.58]},
+        line width=0.9pt, densely dashed, rounded corners=5pt,
+        shorten >=2pt, color=acaPurpleLine,
+    },
+    leader/.style={
+        densely dotted, line width=0.55pt, color=inkMuted,
         shorten >=2pt, shorten <=2pt,
     },
-    fan_stub/.style={                                % 树状分叉的 stub（spine→target）
-        -{Stealth[length=5pt 1.5, width'=0pt 0.6, sep=0pt 0.5]},
-        line width=1.0pt,
-        shorten >=2pt,                               % tip 离 target 框 2pt
-        shorten <=0pt,                               % ⚠️ 起点紧贴 spine——禁止 shorten 制造视觉断裂
-        color=black!70,
+    % Tree fan-out / fan-in: trunk+spine use `fan_trunk` (no tip/shorten); branches use `fan_stub`
+    fan_trunk/.style={line width=0.95pt, color=inkSub},
+    fan_stub/.style={
+        -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=0pt, color=inkSub,
     },
-    fan_stub thin/.style={fan_stub, line width=0.6pt},
-    fan_stub thick/.style={fan_stub, line width=1.6pt},
-    tag/.style={font=\scriptsize, fill=white, inner sep=2pt, rounded corners=1pt},
-    annot/.style={font=\footnotesize, inner sep=2pt},
-    zone/.style={dashed, thick, inner sep=15pt, rounded corners=8pt},
-]
-% ===== 节点、连线、分区 =====
+    tag/.style={font=\sffamily\scriptsize, text=inkSub, inner sep=2pt},
+    annot/.style={font=\sffamily\scriptsize, text=inkMuted, inner sep=2pt},
+}
 
-% 防御性写法（必须遵守）：
-%
-% 1. 箭头连接优先用 -| 或 |- （自动 L 形），不手动算中间点：
-%    ✅ \draw[arrow] (A.east) -| (B.north);     % TikZ 自动算拐点
-%    ✅ \draw[arrow] (A.south) |- (B.west);     % 先下再右
-%    ❌ \draw[arrow] (A.east) -- (3.5,-8) -- (B.west);  % 手动拐点容易撞框边
-%
-% 2. 树状分叉（spine + N stubs）— 关键：**spine 用普通 \draw（无 shorten）+ stubs 用 fan_stub 样式（shorten <=0pt）**
-%
-%    ✅ 正确写法（spine 连续，stub 起点紧贴 spine）：
-%      % spine 一条线，无 arrow 无 shorten
-%      \draw[line width=1.0pt, color=black!70] (left_x, spine_y) -- (right_x, spine_y);
-%      % 每条 stub 用 fan_stub（shorten <=0pt，起点紧贴 spine 无 gap）
-%      \draw[fan_stub] (stub1_x, spine_y) -- (target1.north);
-%      \draw[fan_stub] (stub2_x, spine_y) -- (target2.north);
-%      \draw[fan_stub] (stub3_x, spine_y) -- (target3.north);
-%
-%    ❌ 错误写法（stub 用 arrow 样式 → shorten <=1pt 造成 spine 和 stub 间 1pt 视觉断裂）：
-%      \draw[arrow] (stub1_x, spine_y) -- (target1.north);  % 起点离 spine 1pt
-%
-%    ❌ 不要在 spine 上放 fill=white 的 sum/junction 圆圈，否则圆圈会**截断** spine
-%      → 用 fill=（spine 同色）或单独把 spine 在圆圈位置打断再画
-%
-%    主干+横杆一笔画完的备选写法（更紧凑但只适合 1 source → 多 target）：
-%      \draw[line width=1.0pt, color=black!70]
-%          (A.south) -- ++(0,-1.5) coordinate(crossbar_mid)
-%          (crossbar_mid) -| (B.north -| crossbar_mid)
-%          (crossbar_mid) -| (C.north -| crossbar_mid);
-%      \draw[fan_stub] (B.north -| crossbar_mid) -- (B.north);  % 用 fan_stub 收尾
-%
-% 3. zone 标题用 label= 避免标题和内容重叠：
-%    \node[zone, label={[font=\small\bfseries, yshift=3pt]above:标题}] ...
-%
-% 4. 装饰性 fill（网格、热力图色块、背景色）放 background 层，文字放 main 层：
-%    \begin{pgfonlayer}{background}
-%      \fill[blue!20] (0,0) rectangle (2,2);  % 色块在底层
-%    \end{pgfonlayer}
-%    \node at (1,1) {标签};                    % 文字在上层，不被遮挡
+\begin{document}
+\begin{tikzpicture}[node distance=0.8cm and 1.2cm]
+% ---- Single rhythm constants here ----
+% \newlength{\colw}\setlength{\colw}{4.2cm}
+
+% ---- Macro nodes via positioning / matrix / chains ----
+
+% ---- Connectors via node anchors ----
+
+% ---- Background zones via fit on background layer ----
+% \begin{pgfonlayer}{background}
+%   \node[zone_box, fill=acaBlueBg, draw=acaBlueLine!65, fit=(a)(b)] (z1) {};
+% \end{pgfonlayer}
 
 \end{tikzpicture}
 \end{document}
-
-
-% =====================================================================
-% 可选扩展（按需启用）
-% =====================================================================
-
-% --- 几何/数学示意图额外需要：amsmath + 绝对坐标 + 网格 + vec 样式 ---
-% \usepackage{amsmath, amssymb}
-% vec/.style={->, thick, >=Stealth},
-% formula_box/.style={rectangle, draw=acaGreyLine, fill=acaYellowFill!50,
-%     inner sep=8pt, rounded corners=4pt, align=center}
-
-% --- 计算机/密码学领域扩展 styles（按需添加到 tikzpicture 选项中）---
-% code_block/.style={rectangle, rounded corners=2pt, draw=black!20, fill=black!3,
-%     align=left, inner sep=6pt, font=\ttfamily\scriptsize, text width=4.5cm},
-% diamond_node/.style={diamond, draw=drawGreyLine, fill=white, thick,
-%     minimum size=1.2cm, inner sep=1pt, align=center, font=\scriptsize\bfseries},
-% sum_circle/.style={circle, draw=drawGreyLine, fill=white, thick,
-%     minimum size=1.2cm, font=\Large\bfseries},
-% mem_cell/.style={rectangle, draw=drawGreyLine!60, fill=drawGreyFill!50,
-%     minimum height=0.55cm, minimum width=2.0cm, align=center, font=\ttfamily\scriptsize},
-
-% --- 3D 伪立体效果（仅矩形节点可用，梯形/圆/菱形会错位）---
-% 在节点定义后调用，给节点添加3D效果。如需区分 Backbone 和 Head 等，用不同尺寸
-% 的矩形（Head 更窄更小）而非梯形。
-%
-% 右侧面：
-% \fill[mycolor!40, draw=mycolor!80!black, thick]
-%     ([xshift=4pt,yshift=4pt]node.north east) -- (node.north east)
-%     -- (node.south east) -- ([xshift=4pt,yshift=4pt]node.south east) -- cycle;
-% 顶面：
-% \fill[mycolor!30, draw=mycolor!80!black, thick]
-%     ([xshift=4pt,yshift=4pt]node.north west) -- ([xshift=4pt,yshift=4pt]node.north east)
-%     -- (node.north east) -- (node.north west) -- cycle;

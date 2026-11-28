@@ -1,456 +1,370 @@
 % =====================================================================
-% Skeleton E — 5 Stage Horizontal + Multi-Parallel Input + Multi Viz
+% Skeleton E — 5 阶段多模态融合架构（中文论文标杆骨架 #1）
 % =====================================================================
-% USAGE: Adapted from a GOLD STANDARD figure (Multi-modal Medical Fusion).
-% Sub-agent: copy ENTIRE file as figure.tex, change ONLY content.
+% LAYOUT MODEL (By-Construction):
+%   中排: [1.多模态特征提取] -> [2.特征投影] -> [3.跨模态融合 Hero]
+%         -> [4.层次化诊断] -> [5.可解释性分析] -> [6.临床验证]
+%   底部: 多模态融合 AUC 性能对比面板 + 正交 U 型 MDT 反馈闭环
 %
-% ⚙ LAYOUT = BY-CONSTRUCTION (positioning + fit + node anchors): the 6
-%   zones are chained with right=of (one zone gap), inter-zone arrows ride
-%   node anchors, each sub-panel's internals sit in a scope
-%   shift={(zone.center)} so they AUTO-RECENTER. Change content / move a
-%   zone and the rest REFLOWS — no coordinate bookkeeping.
-%   ⚠ The "SUB-PANEL CENTERING" x-shift numbers (15.45 / 20.7) below are
-%   the ORIGINAL absolute-coord values — they NO LONGER EXIST in the body
-%   (sub-panels self-center via scope shift); ignore "recompute shifts".
-%   SEMANTIC constraints (renaming, MDT U-shape feedback) STILL HOLD.
-%
-% LAYOUT MODEL (extension of skeleton B for fusion-style architectures):
-%   ┌─────┐    ┌─────┐    ┌─────────┐    ┌─────┐    ┌──────────┐
-%   │Mod 1│───▶│Proj │───▶│         │───▶│Head │───▶│ Eval/Vis │
-%   │Mod 2│───▶│Proj │───▶│  Hero   │───▶│Head │───▶│   +      │
-%   │Mod 3│───▶│Proj │───▶│ Cross-  │───▶│Head │───▶│  Explain │
-%   └─────┘    └─────┘    │   Attn  │    └─────┘    │ (SHAP/   │
-%                          │  + Viz  │                │  GradCAM)│
-%                          └─────────┘                └──────────┘
-%   Bottom: multi-method bar chart (compares fusion vs single modality)
-%
-% WHEN TO USE: Multi-modal architectures (vision+text+audio), fusion
-% models, explainable AI with multiple visualization channels.
-%
-% CONTAINS: 3 parallel modality inputs + projection + cross-attn hero
-% with embedded heatmap + 2 task heads + SHAP/GPT panels + bottom bar.
-%
-% CONSTRAINTS — DO NOT VIOLATE:
-%
-%   [RENAMING]
-%   - 3 modality input names (e.g., CT/MRI/PET) — RENAME to topic
-%     modalities (vision+text+audio, RGB+depth+IR, etc.).
-%   - Hero "Cross-Attention" — RENAME for non-attention fusion.
-%   - 2 task heads — RENAME to topic outputs.
-%   - Data annotation box content (dataset name/size) — RENAME.
-%
-%   [SUB-PANEL CENTERING — these shifts were tuned by hand]
-%   - 细分类头 bar chart x-shift = 15.45 (centered at zone x=16.5).
-%   - Mini Grad-CAM heatmap x-shift = 20.7 (centered at zone x=21.5).
-%     If you move the parent zones, recompute shifts to recenter.
-%   - Data annotation box uses anchor=north at (25.5, 15.3).
-%     Do NOT change to anchor=north east at (27.0, 15.3) — visually
-%     off-center against the zone.
-%
-%   [MDT FEEDBACK DASHED LINE — critical]
-%   - Path MUST be orthogonal U-shape: from MDT down to y=-1.0, then
-%     LEFT along y=-1.0 across the figure, then UP to input height,
-%     then RIGHT into path input. NEVER use a diagonal — a diagonal
-%     line crosses the entire figure body and ruins the layout.
+% WHEN TO USE: 多模态融合（视觉+文本+表格/语音）、可解释 AI、医疗/工业
+% 多阶段中文学位论文或期刊系统总框图。
+% CONSTRAINTS:
+% - 全量替换模态名称、Hero 融合机制、诊断头、指标数值与数据集标注。
+% - 所有跨区连线严格正交，单段直线不加 rounded corners；U 型回环拆段防畸变。
+% - 所有中文标签保持水平，不加 drop shadow，不加伪 3D 立体角块。
 % =====================================================================
 
-\documentclass[tikz,border=30pt]{standalone}
-\usepackage{tikz}
-\usepackage[fontset=none]{ctex}
-\setCJKmainfont{PingFang SC}
-\setCJKsansfont{PingFang SC}
-\usepackage{amsmath,amssymb}
-\usetikzlibrary{shapes, arrows.meta, positioning, fit, backgrounds, calc, shadows, shapes.geometric}
+\documentclass[tikz,border=20pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
 
-% ===== Color Palette =====
-\definecolor{drawBlueFill}{HTML}{DAE8FC}    \definecolor{drawBlueLine}{HTML}{6C8EBF}
-\definecolor{drawGreenFill}{HTML}{D5E8D4}   \definecolor{drawGreenLine}{HTML}{82B366}
-\definecolor{drawOrangeFill}{HTML}{FFE6CC}   \definecolor{drawOrangeLine}{HTML}{D79B00}
-\definecolor{drawPurpleFill}{HTML}{E1D5E7}   \definecolor{drawPurpleLine}{HTML}{9673A6}
-\definecolor{drawRedFill}{HTML}{F8CECC}      \definecolor{drawRedLine}{HTML}{B85450}
-\definecolor{drawGreyFill}{HTML}{F5F5F5}     \definecolor{drawGreyLine}{HTML}{666666}
-% Data visualization palette
-\definecolor{barBlue}{HTML}{3B82F6}
-\definecolor{barGreen}{HTML}{22C55E}
-\definecolor{barOrange}{HTML}{F59E0B}
-\definecolor{barRed}{HTML}{EF4444}
-\definecolor{heatDeep}{HTML}{6D28D9}
-\definecolor{heatDark}{HTML}{3B82F6}
-\definecolor{heatMid}{HTML}{93C5FD}
-\definecolor{heatLight}{HTML}{DBEAFE}
-\definecolor{heatBg}{HTML}{F0F4FF}
+% --- Portable Static Sans-Serif Typography ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
+
+% --- Modern Academic Palette ---
+\definecolor{inkMain}{HTML}{1E293B}
+\definecolor{inkSub}{HTML}{475569}
+\definecolor{inkMuted}{HTML}{64748B}
+\definecolor{acaBlueLine}{HTML}{2563EB}   \definecolor{acaBlueFill}{HTML}{EFF6FF}   \definecolor{acaBlueBg}{HTML}{F4F8FF}
+\definecolor{acaPurpleLine}{HTML}{7C3AED} \definecolor{acaPurpleFill}{HTML}{F5F3FF} \definecolor{acaPurpleBg}{HTML}{F8F5FF}
+\definecolor{acaGreenLine}{HTML}{059669}  \definecolor{acaGreenFill}{HTML}{ECFDF5}  \definecolor{acaGreenBg}{HTML}{F3FBF7}
+\definecolor{acaOrangeLine}{HTML}{D97706} \definecolor{acaOrangeFill}{HTML}{FFF7ED} \definecolor{acaOrangeBg}{HTML}{FFFBF5}
+\definecolor{acaRedLine}{HTML}{DC2626}    \definecolor{acaRedFill}{HTML}{FEF2F2}    \definecolor{acaRedBg}{HTML}{FFF5F5}
+\definecolor{acaGreyLine}{HTML}{64748B}   \definecolor{acaGreyFill}{HTML}{F8FAFC}   \definecolor{acaGreyBg}{HTML}{F8FAFC}
+\definecolor{vizBlue}{HTML}{2563EB}       \definecolor{vizGreen}{HTML}{059669}
+\definecolor{vizAmber}{HTML}{D97706}      \definecolor{vizPurple}{HTML}{7C3AED}
+\definecolor{heatLo}{HTML}{EFF6FF}        \definecolor{heatHi}{HTML}{1D4ED8}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
 
-% ---- single source of truth for the zone-row rhythm ----
-% Each macro zone is an invisible fixed-size node; content is shifted to
-% its .center. Zone heights all equal \zoneh so the band lines up.
-\newlength{\zoneh}\setlength{\zoneh}{11cm}   % zone band height (y 4.5..15.5)
-\def\zonesep{0.55cm}                          % the ONE inter-zone gap
+% --- Single Source of Truth for Zone Row Rhythm ---
+\newlength{\zoneh}\setlength{\zoneh}{10.4cm}
+\def\zonesep{0.75cm}
+
+\tikzset{
+  every node/.style={font=\sffamily\footnotesize, text=inkMain},
+  card/.style={
+    rectangle, rounded corners=4pt, align=center,
+    inner xsep=6pt, inner ysep=6pt, line width=0.8pt,
+  },
+  subchip/.style={
+    rectangle, rounded corners=3pt, align=center,
+    minimum height=0.58cm, inner xsep=5pt, inner ysep=3pt,
+    line width=0.65pt, font=\sffamily\scriptsize,
+  },
+  zone_slot/.style={
+    rectangle, minimum height=\zoneh, anchor=north west, inner sep=0pt,
+  },
+  stage_pill/.style={
+    rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
+    font=\sffamily\scriptsize\bfseries, line width=0.65pt, anchor=south,
+  },
+  arrow/.style={
+    -{Stealth[length=4.6pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+  },
+  arrow thick/.style={arrow, line width=1.35pt, color=acaPurpleLine},
+  arrow short/.style={
+    -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+    line width=0.85pt, shorten >=1.5pt, shorten <=1pt, color=inkSub,
+  },
+  axis_arr/.style={
+    -{Stealth[length=3pt 0.8, width'=0pt 0.55]},
+    line width=0.55pt, color=inkMuted,
+  },
+  feedback_seg/.style={line width=1.05pt, densely dashed, color=acaRedLine},
+  feedback_end/.style={
+    -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=1.05pt, densely dashed, shorten >=2pt, color=acaRedLine,
+  },
+}
 
 \begin{document}
-\begin{tikzpicture}[
-    every node/.style={font=\small},
-    % === Box styles ===
-    base_box/.style={rectangle, rounded corners=3pt, align=center,
-        minimum height=0.9cm, minimum width=2.6cm,
-        inner sep=8pt, drop shadow={opacity=0.12}, thick},
-    blue_node/.style={base_box, fill=drawBlueFill, draw=drawBlueLine},
-    green_node/.style={base_box, fill=drawGreenFill, draw=drawGreenLine},
-    orange_node/.style={base_box, fill=drawOrangeFill, draw=drawOrangeLine},
-    purple_node/.style={base_box, fill=drawPurpleFill, draw=drawPurpleLine},
-    red_node/.style={base_box, fill=drawRedFill, draw=drawRedLine, font=\small\bfseries},
-    grey_node/.style={base_box, fill=drawGreyFill, draw=drawGreyLine},
-    small_box/.style={rectangle, rounded corners=2pt, align=center,
-        minimum height=0.55cm, minimum width=1.4cm,
-        inner sep=4pt, thick, font=\footnotesize},
-    proj_box/.style={small_box, fill=drawGreyFill!80, draw=drawGreyLine,
-        minimum width=1.0cm, minimum height=1.8cm},
-    % invisible macro-zone anchor node: fixed footprint, content shifts to .center
-    zone/.style={rectangle, minimum height=\zoneh, anchor=north west,
-        inner sep=0pt, outer sep=0pt},
-    % === Arrow styles ===
-    arrow/.style={-{Stealth[scale=0.9]}, thick, color=black!70,
-        shorten >=2pt, shorten <=1pt},
-    data_arrow/.style={-{Stealth[scale=1.1]}, very thick, color=drawOrangeLine,
-        shorten >=2pt, shorten <=1pt},
-    feed_arrow/.style={-{Stealth[scale=0.9]}, thick, dashed, color=drawRedLine,
-        shorten >=2pt, shorten <=1pt},
-    thin_arrow/.style={-{Stealth[scale=0.7]}, thick, color=drawGreyLine},
-    tag/.style={font=\footnotesize, inner sep=2pt, rounded corners=1pt},
-]
+\begin{tikzpicture}
 
-% ================================================================
-%  MACRO ZONE FRAME — 6 invisible anchor nodes, chained left to right.
-%  Widths chosen to reproduce original footprints; only the FIRST is
-%  hand-placed, the rest follow via right=of + the single \zonesep gap.
-% ================================================================
-\node[zone, minimum width=4.0cm] (zInput)                       at (-0.5, 15.5) {};
-\node[zone, minimum width=3.0cm, right=\zonesep of zInput] (zProj)    {};
-\node[zone, minimum width=7.4cm, right=\zonesep of zProj]  (zCMT)     {};  % HERO
-\node[zone, minimum width=4.0cm, right=\zonesep of zCMT]   (zDiag)    {};
-\node[zone, minimum width=4.0cm, right=\zonesep of zDiag]  (zExplain) {};
-\node[zone, minimum width=3.4cm, right=\zonesep of zExplain] (zValid) {};
+% =====================================================================
+% 6 MACRO ZONES (Chained Left -> Right via `right=of`)
+% =====================================================================
+\node[zone_slot, minimum width=3.9cm]                         (zInput)   at (0,0) {};
+\node[zone_slot, minimum width=2.4cm, right=\zonesep of zInput]   (zProj)    {};
+\node[zone_slot, minimum width=7.2cm, right=\zonesep of zProj]    (zCMT)     {}; % HERO
+\node[zone_slot, minimum width=4.1cm, right=\zonesep of zCMT]     (zDiag)    {};
+\node[zone_slot, minimum width=4.1cm, right=\zonesep of zDiag]    (zExplain) {};
+\node[zone_slot, minimum width=3.4cm, right=\zonesep of zExplain] (zValid)   {};
 
-% ================================================================
-%  STAGE 1: MULTIMODAL FEATURE EXTRACTION  (inside zInput)
-% ================================================================
+% =====================================================================
+% STAGE 1: 多模态特征提取
+% =====================================================================
 \begin{scope}[shift={(zInput.center)}]
-  % --- CT pathway (top) ---
-  \node[blue_node, minimum width=3.0cm, minimum height=2.0cm] (ct) at (0, 4)
-      {\textbf{CT 影像}\\[1pt]{\footnotesize 3D ResNet-50}\\[-1pt]{\scriptsize 2048维}};
-  % 3D pseudo-stereo effect on CT box
-  \fill[drawBlueFill!40, draw=drawBlueLine!80, thick]
-      ([xshift=4pt,yshift=4pt]ct.north east) -- (ct.north east)
-      -- (ct.south east) -- ([xshift=4pt,yshift=4pt]ct.south east) -- cycle;
-  \fill[drawBlueFill!30, draw=drawBlueLine!80, thick]
-      ([xshift=4pt,yshift=4pt]ct.north west) -- ([xshift=4pt,yshift=4pt]ct.north east)
-      -- (ct.north east) -- (ct.north west) -- cycle;
-  % --- Pathology pathway (middle) ---
-  \node[green_node, minimum width=3.0cm, minimum height=2.0cm] (path) at (0, 0)
-      {\textbf{病理切片}\\[1pt]{\footnotesize ViT-B/16}\\[-1pt]{\scriptsize 768维}};
-  % --- EHR pathway (bottom) ---
-  \node[orange_node, minimum width=3.0cm, minimum height=2.0cm] (ehr) at (0, -4)
-      {\textbf{电子病历}\\[1pt]{\footnotesize 临床 BERT}\\[-1pt]{\scriptsize 768维}};
+  \node[card, fill=acaBlueFill, draw=acaBlueLine, minimum width=3.0cm, minimum height=2.0cm]
+    (ct) at (0, 3.3) {\textbf{CT 影像}\\[2pt]{\scriptsize 3D ResNet-50}\\[1pt]{\tiny\color{inkSub} 2048 维特征}};
+  \node[card, fill=acaGreenFill, draw=acaGreenLine, minimum width=3.0cm, minimum height=2.0cm]
+    (path) at (0, 0) {\textbf{病理切片}\\[2pt]{\scriptsize ViT-B/16}\\[1pt]{\tiny\color{inkSub} 768 维特征}};
+  \node[card, fill=acaOrangeFill, draw=acaOrangeLine, minimum width=3.0cm, minimum height=2.0cm]
+    (ehr) at (0, -3.3) {\textbf{电子病历}\\[2pt]{\scriptsize 临床 BERT}\\[1pt]{\tiny\color{inkSub} 768 维特征}};
 \end{scope}
 
-% --- Projection layers (inside zProj, vertically aligned to inputs) ---
-\node[proj_box] (projCT)   at (zProj.center |- ct)   {\scriptsize 投影\\[-1pt]\scriptsize 512维};
-\node[proj_box] (projPath) at (zProj.center |- path) {\scriptsize 投影\\[-1pt]\scriptsize 512维};
-\node[proj_box] (projEHR)  at (zProj.center |- ehr)  {\scriptsize 投影\\[-1pt]\scriptsize 512维};
+% =====================================================================
+% STAGE 2: 对齐投影层
+% =====================================================================
+\node[card, fill=white, draw=acaGreyLine!85, minimum width=1.6cm, minimum height=1.65cm]
+  (projCT)   at (zProj.center |- ct)   {\scriptsize\textbf{线性投影}\\[2pt]{\tiny\color{inkSub} 512 维}};
+\node[card, fill=white, draw=acaGreyLine!85, minimum width=1.6cm, minimum height=1.65cm]
+  (projPath) at (zProj.center |- path) {\scriptsize\textbf{线性投影}\\[2pt]{\tiny\color{inkSub} 512 维}};
+\node[card, fill=white, draw=acaGreyLine!85, minimum width=1.6cm, minimum height=1.65cm]
+  (projEHR)  at (zProj.center |- ehr)  {\scriptsize\textbf{线性投影}\\[2pt]{\tiny\color{inkSub} 512 维}};
 
-% ================================================================
-%  STAGE 2: CROSS-MODAL TRANSFORMER FUSION  (inside zCMT)
-% ================================================================
-% CMT large box (core module). Centered horizontally in zCMT, centered
-% vertically on the middle (path) input row.
-\node[red_node, minimum width=6.5cm, minimum height=9.5cm, line width=1.5pt]
-      (cmt) at (zCMT.center |- path) {};
+% =====================================================================
+% STAGE 3: 跨模态 Transformer 融合 (HERO)
+% =====================================================================
+\node[card, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.4pt,
+      minimum width=6.4cm, minimum height=8.9cm] (cmt) at (zCMT.center |- path) {};
 \begin{scope}[shift={(cmt.center)}]
-  \node[font=\small\bfseries, text=drawRedLine!80!black] at (0, 4.0)
-      {跨模态 Transformer (CMT)};
-  \node[font=\footnotesize, text=drawRedLine!60!black] at (0, 3.4)
-      {6层交叉注意力};
-  % Inside CMT: Cross-attention diagram (simplified) — left column
-  \node[small_box, fill=drawBlueFill!50, draw=drawBlueLine!70,
-        minimum width=1.8cm] (qry) at (-1.7, 2.0) {\scriptsize Query (CT)};
-  \node[small_box, fill=drawGreenFill!50, draw=drawGreenLine!70,
-        minimum width=1.8cm] (key) at (-1.7, 1.0) {\scriptsize Key (病理)};
-  \node[small_box, fill=drawOrangeFill!50, draw=drawOrangeLine!70,
-        minimum width=1.8cm] (val) at (-1.7, 0.0) {\scriptsize Value (EHR)};
-  % Attention heatmap (6x6) — right of the Q/K/V column
-  \begin{scope}[shift={(0.7, 0.5)}]
-    \node[font=\scriptsize\bfseries, text=drawRedLine!70!black] at (1.0, 1.8) {注意力权重};
-    \foreach \row in {0,...,5} {
-      \foreach \col in {0,...,5} {
-        \pgfmathsetmacro{\dist}{abs(\row-\col)}
-        \pgfmathtruncatemacro{\noise}{int(mod(\row*3+\col*5+\row*\col,5))}
-        \pgfmathtruncatemacro{\score}{min(4, int(\dist + \noise/3))}
-        \ifnum\score=0 \def\cellcol{heatDeep}\fi
-        \ifnum\score=1 \def\cellcol{heatDark}\fi
-        \ifnum\score=2 \def\cellcol{heatMid}\fi
-        \ifnum\score=3 \def\cellcol{heatLight}\fi
-        \ifnum\score=4 \def\cellcol{heatBg}\fi
-        \fill[\cellcol] ({\col*0.32},{-\row*0.28})
-          rectangle ({\col*0.32+0.30},{-\row*0.28+0.26});
-        \draw[white, very thin] ({\col*0.32},{-\row*0.28})
-          rectangle ({\col*0.32+0.30},{-\row*0.28+0.26});
-      }
+  \node[font=\sffamily\small\bfseries, text=acaPurpleLine] at (0, 3.85)
+    {跨模态 Transformer（CMT）};
+  \node[font=\sffamily\scriptsize, text=inkSub] at (0, 3.30)
+    {6 层交叉注意力 + 门控融合};
+
+  % Q/K/V chips (left)
+  \node[subchip, fill=acaBlueFill,   draw=acaBlueLine,   minimum width=1.85cm] (qry) at (-1.85, 1.95) {Query (CT)};
+  \node[subchip, fill=acaGreenFill,  draw=acaGreenLine,  minimum width=1.85cm] (key) at (-1.85, 1.05) {Key (病理)};
+  \node[subchip, fill=acaOrangeFill, draw=acaOrangeLine, minimum width=1.85cm] (val) at (-1.85, 0.15) {Value (病历)};
+
+  % Embedded 6x6 Cross-Modal Attention Heatmap (right)
+  \begin{scope}[shift={(0.25, 0.15)}]
+    \node[font=\sffamily\tiny\bfseries, text=acaPurpleLine, anchor=south] at (1.02, 2.08) {跨模态注意力权重};
+    \foreach \r in {0,...,5}\foreach \c in {0,...,5}{
+      \pgfmathtruncatemacro\v{int(max(12, 95 - abs(\r-\c)*18))}
+      \fill[heatHi!\v!heatLo] ({\c*0.34},{(5-\r)*0.33}) rectangle ++(0.32,0.31);
     }
+    \draw[acaPurpleLine!70, line width=0.5pt] (0,0) rectangle (2.04,1.98);
   \end{scope}
-  % MCG module inside CMT (bottom)
-  \node[purple_node, minimum width=2.2cm, minimum height=2.2cm,
-        inner sep=6pt] (mcg) at (0, -3.0)
-      {\textbf{MCG}\\[1pt]{\scriptsize 模态门控}\\[-1pt]{\scriptsize CT\,0.45}\\[-1pt]{\scriptsize 病理\,0.35}\\[-1pt]{\scriptsize EHR\,0.20}};
+
+  % Formula card
+  \node[subchip, fill=white, draw=acaPurpleLine!70, text width=5.4cm, minimum height=0.82cm]
+    at (0, -0.95) {$\mathbf{H}_{\text{fuse}} = \sum_{m} g_m \cdot \mathrm{Attn}(Q_{\text{CT}}, K_m, V_m)$};
+
+  % Modality Gating Card (MCG)
+  \node[card, fill=white, draw=acaPurpleLine, line width=0.9pt,
+        text width=5.6cm, minimum height=1.80cm] (mcg) at (0, -2.85)
+    {{\footnotesize\bfseries\color{acaPurpleLine} 模态自适应门控（MCG）}\\[4pt]
+     {\scriptsize CT $0.45$ \quad|\quad 病理 $0.35$ \quad|\quad 病历 $0.20$}\\[2pt]
+     {\tiny\color{inkMuted} 缺失模态自动重归一化（$\sum g_m = 1$）}};
 \end{scope}
 
-% ================================================================
-%  STAGE 3: HIERARCHICAL DIAGNOSIS  (inside zDiag)
-% ================================================================
-% Absolute row heights reused from the original; combined with zone x via -|
-\coordinate (yCoarse)  at (0, 13.0);
-\coordinate (yFine)    at (0,  8.5);
-\coordinate (yGradcam) at (0, 13.5);
-\coordinate (yShap)    at (0,  9.5);
-\coordinate (yGpt4)    at (0,  5.8);
-% Coarse classification (top)
-\node[green_node, minimum width=3.2cm, minimum height=1.8cm] (coarse)
-    at (yCoarse -| zDiag.center) {\textbf{粗分类头}\\[1pt]{\footnotesize 5类疾病大类}\\[-1pt]{\scriptsize 准确率 96.2\%}};
-% Fine classification (larger box with embedded bar chart)
-\node[green_node, minimum width=3.6cm, minimum height=4.5cm] (fine)
-    at (yFine -| zDiag.center) {};
-\begin{scope}[shift={(fine.center)}]
-  \node[font=\small\bfseries, text=drawGreenLine!80!black] at (0, 1.8) {细分类头};
-  \node[font=\footnotesize, text=drawGreenLine!60!black] at (0, 1.2) {23个具体病种};
-  % Embedded accuracy comparison bar chart (group center on fine.center.x)
-  % bars 粗(-0.75..-0.15)+细(0.15..0.75) -> group center 0; chart origin
-  % offset so the group is horizontally centered in the box.
-  \begin{scope}[shift={(-0.75, -1.7)}]
-    \draw[-{Stealth[scale=0.5]}, drawGreyLine] (0.0, 0.0) -- (0.0, 2.2);
-    \draw[-{Stealth[scale=0.5]}, drawGreyLine] (0.0, 0.0) -- (2.8, 0.0);
-    \fill[barGreen!70] (0.3, 0.0) rectangle (0.9, 1.92); % 96.2%
-    \fill[barBlue!70] (1.2, 0.0) rectangle (1.8, 1.79); % 89.7%
-    \node[font=\tiny, text=barGreen!80!black] at (0.6, 2.05) {96.2};
-    \node[font=\tiny, text=barBlue!80!black] at (1.5, 1.92) {89.7};
-    \node[font=\tiny] at (0.6, -0.2) {粗};
-    \node[font=\tiny] at (1.5, -0.2) {细};
-    \node[font=\tiny, left, text=drawGreyLine] at (-0.05, 1.0) {50};
-    \node[font=\tiny, left, text=drawGreyLine] at (-0.05, 2.0) {100};
-    \node[font=\tiny, text=drawGreyLine] at (1.4, -0.7) {\scriptsize 准确率(\%)};
-  \end{scope}
-\end{scope}
+% =====================================================================
+% STAGE 4: 层次化诊断
+% =====================================================================
+\begin{scope}[shift={(zDiag.center)}]
+  \node[card, fill=acaGreenFill, draw=acaGreenLine, minimum width=3.3cm, minimum height=1.85cm]
+    (coarse) at (0, 3.0) {\textbf{粗分类头}\\[2pt]{\scriptsize 5 类疾病大类}\\[1pt]{\tiny\color{acaGreenLine} 准确率 96.2\%}};
 
-% Hierarchical arrow between coarse and fine
-\draw[data_arrow] (coarse.south) -- (fine.north);
-\node[tag, text=drawOrangeLine, fill=white, fill opacity=0.9, text opacity=1,
-      anchor=west] at ($(coarse.south east)+(0.0,-0.4)$) {\scriptsize 层次化Softmax};
-
-% ================================================================
-%  STAGE 4: EXPLAINABILITY  (inside zExplain)
-% ================================================================
-% Grad-CAM with mini heatmap (top)
-\node[blue_node, minimum width=3.2cm, minimum height=2.5cm] (gradcam)
-    at (yGradcam -| zExplain.center) {};
-\begin{scope}[shift={(gradcam.center)}]
-  \node[font=\footnotesize\bfseries, text=drawBlueLine!80!black] at (0, 0.8) {Grad-CAM};
-  % Mini heatmap (4x4 grid); 4 cells x 0.4 = 1.6 wide -> center the grid:
-  % origin offset (-0.8, 0.1) so the heatmap is centered under the title.
-  \begin{scope}[shift={(-0.8, 0.1)}]
-    \foreach \r in {0,...,3} {
-      \foreach \c in {0,...,3} {
-        \pgfmathtruncatemacro{\v}{int(mod(\r*\r+\c*3+2,5))}
-        \ifnum\v=0 \def\cc{heatDeep}\fi
-        \ifnum\v=1 \def\cc{heatDark}\fi
-        \ifnum\v=2 \def\cc{heatMid}\fi
-        \ifnum\v=3 \def\cc{heatLight}\fi
-        \ifnum\v=4 \def\cc{heatBg}\fi
-        \fill[\cc] ({\c*0.4},{-\r*0.35}) rectangle ({\c*0.4+0.38},{-\r*0.35+0.33});
-      }
+  \node[card, fill=white, draw=acaGreenLine, minimum width=3.45cm, minimum height=4.4cm]
+    (fine) at (0, -1.65) {};
+  \node[font=\sffamily\footnotesize\bfseries, text=acaGreenLine] at (0, 0.15) {细分类头};
+  \node[font=\sffamily\scriptsize, text=inkSub] at (0, -0.32) {23 个具体病种};
+  \begin{scope}[shift={(-1.12, -3.35)}]
+    \draw[axis_arr] (0.35,0) -- (0.35,2.15);
+    \draw[axis_arr] (0.35,0) -- (2.55,0);
+    \node[font=\sffamily\tiny, text=inkMuted, anchor=south] at (0.35,2.18) {准确率(\%)};
+    \foreach \y/\lab in {0.95/50, 1.90/100} {
+      \draw[inkMuted!20, line width=0.3pt] (0.35,\y) -- (2.45,\y);
+      \node[font=\sffamily\tiny, text=inkMuted, anchor=east] at (0.28,\y) {\lab};
     }
-    \node[font=\tiny, text=drawBlueLine] at (0.8, -1.65) {CT注意力区域};
+    \fill[vizGreen!75] (0.68,0) rectangle (1.28,1.83);
+    \fill[vizBlue!75]  (1.58,0) rectangle (2.18,1.70);
+    \node[font=\sffamily\tiny\bfseries, text=vizGreen, anchor=south] at (0.98,1.85) {96.2};
+    \node[font=\sffamily\tiny\bfseries, text=vizBlue,  anchor=south] at (1.88,1.72) {89.7};
+    \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (0.98,-0.04) {粗分类};
+    \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (1.88,-0.04) {细分类};
   \end{scope}
 \end{scope}
+\draw[arrow thick, color=acaGreenLine] (coarse.south) -- (fine.north);
+\node[font=\sffamily\tiny\bfseries, text=acaGreenLine, anchor=west]
+  at ($(coarse.south)!0.5!(fine.north)+(0.10,0)$) {层次 Softmax};
 
-% SHAP analysis with horizontal bar chart (middle)
-\node[orange_node, minimum width=3.2cm, minimum height=3.5cm] (shap)
-    at (yShap -| zExplain.center) {};
-\begin{scope}[shift={(shap.center)}]
-  \node[font=\footnotesize\bfseries, text=drawOrangeLine!80!black] at (0, 1.4) {SHAP 分析};
-  % Embedded horizontal bar chart (local origin near bottom-left of box)
-  \begin{scope}[shift={(-1.3, -1.5)}]
-    \fill[barOrange!70] (0.8, 1.6) rectangle (2.3, 1.85); % 主诉
-    \fill[barOrange!50] (0.8, 1.15) rectangle (1.9, 1.4); % 检查
-    \fill[barOrange!40] (0.8, 0.7) rectangle (1.5, 0.95); % 年龄
-    \fill[barOrange!30] (0.8, 0.25) rectangle (1.2, 0.5); % 性别
-    \node[font=\tiny, anchor=east] at (0.75, 1.725) {主诉};
-    \node[font=\tiny, anchor=east] at (0.75, 1.275) {检查};
-    \node[font=\tiny, anchor=east] at (0.75, 0.825) {年龄};
-    \node[font=\tiny, anchor=east] at (0.75, 0.375) {性别};
-    \draw[drawGreyLine, thin] (0.8, 0.15) -- (0.8, 2.0);
-    \node[font=\tiny, text=drawGreyLine] at (1.5, 0.0) {\scriptsize 贡献度};
+% =====================================================================
+% STAGE 5: 可解释性分析
+% =====================================================================
+\begin{scope}[shift={(zExplain.center)}]
+  \node[card, fill=white, draw=acaBlueLine, minimum width=3.35cm, minimum height=2.55cm]
+    (gradcam) at (0, 3.15) {};
+  \node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine] at (0, 4.08) {Grad-CAM 视觉定位};
+  \begin{scope}[shift={(-0.78, 2.28)}]
+    \foreach \r in {0,...,3}\foreach \c in {0,...,3}{
+      \pgfmathtruncatemacro\v{int(20 + mod(\r*19+\c*29+15, 78))}
+      \fill[heatHi!\v!heatLo] ({\c*0.39},{(3-\r)*0.34}) rectangle ++(0.36,0.31);
+    }
+    \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (0.78,-0.05) {病灶注意力区域};
   \end{scope}
+
+  \node[card, fill=white, draw=acaOrangeLine, minimum width=3.35cm, minimum height=3.15cm]
+    (shap) at (0, -0.35) {};
+  \node[font=\sffamily\scriptsize\bfseries, text=acaOrangeLine] at (0, 0.90) {SHAP 特征贡献度};
+  \begin{scope}[shift={(-1.32, -1.65)}]
+    \draw[inkMuted!65, line width=0.45pt] (0.85,0.12) -- (0.85,2.05);
+    \foreach \y/\w/\lab/\op in {1.68/1.55/主诉/85, 1.22/1.18/检查/68, 0.76/0.82/年龄/52, 0.30/0.48/性别/36} {
+      \fill[vizAmber!\op] (0.85,\y) rectangle ({0.85+\w},{\y+0.25});
+      \node[font=\sffamily\tiny, text=inkSub, anchor=east] at (0.78,{\y+0.125}) {\lab};
+    }
+    \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (1.65,0.08) {贡献度};
+  \end{scope}
+
+  \node[card, fill=acaPurpleFill, draw=acaPurpleLine, minimum width=3.35cm, minimum height=1.55cm]
+    (llm) at (0, -3.45) {\textbf{大模型报告生成}\\[2pt]{\scriptsize 结构化临床解读}};
 \end{scope}
 
-% GPT-4 diagnosis report (bottom)
-\node[purple_node, minimum width=3.2cm, minimum height=1.8cm] (gpt4)
-    at (yGpt4 -| zExplain.center)
-    {\textbf{GPT-4}\\[1pt]{\footnotesize 诊断报告生成}};
+% =====================================================================
+% STAGE 6: 临床验证
+% =====================================================================
+\begin{scope}[shift={(zValid.center)}]
+  \node[card, fill=acaGreyFill, draw=acaGreyLine!65, text width=2.45cm,
+        font=\sffamily\scriptsize, align=left] (cohort) at (0, 3.15)
+    {\textbf{多中心队列}\\3 家三甲医院\\12,847 例样本};
 
-% ================================================================
-%  STAGE 5: CLINICAL VALIDATION  (inside zValid)
-% ================================================================
-\node[red_node, minimum width=2.8cm, minimum height=2.5cm, inner sep=6pt]
-    (mdt) at (zValid.center |- path)
-    {\textbf{临床验证}\\[2pt]{\scriptsize 双盲审}\\[-1pt]{\scriptsize Kappa=0.87}\\[2pt]{\scriptsize MDT 讨论}};
+  \node[card, fill=acaRedFill, draw=acaRedLine, line width=1.1pt,
+        minimum width=2.65cm, minimum height=2.65cm] (mdt) at (0, 0)
+    {\textbf{临床验证}\\[4pt]{\scriptsize 双盲审阅}\\[1pt]{\scriptsize $\kappa = 0.87$}\\[3pt]{\scriptsize MDT 专家复核}};
+\end{scope}
+\draw[arrow short, color=inkMuted] (cohort.south) -- (mdt.north);
 
-% ================================================================
-%  ZONE BACKGROUNDS — drawn from each zone's own anchors (no re-typed grid)
-% ================================================================
+% =====================================================================
+% ZONE BACKGROUNDS & UNIFORM TOP PILLS
+% =====================================================================
 \begin{pgfonlayer}{background}
-  \foreach \z/\fillc/\linec in {%
-      zInput/drawBlueFill!10/drawBlueLine!30,
-      zProj/drawGreyFill!30/drawGreyLine!30,
-      zCMT/drawRedFill!8/drawRedLine!25,
-      zDiag/drawGreenFill!10/drawGreenLine!30,
-      zExplain/drawOrangeFill!10/drawOrangeLine!30,
-      zValid/drawRedFill!10/drawRedLine!25} {
-    \fill[\fillc, rounded corners=8pt] (\z.south west) rectangle (\z.north east);
-    \draw[\linec, dashed, thick, rounded corners=8pt] (\z.south west) rectangle (\z.north east);
+  \foreach \z/\bg/\ln in {
+    zInput/acaBlueBg/acaBlueLine!45,
+    zProj/acaGreyBg/acaGreyLine!45,
+    zCMT/acaPurpleBg/acaPurpleLine!55,
+    zDiag/acaGreenBg/acaGreenLine!45,
+    zExplain/acaOrangeBg/acaOrangeLine!45,
+    zValid/acaRedBg/acaRedLine!45} {
+    \fill[\bg, rounded corners=8pt] (\z.south west) rectangle (\z.north east);
+    \draw[\ln, dashed, line width=0.8pt, rounded corners=8pt] (\z.south west) rectangle (\z.north east);
   }
 \end{pgfonlayer}
 
-% ================================================================
-%  AUC COMPARISON PANEL (bottom) — fit() around its drawn content
-% ================================================================
-% The bar chart and legend are drawn first (in local coords anchored to a
-% reference coordinate), then a fit() box wraps them as the panel border.
-\coordinate (aucOrigin) at ($(zInput.south west)+(0.5,-4.25)$);
-\begin{scope}[shift={(aucOrigin)}]
-  % AUC bar chart
-  \begin{scope}[shift={(5, 0.3)}]
-    \draw[-{Stealth[scale=0.6]}, thick, drawGreyLine] (0.3, 0.0) -- (0.3, 2.3);
-    \draw[-{Stealth[scale=0.6]}, thick, drawGreyLine] (0.3, 0.0) -- (10, 0.0);
-    \foreach \y/\lab in {0.46/0.5, 0.92/0.6, 1.38/0.7, 1.84/0.8, 2.1/0.9} {
-      \draw[gray!20, thin] (0.3, \y) -- (9.5, \y);
-      \node[font=\scriptsize, left, text=drawGreyLine] at (0.25, \y) {\lab};
-    }
-    \fill[barBlue!70, draw=barBlue!90!black, rounded corners=1pt]
-        (1.0, 0.0) rectangle (1.8, 1.87); % 0.891
-    \node[font=\scriptsize, text=barBlue!80!black] at (1.4, 2.0) {0.891};
-    \node[font=\scriptsize] at (1.4, -0.25) {CT};
-    \fill[barGreen!70, draw=barGreen!90!black, rounded corners=1pt]
-        (2.5, 0.0) rectangle (3.3, 1.83); % 0.876
-    \node[font=\scriptsize, text=barGreen!80!black] at (2.9, 1.96) {0.876};
-    \node[font=\scriptsize] at (2.9, -0.25) {病理};
-    \fill[barOrange!70, draw=barOrange!90!black, rounded corners=1pt]
-        (4.0, 0.0) rectangle (4.8, 1.67); % 0.812
-    \node[font=\scriptsize, text=barOrange!80!black] at (4.4, 1.8) {0.812};
-    \node[font=\scriptsize] at (4.4, -0.25) {EHR};
-    \fill[barRed!60, draw=barRed!80!black, rounded corners=1pt, line width=1pt]
-        (5.8, 0.0) rectangle (6.8, 2.0); % 0.943
-    \node[font=\scriptsize\bfseries, text=barRed!80!black] at (6.3, 2.13) {0.943};
-    \node[font=\scriptsize\bfseries] at (6.3, -0.25) {MedFusion};
-    \draw[-{Stealth[scale=0.5]}, very thick, drawRedLine]
-        (7.3, 1.4) -- (7.3, 1.9);
-    \node[font=\scriptsize\bfseries, text=drawRedLine, anchor=west]
-        at (7.4, 1.65) {$\uparrow$5.8\% vs CT};
-  \end{scope}
-  % Legend for AUC panel
-  \begin{scope}[shift={(17, 1.6)}]
-    \fill[barBlue!70] (0, 0.6) rectangle (0.3, 0.8);
-    \node[font=\scriptsize, anchor=west] at (0.35, 0.7) {CT单模态};
-    \fill[barGreen!70] (0, 0.2) rectangle (0.3, 0.4);
-    \node[font=\scriptsize, anchor=west] at (0.35, 0.3) {病理单模态};
-    \fill[barOrange!70] (2.5, 0.6) rectangle (2.8, 0.8);
-    \node[font=\scriptsize, anchor=west] at (2.85, 0.7) {EHR单模态};
-    \fill[barRed!60] (2.5, 0.2) rectangle (2.8, 0.4);
-    \node[font=\scriptsize, anchor=west] at (2.85, 0.3) {MedFusion};
-  \end{scope}
-  % invisible corner markers so fit() captures the full panel extent
-  \node (aucBL) at (0.0, -0.5) {};
-  \node (aucTR) at (21.8, 3.0) {};
-\end{scope}
-% Panel border via fit() around the drawn content
+\node[stage_pill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine]   at ($(zInput.north)+(0,0.14)$)   {阶段一：特征提取};
+\node[stage_pill, fill=acaGreyFill,   draw=acaGreyLine!70,   text=inkSub]        at ($(zProj.north)+(0,0.14)$)    {投影对齐};
+\node[stage_pill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine] at ($(zCMT.north)+(0,0.14)$)     {阶段二：跨模态注意力融合};
+\node[stage_pill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine]  at ($(zDiag.north)+(0,0.14)$)    {阶段三：层次诊断};
+\node[stage_pill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine] at ($(zExplain.north)+(0,0.14)$) {阶段四：可解释性};
+\node[stage_pill, fill=acaRedFill,    draw=acaRedLine!70,    text=acaRedLine]    at ($(zValid.north)+(0,0.14)$)   {阶段五：验证};
+
+% =====================================================================
+% CONNECTIONS — 100% Orthogonal (zero diagonal, zero straight rounded corners)
+% =====================================================================
+% Input -> Projection -> CMT (strictly horizontal!)
+\draw[arrow thick] (ct.east)   -- (projCT.west);
+\draw[arrow]       (path.east) -- (projPath.west);
+\draw[arrow]       (ehr.east)  -- (projEHR.west);
+
+\draw[arrow thick] (projCT.east)   -- (cmt.west |- projCT);
+\draw[arrow]       (projPath.east) -- (cmt.west |- projPath);
+\draw[arrow]       (projEHR.east)  -- (cmt.west |- projEHR);
+
+% CMT -> Diagnosis (strictly horizontal, NO rounded corners!)
+\draw[arrow thick] (cmt.east |- coarse) -- (coarse.west);
+\draw[arrow thick] (cmt.east |- fine)   -- (fine.west);
+
+% Diagnosis -> Explainability (orthogonal L/Z with rounded corners only on bends)
+\coordinate (gDE) at ($(zDiag.east)!0.5!(zExplain.west)$);
+\draw[arrow, rounded corners=4pt] (coarse.east) -| (gDE) |- (gradcam.west);
+\draw[arrow, rounded corners=4pt] (fine.east)   -| (gDE) |- (shap.west);
+\draw[arrow, rounded corners=4pt] (fine.east)   -| (gDE) |- (llm.west);
+
+% Explainability -> Clinical Validation (orthogonal fan-in to mdt.west)
+\coordinate (gEV) at ($(zExplain.east)!0.5!(zValid.west)$);
+\draw[arrow, rounded corners=4pt] (gradcam.east) -| (gEV) |- ([yshift=14pt]mdt.west);
+\draw[arrow, rounded corners=4pt] (shap.east)    -| (gEV) |- (mdt.west);
+\draw[arrow, rounded corners=4pt] (llm.east)     -| (gEV) |- ([yshift=-14pt]mdt.west);
+
+% =====================================================================
+% BOTTOM QUANTITATIVE PANEL: 多模态融合 AUC 性能对比
+% =====================================================================
+\coordinate (aucTopL) at ($(zInput.south west)+(0,-0.85)$);
+\coordinate (aucBotR) at ($(zValid.south east)+(0,-4.45)$);
+\node[fit=(aucTopL)(aucBotR), inner sep=0pt, draw=none] (aucpanel) {};
 \begin{pgfonlayer}{background}
-  \node[rectangle, rounded corners=6pt, draw=drawBlueLine, fill=drawBlueFill!12,
-        thick, inner sep=0pt, fit=(aucBL)(aucTR)] (aucpanel) {};
+  \fill[acaBlueBg, rounded corners=8pt] (aucpanel.south west) rectangle (aucpanel.north east);
+  \draw[acaBlueLine!55, line width=0.85pt, rounded corners=8pt] (aucpanel.south west) rectangle (aucpanel.north east);
 \end{pgfonlayer}
-% Panel title — anchored above the panel's own north west corner
-\node[font=\small\bfseries, text=drawBlueLine!80!black, anchor=south west]
-    at ($(aucpanel.north west)+(0.2,0.1)$) {多模态融合性能对比 (AUC)};
+\node[stage_pill, fill=acaBlueFill, draw=acaBlueLine!70, text=acaBlueLine, anchor=north west]
+  at ($(aucpanel.north west)+(0.35,-0.20)$) {多模态融合定量消融对比（AUC）};
 
-% ================================================================
-%  CONNECTIONS — Core data flow (all via NODE ANCHORS)
-% ================================================================
-% Feature extraction -> Projection
-\draw[data_arrow] (ct.east) -- (projCT.west);
-\draw[arrow] (path.east) -- (projPath.west);
-\draw[arrow] (ehr.east) -- (projEHR.west);
+\begin{scope}[shift={($(aucpanel.center)+(-8.4,-1.30)$)}]
+  \draw[axis_arr] (0.5,0) -- (0.5,2.40);
+  \draw[axis_arr] (0.5,0) -- (11.2,0);
+  \foreach \y/\lab in {0.50/0.6, 1.05/0.7, 1.60/0.8, 2.15/0.9} {
+    \draw[inkMuted!20, line width=0.3pt] (0.5,\y) -- (10.8,\y);
+    \node[font=\sffamily\tiny, text=inkMuted, anchor=east] at (0.42,\y) {\lab};
+  }
+  \fill[vizBlue!75]   (1.25,0) rectangle (2.25,1.96);
+  \node[font=\sffamily\scriptsize\bfseries, text=vizBlue, anchor=south] at (1.75,1.98) {0.891};
+  \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (1.75,-0.06) {CT 单模态};
 
-% Projection -> CMT
-\draw[data_arrow] (projCT.east) -- (cmt.west |- projCT);
-\draw[arrow] (projPath.east) -- (cmt.west |- projPath);
-\draw[arrow] (projEHR.east) -- (cmt.west |- projEHR);
+  \fill[vizGreen!75]  (3.15,0) rectangle (4.15,1.88);
+  \node[font=\sffamily\scriptsize\bfseries, text=vizGreen, anchor=south] at (3.65,1.90) {0.876};
+  \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (3.65,-0.06) {病理单模态};
 
-% CMT -> Classification
-\draw[data_arrow, rounded corners=6pt] (cmt.east |- coarse) -- (coarse.west);
-\draw[data_arrow, rounded corners=6pt] (cmt.east |- fine) -- (fine.west);
+  \fill[vizAmber!75]  (5.05,0) rectangle (6.05,1.58);
+  \node[font=\sffamily\scriptsize\bfseries, text=vizAmber, anchor=south] at (5.55,1.60) {0.812};
+  \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (5.55,-0.06) {病历单模态};
 
-% Classification -> Explainability
-\draw[arrow, rounded corners=6pt] (coarse.east) -- ++(0.8, 0) |- (gradcam.west);
-\draw[arrow] (fine.east) -- (shap.west);
-\draw[arrow, rounded corners=6pt] (fine.east) -- ++(0.8, 0) |- (gpt4.west);
+  \fill[vizPurple!85] (7.05,0) rectangle (8.25,2.24);
+  \node[font=\sffamily\scriptsize\bfseries, text=vizPurple, anchor=south] at (7.65,2.26) {0.943};
+  \node[font=\sffamily\scriptsize\bfseries, text=vizPurple, anchor=north] at (7.65,-0.06) {本文 MedFusion};
 
-% Explainability -> Clinical validation
-\draw[arrow, rounded corners=6pt] (gradcam.east) -- ++(0.5, 0) |- (mdt.west |- gradcam);
-\draw[arrow] (shap.east) -- (mdt.west);
-\draw[arrow, rounded corners=6pt] (gpt4.east) -- ++(0.5, 0) |- (mdt.west |- gpt4);
+  \draw[arrow short, color=acaPurpleLine, line width=1.1pt] (8.65,1.62) -- (8.65,2.22);
+  \node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine, anchor=west] at (8.78,1.92) {$+5.8\%$ vs CT};
+\end{scope}
 
-% ================================================================
-%  MDT FEEDBACK LOOP (red dashed, orthogonal U-shape along the bottom)
-% ================================================================
-% DOWN past the AUC panel bottom, LEFT to the far margin, UP to the
-% input row, then RIGHT into Pathology. All turns reference node anchors
-% / panel anchor so the U-shape tracks the layout under reflow.
-\coordinate (loopBot) at ($(aucpanel.south)+(0,-0.75)$);
-\draw[feed_arrow, rounded corners=8pt, line width=1.2pt]
-    (mdt.south) |- (mdt.south -| loopBot) -- (loopBot)
-    -- (zInput.west |- loopBot) -- (zInput.west |- path) -- (path.west);
-% Label in the empty space along the bottom horizontal segment
-\node[font=\footnotesize\bfseries, text=drawRedLine,
-      fill=white, fill opacity=0.9, text opacity=1,
-      inner sep=3pt, rounded corners=2pt] at (loopBot) {MDT 反馈优化};
+% Compact Legend inside AUC panel (right side, generously separated from bar chart)
+\begin{scope}[shift={($(aucpanel.center)+(7.8,-0.15)$)}]
+  \node[card, fill=white, draw=acaGreyLine!45, minimum width=6.2cm, minimum height=2.1cm] at (0,0) {};
+  \node[font=\sffamily\scriptsize\bfseries, text=inkMain, anchor=north west] at (-2.85, 0.85) {关键临床增益};
+  \node[font=\sffamily\scriptsize, text=inkSub, anchor=west, align=left] at (-2.85, -0.15)
+    {$\bullet$ 跨模态门控降低单一模态漏诊率\\
+     $\bullet$ 外部三中心队列 AUC 均 $> 0.92$\\
+     $\bullet$ MDT 闭环持续校准高风险误判};
+\end{scope}
 
-% ================================================================
-%  STAGE LABELS (top) — anchored to each zone .north, follow the zone
-% ================================================================
-\node[font=\footnotesize\bfseries, text=drawBlueLine!80!black,
-      fill=drawBlueFill!60, draw=drawBlueLine!40, rounded corners=3pt,
-      inner sep=4pt, anchor=south] at ($(zInput.north)+(0,0.3)$) {阶段一：多模态特征提取};
-\node[font=\footnotesize\bfseries, text=drawGreyLine!80!black,
-      fill=drawGreyFill!80, draw=drawGreyLine!40, rounded corners=3pt,
-      inner sep=4pt, anchor=south] at ($(zProj.north)+(0,0.3)$) {投影};
-\node[font=\footnotesize\bfseries, text=drawRedLine!80!black,
-      fill=drawRedFill!60, draw=drawRedLine!40, rounded corners=3pt,
-      inner sep=4pt, anchor=south] at ($(zCMT.north)+(0,0.3)$) {阶段二：跨模态注意力融合};
-\node[font=\footnotesize\bfseries, text=drawGreenLine!80!black,
-      fill=drawGreenFill!60, draw=drawGreenLine!40, rounded corners=3pt,
-      inner sep=4pt, anchor=south] at ($(zDiag.north)+(0,0.3)$) {阶段三：层次化诊断};
-\node[font=\footnotesize\bfseries, text=drawOrangeLine!80!black,
-      fill=drawOrangeFill!60, draw=drawOrangeLine!40, rounded corners=3pt,
-      inner sep=4pt, anchor=south] at ($(zExplain.north)+(0,0.3)$) {阶段四：可解释性};
-\node[font=\footnotesize\bfseries, text=drawRedLine!80!black,
-      fill=drawRedFill!60, draw=drawRedLine!40, rounded corners=3pt,
-      inner sep=4pt, anchor=south] at ($(zValid.north)+(0,0.3)$) {阶段五};
+% =====================================================================
+% ORTHOGONAL U-SHAPE MDT FEEDBACK LOOP (3 clean segments sharing coords)
+% =====================================================================
+\coordinate (fbRailR) at ($(zValid.east)+(0.55,0)$);
+\coordinate (fbBotY)  at ($(aucpanel.south)+(0,-0.55)$);
+\coordinate (fbRailL) at ($(zInput.west)+(-0.55,0)$);
 
-% ================================================================
-%  DATA VOLUME ANNOTATION (centered under 阶段五 label, inside zValid)
-% ================================================================
-\node[font=\scriptsize, text=drawGreyLine, fill=drawGreyFill!50,
-      draw=drawGreyLine!40, rounded corners=3pt, inner sep=4pt,
-      anchor=north] at ($(zValid.north)-(0,0.2)$)
-    {\shortstack[l]{3家三甲医院\\12,847例\\多中心数据集}};
+\draw[feedback_seg, rounded corners=6pt]
+  (mdt.east) -| (fbRailR) |- (fbBotY -| fbRailR);
+\draw[feedback_seg]
+  (fbBotY -| fbRailR) -- (fbBotY -| fbRailL);
+\draw[feedback_end, rounded corners=6pt]
+  (fbBotY -| fbRailL) |- (path.west);
+
+\node[font=\sffamily\scriptsize\bfseries, text=acaRedLine, anchor=north]
+  at ($(fbBotY)+(0,-0.08)$) {MDT 临床专家反馈与模型持续迭代闭环};
+
+% =====================================================================
+% TITLE — centered over full layout via calc midpoint
+% =====================================================================
+\coordinate (rowTop) at ($(zInput.north west)!0.5!(zValid.north east)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+  at ($(rowTop)+(0,0.88)$) {面向多中心临床诊断的跨模态融合框架（MedFusion）};
+\node[font=\sffamily\scriptsize, text=inkMuted, anchor=south]
+  at ($(rowTop)+(0,0.52)$) {融合影像、病理与电子病历的跨模态注意力机制、层次诊断与临床验证闭环};
 
 \end{tikzpicture}
 \end{document}

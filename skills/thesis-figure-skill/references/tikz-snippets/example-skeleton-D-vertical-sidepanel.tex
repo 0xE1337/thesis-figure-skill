@@ -1,455 +1,347 @@
 % =====================================================================
-% Skeleton D — Vertical 3-Segment + Right Side Panel
+% Skeleton D — 3-Band Vertical System + Right Side Analysis Panel
 % =====================================================================
-% USAGE: Adapted from a GOLD STANDARD figure (Privacy-Preserving FL with
-% HE & Secure Aggregation). Sub-agent: copy ENTIRE file as figure.tex,
-% then change the content (text/labels/numbers). The safe default is
-% change-content-keep-structure, but the layout is now BY-CONSTRUCTION so
-% moving/resizing a zone is also safe (the rest reflows).
+% LAYOUT MODEL (By-Construction):
+%   Top:    Title + Subtitle (calc midpoint)
+%   Left:   Band 1 (4 Parallel Clients w/ mini loss curves)
+%           -> Band 2 (3-Step Core Pipeline w/ math & embedded plots)
+%           -> Band 3 (Aggregator + Orthogonal Fan-out -> 2 Result Charts)
+%   Right:  Analysis Side Panel (6-Axis Radar Chart + Legend + Key Takeaways)
 %
-% ⚙ LAYOUT = BY-CONSTRUCTION (positioning + fit + node anchors): the 4
-%   macro zones (Client / Crypto / Security panel / Global) are placed
-%   relative to each other (vertical rhythm = one node distance); each
-%   panel's internals sit in a scope shift={(zone.center)}; inter-zone
-%   arrows ride node anchors. Change content / move a zone / widen the
-%   panel and the rest REFLOWS — no coordinate bookkeeping.
-%   ⚠ Exact x/y numbers in the constraints below are ORIGINAL design
-%   intent, not live values; "recompute / reposition X" notes no longer
-%   apply (the radar+legend+advantages now travel together in the panel
-%   scope). SEMANTIC constraints (renaming, single-line radar label,
-%   labels-beside-arrows, diagonal-not-L feedback) STILL HOLD.
-%
-% LAYOUT MODEL:
-%   ┌──────────────────────────────────────┬──────────┐
-%   │ Segment 1: top horizontal row        │   Right  │
-%   │ (e.g., N parallel clients/inputs)    │   side   │
-%   ├──────────────────────────────────────┤  panel   │
-%   │ Segment 2: middle pipeline           │ (radar+  │
-%   │ (e.g., 3-step crypto / processing)   │  text)   │
-%   ├──────────────────────────────────────┴──────────┤
-%   │ Segment 3: bottom aggregator + 2 result charts  │
-%   └─────────────────────────────────────────────────┘
-%
-% WHEN TO USE: Federated/distributed system papers, multi-party crypto
-% protocols, layered architectures with security/performance analysis.
-%
-% CONTAINS: 4 parallel clients + 3 pipeline steps with embedded math +
-% radar chart + advantages list + 2 bottom charts. Supports 中文/English
-% mix (uses ctex + PingFang SC — requires macOS font or substitute).
-%
-% CONSTRAINTS — DO NOT VIOLATE (each one caused a real layout bug):
-%
-%   [RENAMING — most common sub-agent failure: leaving stale template labels]
-%   - 4 top clients labeled "Client A/B/C/D" — RENAME ALL to match topic
-%     (e.g., "Expert 1..4" for MoE, "Worker i" for distributed). Do not
-%     leave any "Client X" if the topic is not FL.
-%   - 3 zone labels "Client Layer" / "Cryptographic Pipeline" /
-%     "Global Model & Evaluation" — RENAME to topic.
-%   - "Local SGD η=0.01" residual under client box — RENAME or remove.
-%   - Radar 5 axis labels (Privacy/Robustness/Accuracy/Comm/Compute) —
-%     RENAME but keep them SHORT (see radar constraint).
-%
-%   [RADAR CHART — strict label rules]
-%   - 270° (bottom) axis label MUST be SINGLE LINE (e.g., "Accuracy").
-%     2-line label like "Model\\Accuracy" overlaps the legend at y≈12-13.
-%   - Legend fixed at (19.5, 12.0); Advantages box at (19.5, 11.4)
-%     anchor=north. If you reposition radar/legend, move advantages too,
-%     and extend security zone bottom (currently y=9.0) to match.
-%
-%   [ARROW + LABEL POSITIONING]
-%   - Δw and Enc(Δw) labels go BESIDE arrows (anchor=west/east + ~0.15cm
-%     offset), NOT on top of arrows — text-on-arrow overlap.
-%   - FedAvg → bottom charts: use DIRECT diagonals. NOT L-shape (-|) when
-%     the waypoint y equals the target y — that produces a horizontal
-%     arrowhead at the chart top instead of pointing down.
+% WHEN TO USE: Federated/distributed systems, privacy-preserving protocols,
+% layered frameworks combining pipeline mechanics with evaluation charts.
+% CONSTRAINTS:
+% - Rename all 4 clients, 3 pipeline steps, aggregator, radar axes, and metrics.
+% - Keep radar 270-deg bottom label single-line so it clears the legend below.
+% - Keep all inter-band and Aggregator->Chart connectors pure orthogonal.
 % =====================================================================
 
-\documentclass[tikz,border=25pt]{standalone}
-\usepackage{tikz}
-\usepackage[fontset=none]{ctex}
-\setCJKmainfont{PingFang SC}
-\setCJKsansfont{PingFang SC}
-\usepackage{amsmath,amssymb}
-\usetikzlibrary{shapes, arrows.meta, positioning, fit, backgrounds, calc, shadows, shapes.geometric}
+\documentclass[tikz,border=18pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
 
-% ===== Academic Palette =====
-\definecolor{acaBlueLine}{HTML}{3B82F6}      \definecolor{acaBlueFill}{HTML}{DBEAFE}
-\definecolor{acaPurpleLine}{HTML}{7030E0}    \definecolor{acaPurpleFill}{HTML}{EDE9FE}
-\definecolor{acaTealLine}{HTML}{009060}      \definecolor{acaTealFill}{HTML}{D1FAE5}
-\definecolor{acaGreenLine}{HTML}{30A060}     \definecolor{acaGreenFill}{HTML}{ECFDF5}
-\definecolor{acaOrangeLine}{HTML}{F59E0B}    \definecolor{acaOrangeFill}{HTML}{FEF3C7}
-\definecolor{acaRedLine}{HTML}{E03030}       \definecolor{acaRedFill}{HTML}{F8CECC}
-\definecolor{acaGreyLine}{HTML}{666666}      \definecolor{acaGreyFill}{HTML}{F5F5F5}
-% Deep purple variants
-\definecolor{purpleDeep}{HTML}{401090}
-\definecolor{purpleMid}{HTML}{6020D0}
-\definecolor{purpleLight}{HTML}{8B5CF6}
-\definecolor{purplePale}{HTML}{C4B5FD}
-% Chart
-\definecolor{chartBlue}{HTML}{3080C0}
-\definecolor{chartGreen}{HTML}{009060}
-\definecolor{chartOrange}{HTML}{F59E0B}
+% --- Portable Static Sans-Serif Typography ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
 
-\pgfdeclarelayer{background}
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
+
+% --- Modern Academic Palette ---
+\definecolor{inkMain}{HTML}{1E293B}
+\definecolor{inkSub}{HTML}{475569}
+\definecolor{inkMuted}{HTML}{64748B}
+\definecolor{acaBlueLine}{HTML}{2563EB}   \definecolor{acaBlueFill}{HTML}{EFF6FF}   \definecolor{acaBlueBg}{HTML}{F4F8FF}
+\definecolor{acaPurpleLine}{HTML}{7C3AED} \definecolor{acaPurpleFill}{HTML}{F5F3FF} \definecolor{acaPurpleBg}{HTML}{F8F5FF}
+\definecolor{acaTealLine}{HTML}{0D9488}   \definecolor{acaTealFill}{HTML}{F0FDFA}   \definecolor{acaTealBg}{HTML}{F2FCFA}
+\definecolor{acaGreenLine}{HTML}{059669}  \definecolor{acaGreenFill}{HTML}{ECFDF5}  \definecolor{acaGreenBg}{HTML}{F3FBF7}
+\definecolor{acaOrangeLine}{HTML}{D97706} \definecolor{acaOrangeFill}{HTML}{FFF7ED} \definecolor{acaOrangeBg}{HTML}{FFFBF5}
+\definecolor{acaGreyLine}{HTML}{64748B}   \definecolor{acaGreyFill}{HTML}{F8FAFC}
+\definecolor{vizBlue}{HTML}{2563EB}       \definecolor{vizPurple}{HTML}{7C3AED}
+\definecolor{vizTeal}{HTML}{0D9488}       \definecolor{vizAmber}{HTML}{D97706}
+
 \pgfdeclarelayer{deepbg}
+\pgfdeclarelayer{background}
 \pgfsetlayers{deepbg,background,main}
 
-% ---- single source of truth for the macro vertical rhythm ----
-\def\zonegap{0.4cm}   % the ONE vertical gap between stacked left zones
+% --- Single Source of Truth for Macro Rhythm ---
+\def\zonegap{0.92cm}
+
+\tikzset{
+  every node/.style={font=\sffamily\footnotesize, text=inkMain},
+  card/.style={
+    rectangle, rounded corners=5pt, align=center,
+    inner sep=6pt, line width=0.85pt,
+  },
+  zoneslot/.style={rectangle, anchor=north west, inner sep=0pt, draw=none},
+  zpill/.style={
+    rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
+    font=\sffamily\scriptsize\bfseries, line width=0.6pt, anchor=north west,
+  },
+  arrow/.style={
+    -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+  },
+  arrow thick/.style={arrow, line width=1.35pt, color=acaPurpleLine},
+  arrow short/.style={
+    -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+    line width=0.8pt, shorten >=1.5pt, shorten <=1pt, color=inkSub,
+  },
+  axis_arr/.style={
+    -{Stealth[length=3pt 0.8, width'=0pt 0.55]},
+    line width=0.55pt, color=inkMuted,
+  },
+  fan_trunk/.style={line width=0.95pt, color=acaTealLine},
+  fan_stub/.style={
+    -{Stealth[length=4.6pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=0.95pt, shorten >=2pt, shorten <=0pt, color=acaTealLine,
+  },
+}
 
 \begin{document}
-\begin{tikzpicture}[
-    every node/.style={font=\small},
-    base_box/.style={rectangle, rounded corners=4pt, align=center,
-        minimum height=0.8cm, minimum width=2.4cm,
-        inner sep=8pt, thick},
-    arrow/.style={-{Stealth[scale=0.9]}, thick, color=acaPurpleLine!70, shorten >=2pt, shorten <=1pt},
-    % macro placement node: an invisible sizing rectangle for one zone
-    zoneslot/.style={rectangle, anchor=north west, inner sep=0pt, draw=none},
-]
+\begin{tikzpicture}
 
-% ================================================================
-%  MACRO FRAME — four zone placement nodes by relative positioning
-% ================================================================
-% Left column zones are 19.0cm wide; they keep the original heights.
-% The first zone is anchored at the original top-left; the rest chain
-% downward with the single \zonegap. The security panel chains to the
-% right of the top row. Zone CENTRES are then used to anchor every
-% internal block, so the whole figure reflows as a unit.
-%
-% Original background rects (for parity reference, now reconstructed):
-%   Client : (-0.5,14.2)-(18.5,20.0)  19.0 x 5.8
-%   Crypto : (-0.5, 7.8)-(18.5,13.8)  19.0 x 6.0
-%   Global : (-0.5,-0.5)-(18.5, 7.5)  19.0 x 8.0
-%   Panel  : (19.0, 9.0)-(25.0,20.0)   6.0 x 11.0
-% Vertical gaps: client.bottom 14.2 -> crypto.top 13.8 = 0.4 ; crypto.bottom
-% 7.8 -> global.top 7.5 = 0.3.  We use \zonegap=0.4 for both for one rhythm.
-
-\node[zoneslot, minimum width=19.0cm, minimum height=5.8cm] (clientZone)
-    at (-0.5, 20.0) {};
-\node[zoneslot, minimum width=19.0cm, minimum height=6.0cm,
+% =====================================================================
+% MACRO ZONE SLOTS (By-Construction Relative Stacking)
+% =====================================================================
+\node[zoneslot, minimum width=18.8cm, minimum height=5.4cm] (clientZone) at (0,0) {};
+\node[zoneslot, minimum width=18.8cm, minimum height=5.8cm,
       below=\zonegap of clientZone.south west, anchor=north west] (cryptoZone) {};
-\node[zoneslot, minimum width=19.0cm, minimum height=8.0cm,
+\node[zoneslot, minimum width=18.8cm, minimum height=7.8cm,
       below=\zonegap of cryptoZone.south west, anchor=north west] (globalZone) {};
-\node[zoneslot, minimum width=6.0cm, minimum height=11.0cm,
-      right=0.5cm of clientZone.north east, anchor=north west] (panelZone) {};
+\node[zoneslot, minimum width=6.2cm, minimum height=11.75cm,
+      right=0.6cm of clientZone.north east, anchor=north west] (panelZone) {};
 
-% Convenience coordinates: zone centres (used to shift internal blocks).
-\coordinate (clientC) at (clientZone.center);
-\coordinate (cryptoC) at (cryptoZone.center);
-\coordinate (globalC) at (globalZone.center);
-\coordinate (panelC)  at (panelZone.center);
+% Zone backgrounds & recessed pills
+\begin{pgfonlayer}{deepbg}
+  \fill[acaBlueBg,   rounded corners=8pt] (clientZone.south west) rectangle (clientZone.north east);
+  \draw[acaBlueLine!45,   dashed, line width=0.85pt, rounded corners=8pt] (clientZone.south west) rectangle (clientZone.north east);
+  \fill[acaPurpleBg, rounded corners=8pt] (cryptoZone.south west) rectangle (cryptoZone.north east);
+  \draw[acaPurpleLine!45, dashed, line width=0.85pt, rounded corners=8pt] (cryptoZone.south west) rectangle (cryptoZone.north east);
+  \fill[acaGreenBg,  rounded corners=8pt] (globalZone.south west) rectangle (globalZone.north east);
+  \draw[acaTealLine!45,   dashed, line width=0.85pt, rounded corners=8pt] (globalZone.south west) rectangle (globalZone.north east);
+  \fill[acaTealBg,   rounded corners=8pt] (panelZone.south west)  rectangle (panelZone.north east);
+  \draw[acaTealLine!45,   dashed, line width=0.85pt, rounded corners=8pt] (panelZone.south west)  rectangle (panelZone.north east);
+\end{pgfonlayer}
 
-% ================================================================
-%  TITLE — centred on the top row by calc midpoint (by construction)
-% ================================================================
-\coordinate (toprow) at ($(clientZone.north west)!0.5!(panelZone.north east)$);
-\node[font=\large\bfseries, text=purpleDeep, anchor=south]
-    at ($(toprow)+(0,0.5)$)
-    {Privacy-Preserving Federated Learning with HE \& Secure Aggregation};
+\node[zpill, fill=acaBlueFill,   draw=acaBlueLine!65,   text=acaBlueLine]   at ($(clientZone.north west)+(0.32,-0.22)$) {1. Client Layer (Federated Participants)};
+\node[zpill, fill=acaPurpleFill, draw=acaPurpleLine!65, text=acaPurpleLine] at ($(cryptoZone.north west)+(0.32,-0.22)$) {2. Cryptographic Aggregation Pipeline (Hero)};
+\node[zpill, fill=acaGreenFill,  draw=acaTealLine!65,   text=acaTealLine]   at ($(globalZone.north west)+(0.32,-0.22)$) {3. Global Model \& Empirical Evaluation};
+\node[zpill, fill=acaTealFill,   draw=acaTealLine!65,   text=acaTealLine]   at ($(panelZone.north west)+(0.32,-0.22)$)  {Security \& Trade-off Profile};
 
-% ================================================================
-%  CLIENT LAYER (top zone) — internals shifted to clientZone
-% ================================================================
-% Local frame: origin = clientZone.center. The original global coords had
-% this zone centred at x=9.0, y=17.1; we subtract that to localise.
-\begin{scope}[shift={(clientC)}]
-  \node[font=\small\bfseries, text=acaBlueLine, anchor=west] at (-9.5, 2.4)
-      {Client Layer (Federated Participants)};
-
-  \foreach \i/\name/\samples/\xc in {A/Client A/10K/-7.0, B/Client B/8K/-2.5, C/Client C/12K/2.0, D/Client D/6K/6.5} {
-    % Client box
-    \node[base_box, fill=acaBlueFill, draw=acaBlueLine,
-          minimum width=3.8cm, minimum height=3.8cm] (client\i) at (\xc, 0.0) {};
-    \node[font=\small\bfseries, text=acaBlueLine!80!black] at (\xc, 1.5) {\name};
-    \node[font=\scriptsize, text=acaBlueLine!60!black] at (\xc, 1.0) {Dataset: \samples\ samples};
-
-    % Mini training curve inside each client
-    \begin{scope}[shift={(\xc-1.2, -0.8)}]
-      \draw[-{Stealth[scale=0.4]}, acaGreyLine!50] (0, 0) -- (0, 1.3);
-      \draw[-{Stealth[scale=0.4]}, acaGreyLine!50] (0, 0) -- (2.2, 0);
-      \draw[acaBlueLine, thick, smooth, samples=30, domain=0.1:2.0]
-          plot (\x, {1.1 - 0.7*exp(-1.5*\x)});
-      \node[font=\tiny, text=acaGreyLine] at (1.1, -0.2) {Epoch};
+% =====================================================================
+% BAND 1: 4 Parallel Client Cards
+% =====================================================================
+\begin{scope}[shift={($(clientZone.center)+(0,-0.32)$)}]
+  \foreach \i/\name/\samples/\xc in {A/Client A/10K/-6.75, B/Client B/8K/-2.25, C/Client C/12K/2.25, D/Client D/6K/6.75} {
+    \node[card, fill=white, draw=acaBlueLine!80, minimum width=3.9cm, minimum height=3.8cm]
+      (client\i) at (\xc, 0) {};
+    \node[font=\sffamily\footnotesize\bfseries, text=acaBlueLine] at (\xc, 1.50) {\name};
+    \node[font=\sffamily\scriptsize, text=inkSub] at (\xc, 1.08) {Dataset: \samples\ samples};
+    \begin{scope}[shift={(\xc-1.15, -0.58)}]
+      \draw[axis_arr] (0,0) -- (0,1.25);
+      \draw[axis_arr] (0,0) -- (2.3,0);
+      \draw[vizBlue, line width=1.0pt, smooth, samples=28, domain=0.1:2.1]
+        plot (\x, {1.05 - 0.72*exp(-1.5*\x)});
+      \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (1.15,-0.04) {Epoch};
     \end{scope}
-
-    % Training params
-    \node[font=\tiny, text=acaGreyLine, align=center] at (\xc, -1.5)
-        {Local SGD, $\eta\!=\!0.01$\\$E\!=\!5$ epochs};
+    \node[font=\sffamily\tiny, text=inkMuted, align=center] at (\xc, -1.45)
+      {Local SGD, $\eta = 0.01$, $E = 5$};
   }
-
-  % Arrows from clients down (drawn FIRST so labels sit beside, not on top)
-  \foreach \xc in {-7.0, -2.5, 2.0, 6.5} {
-    \draw[arrow] (\xc, -2.0) -- (\xc, -3.0);
-  }
-
-  % Delta w labels — placed BESIDE the arrows (anchor=west, +0.15cm right)
-  \node[font=\scriptsize, text=acaPurpleLine, anchor=west] at (-6.85, -2.5) {$\Delta w_A$};
-  \node[font=\scriptsize, text=acaPurpleLine, anchor=west] at (-2.35, -2.5) {$\Delta w_B$};
-  \node[font=\scriptsize, text=acaPurpleLine, anchor=west] at (2.15, -2.5) {$\Delta w_C$};
-  \node[font=\scriptsize, text=acaPurpleLine, anchor=west] at (6.65, -2.5) {$\Delta w_D$};
 \end{scope}
 
-% ================================================================
-%  CRYPTOGRAPHIC PIPELINE (middle zone) — internals shifted to cryptoZone
-% ================================================================
-% Local frame: origin = cryptoZone.center. Original global centre x=9.0,
-% y=10.8. Step boxes originally at x=3.5 / 9.5 / 15.5, y=10.5.
-\begin{scope}[shift={(cryptoC)}]
-  \node[font=\small\bfseries, text=acaPurpleLine, anchor=west] at (-9.5, 2.7)
-      {Cryptographic Pipeline};
-
+% =====================================================================
+% BAND 2: 3-Step Cryptographic Pipeline (Hero Band)
+% =====================================================================
+\begin{scope}[shift={($(cryptoZone.center)+(0,-0.32)$)}]
   % Step 1: CKKS Encryption
-  \node[base_box, fill=acaPurpleFill, draw=acaPurpleLine,
-        minimum width=5.0cm, minimum height=4.5cm, line width=1.2pt] (ckks) at (-5.5, -0.3) {};
-  \node[font=\small\bfseries, text=purpleDeep] at (-5.5, 1.5)
-      {Step 1: CKKS Encryption};
-  \node[font=\scriptsize, align=center] at (-5.5, 0.7)
-      {$\mathrm{Enc}(m) = (c_0, c_1) \in R_q^2$};
-  \node[font=\scriptsize, text=purpleMid] at (-5.5, 0.0)
-      {$\sum \mathrm{Enc}(\Delta w_i)$};
-
-  % CKKS cipher blocks visualization (bars centred under the box)
-  \begin{scope}[shift={(-6.65, -1.6)}]
-    \foreach \i/\h in {0/0.8, 1/1.1, 2/0.6, 3/0.9, 4/1.3, 5/0.7} {
-      \fill[purpleMid!60] ({\i*0.4}, 0) rectangle ({\i*0.4+0.3}, \h);
-      \draw[purpleDeep!40, thin] ({\i*0.4}, 0) rectangle ({\i*0.4+0.3}, \h);
+  \node[card, fill=white, draw=acaPurpleLine, line width=1.2pt,
+        minimum width=5.2cm, minimum height=4.25cm] (ckks) at (-5.9, 0) {};
+  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine] at (-5.9, 1.65)
+    {Step 1: CKKS Encryption};
+  \node[font=\sffamily\scriptsize, text=inkMain] at (-5.9, 1.05)
+    {$\mathrm{Enc}(m) = (c_0, c_1) \in R_q^2$};
+  \begin{scope}[shift={(-7.1, -1.35)}]
+    \foreach \i/\h in {0/0.75, 1/1.05, 2/0.58, 3/0.88, 4/1.22, 5/0.68} {
+      \fill[vizPurple!60] ({\i*0.4}, 0) rectangle ({\i*0.4+0.30}, \h);
+      \draw[acaPurpleLine, line width=0.4pt] ({\i*0.4}, 0) rectangle ({\i*0.4+0.30}, \h);
     }
-    \node[font=\tiny, text=purpleDeep] at (1.15, -0.2) {$(c_0, c_1)$};
+    \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (1.15, -0.06) {Ciphertext slots $(c_0, c_1)$};
   \end{scope}
-
-  % Enc labels — anchored at the LEFT EDGE of the bar group, extending left.
-  \node[font=\tiny, text=purpleMid, anchor=east] at (-6.70, -0.6) {$\mathrm{Enc}(\Delta w_A)$};
-  \node[font=\tiny, text=purpleMid, anchor=east] at (-6.70, -1.0) {$\mathrm{Enc}(\Delta w_B)$};
 
   % Step 2: Secure Aggregation
-  \node[base_box, fill=acaPurpleFill, draw=acaPurpleLine,
-        minimum width=5.0cm, minimum height=4.5cm, line width=1.2pt] (secagg) at (0.5, -0.3) {};
-  \node[font=\small\bfseries, text=purpleDeep] at (0.5, 1.5)
-      {Step 2: Secure Aggregation};
-  \node[font=\scriptsize, align=center] at (0.5, 0.7)
-      {$\sum_{i=1}^{N} \mathrm{Enc}(\Delta w_i)$};
-
-  % Aggregation visualization (stacked bars + plus)
-  \begin{scope}[shift={(-1.0, -1.8)}]
-    \foreach \i/\h in {0/1.0, 1/1.4, 2/0.8, 3/1.2, 4/1.6, 5/0.9, 6/1.1} {
-      \fill[purpleMid!50] ({\i*0.35}, 0) rectangle ({\i*0.35+0.28}, \h);
-      \fill[purpleLight!50] ({\i*0.35}, \h) rectangle ({\i*0.35+0.28}, {\h+0.3});
-      \draw[purpleDeep!30, thin] ({\i*0.35}, 0) rectangle ({\i*0.35+0.28}, {\h+0.3});
+  \node[card, fill=white, draw=acaPurpleLine, line width=1.2pt,
+        minimum width=5.2cm, minimum height=4.25cm] (secagg) at (0, 0) {};
+  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine] at (0, 1.65)
+    {Step 2: Homomorphic Sum};
+  \node[font=\sffamily\scriptsize, text=inkMain] at (0, 1.02)
+    {$C_{\text{agg}} = \sum_{i=1}^{N} \mathrm{Enc}(\Delta w_i)$};
+  \begin{scope}[shift={(-1.35, -1.35)}]
+    \foreach \i/\h in {0/0.78, 1/1.05, 2/0.62, 3/0.92, 4/1.25, 5/0.70, 6/0.88} {
+      \fill[vizPurple!45] ({\i*0.38}, 0) rectangle ({\i*0.38+0.28}, \h);
+      \fill[vizBlue!55]   ({\i*0.38}, \h) rectangle ({\i*0.38+0.28}, {\h+0.28});
+      \draw[acaPurpleLine!75, line width=0.35pt] ({\i*0.38}, 0) rectangle ({\i*0.38+0.28}, {\h+0.28});
     }
-    \node[font=\tiny, text=purpleMid] at (1.225, -0.25) {$\mathrm{Enc}(\sum \Delta w)$};
-    \node[font=\small\bfseries, text=purpleDeep] at (2.8, 0.8) {$+$};
+    \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (1.30, -0.06) {Aggregated $\mathrm{Enc}(\sum \Delta w_i)$};
   \end{scope}
 
-  % Step 3: Noise Injection (DP)
-  \node[base_box, fill=acaPurpleFill, draw=acaPurpleLine,
-        minimum width=5.0cm, minimum height=4.5cm, line width=1.2pt] (dp) at (6.5, -0.3) {};
-  \node[font=\small\bfseries, text=purpleDeep] at (6.5, 1.5)
-      {Step 3: Noise Injection (DP)};
-  \node[font=\scriptsize, align=center] at (6.5, 0.7)
-      {$\tilde{w} = w + \mathcal{N}(0, \sigma^2 C^2 / N)$};
-
-  % Gaussian bell curve
-  \begin{scope}[shift={(5.0, -1.5)}]
-    \draw[-{Stealth[scale=0.4]}, acaGreyLine!50] (0, 0) -- (0, 1.5);
-    \draw[-{Stealth[scale=0.4]}, acaGreyLine!50] (-0.2, 0) -- (3.2, 0);
-    \fill[acaOrangeFill!80, smooth, samples=50, domain=0.2:2.8]
-        plot (\x, {1.3*exp(-3*(\x-1.5)*(\x-1.5))}) -- (2.8, 0) -- (0.2, 0) -- cycle;
-    \draw[acaOrangeLine, thick, smooth, samples=50, domain=0.2:2.8]
-        plot (\x, {1.3*exp(-3*(\x-1.5)*(\x-1.5))});
-    \node[font=\tiny, text=acaGreyLine] at (1.5, -0.25) {Noise magnitude};
-    \node[font=\tiny, text=purpleMid] at (0.5, 1.3) {$\sigma\!=\!2.0$};
-    \node[font=\tiny, text=purpleMid] at (2.5, 1.3) {$\delta\!=\!10^{-5}$};
+  % Step 3: DP Noise Injection
+  \node[card, fill=white, draw=acaPurpleLine, line width=1.2pt,
+        minimum width=5.2cm, minimum height=4.25cm] (dp) at (5.9, 0) {};
+  \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine] at (5.9, 1.65)
+    {Step 3: DP Noise Injection};
+  \node[font=\sffamily\scriptsize, text=inkMain] at (5.9, 1.05)
+    {$\tilde{w} = w + \mathcal{N}(0, \sigma^2 C^2 / N)$};
+  \begin{scope}[shift={(4.35, -1.30)}]
+    \draw[axis_arr] (0,0) -- (0,1.55);
+    \draw[axis_arr] (-0.15,0) -- (3.25,0);
+    \fill[acaOrangeFill, smooth, samples=48, domain=0.25:2.85]
+      plot (\x, {1.25*exp(-3.2*(\x-1.55)*(\x-1.55))}) -- (2.85,0) -- (0.25,0) -- cycle;
+    \draw[acaOrangeLine, line width=1.0pt, smooth, samples=48, domain=0.25:2.85]
+      plot (\x, {1.25*exp(-3.2*(\x-1.55)*(\x-1.55))});
+    \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (1.55, -0.08) {Noise magnitude};
+    \node[font=\sffamily\tiny, text=acaPurpleLine, anchor=west] at (0.15, 1.35) {$\varepsilon = 2.0$};
+    \node[font=\sffamily\tiny, text=acaPurpleLine, anchor=east] at (3.10, 1.35) {$\delta = 10^{-5}$};
   \end{scope}
 \end{scope}
 
-% Step connections — NODE ANCHORS only (ckks/secagg/dp live in cryptoC scope
-% but their names are global, so anchors are addressable here).
-\draw[-{Stealth[scale=1.0]}, very thick, acaPurpleLine] (ckks.east) -- (secagg.west);
-\draw[-{Stealth[scale=1.0]}, very thick, acaPurpleLine] (secagg.east) -- (dp.west);
+% Clean orthogonal inter-step arrows (gap = 0.7cm -> `arrow short`)
+\draw[arrow short, line width=1.15pt, color=acaPurpleLine] (ckks.east)   -- (secagg.west);
+\draw[arrow short, line width=1.15pt, color=acaPurpleLine] (secagg.east) -- (dp.west);
 
-% ================================================================
-%  GLOBAL MODEL & EVALUATION (bottom zone) — internals shifted to globalZone
-% ================================================================
-% Local frame: origin = globalZone.center. Original global centre x=9.0,
-% y=3.5. FedAvg box originally at (9.5,6.0); charts at (4.5,2.5)/(14,2.5).
-\begin{scope}[shift={(globalC)}]
-  \node[font=\small\bfseries, text=acaTealLine, anchor=west] at (-9.5, 3.5)
-      {Global Model \& Evaluation};
+% Orthogonal client -> pipeline vertical connectors (top band -> middle band)
+\foreach \i/\lab in {A/\Delta w_A, B/\Delta w_B, C/\Delta w_C, D/\Delta w_D} {
+  \coordinate (cDrop\i) at (client\i.south |- cryptoZone.north);
+  \draw[arrow short, color=acaPurpleLine] (client\i.south) -- (cDrop\i);
+  \node[font=\sffamily\tiny, text=acaPurpleLine, fill=white, inner sep=1.5pt, anchor=west]
+    at ($(clientZone.south -| client\i.south)!0.5!(cryptoZone.north -| client\i.south)+(0.10,0)$) {$\lab$};
+}
 
-  % FedAvg Aggregator
-  \node[base_box, fill=acaTealFill, draw=acaTealLine, line width=1.2pt,
-        minimum width=5.0cm, minimum height=1.5cm] (fedavg) at (0.5, 2.5)
-      {\textbf{FedAvg Aggregator}\\[-1pt]{\scriptsize $w^{t+1} = \sum_{k=1}^{K} \frac{n_k}{n} w_k^{t+1}$}};
+% =====================================================================
+% BAND 3: FedAvg Aggregator + 2 Evaluation Charts
+% =====================================================================
+\begin{scope}[shift={($(globalZone.center)+(0,-0.25)$)}]
+  \node[card, fill=acaTealFill, draw=acaTealLine, line width=1.15pt,
+        minimum width=5.8cm, minimum height=1.15cm] (fedavg) at (0, 2.38)
+    {\textbf{FedAvg Global Aggregator}\\[2pt]{\scriptsize $w^{t+1} = \sum_{k=1}^{K} \frac{n_k}{n} w_k^{t+1}$}};
 
-  % --- Convergence Comparison (line chart) ---
-  \node[rectangle, rounded corners=5pt, draw=acaGreyLine!40, fill=white,
-        minimum width=7.5cm, minimum height=5.0cm, thick] (conv_box) at (-4.5, -1.0) {};
-  \node[font=\small\bfseries, text=purpleDeep, anchor=north] at (-4.5, 1.3)
-      {Convergence Comparison};
+  % Left Chart: Convergence Comparison
+  \node[card, fill=white, draw=acaGreyLine!50, minimum width=8.2cm, minimum height=4.65cm]
+    (conv_box) at (-4.5, -1.25) {};
+  \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=north]
+    at ($(conv_box.north)+(0,-0.16)$) {Convergence Comparison};
 
-  \begin{scope}[shift={(-7.5, -3.0)}]
-    % Axes
-    \draw[-{Stealth[scale=0.5]}, acaGreyLine] (0.3, 0) -- (0.3, 3.8);
-    \draw[-{Stealth[scale=0.5]}, acaGreyLine] (0.3, 0) -- (5.8, 0);
-    \node[font=\tiny, text=acaGreyLine, rotate=90, anchor=south] at (0.0, 1.9) {Accuracy (\%)};
-    \node[font=\tiny, text=acaGreyLine] at (3.0, -0.55) {Communication Rounds};
-    % Y ticks
-    \foreach \y/\lab in {0.0/70, 0.95/75, 1.9/80, 2.85/85, 3.5/92} {
-      \node[font=\tiny, left, text=acaGreyLine] at (0.25, \y) {\lab};
+  \begin{scope}[shift={($(conv_box.center)+(-3.1,-1.48)$)}]
+    \draw[axis_arr] (0.55,0) -- (0.55,2.78);
+    \draw[axis_arr] (0.55,0) -- (6.15,0);
+    \node[font=\sffamily\tiny, text=inkSub, anchor=south] at (0.55, 2.82) {Acc.\ (\%)};
+    \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (3.35,-0.36) {Communication Rounds};
+    \foreach \y/\lab in {0.0/70, 0.62/75, 1.24/80, 1.86/85, 2.48/92} {
+      \draw[inkMuted!18, line width=0.3pt] (0.55,\y) -- (5.9,\y);
+      \node[font=\sffamily\tiny, text=inkMuted, anchor=east] at (0.48,\y) {\lab};
     }
-    % X ticks
-    \foreach \x/\lab in {0.3/0, 1.6/25, 2.9/50, 4.2/75, 5.5/100} {
-      \node[font=\tiny, below, text=acaGreyLine] at (\x, -0.05) {\lab};
+    \foreach \x/\lab in {0.55/0, 1.85/25, 3.15/50, 4.45/75, 5.75/100} {
+      \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (\x,-0.04) {\lab};
     }
-    % Line 1: FedAvg (no privacy) — blue, highest
-    \draw[acaBlueLine, thick, smooth, samples=30, domain=0.3:5.5]
-        plot (\x, {3.5 - 3.2*exp(-0.8*(\x-0.3))});
-    % Line 2: Ours (HE+DP) — teal, middle
-    \draw[acaTealLine, thick, smooth, samples=30, domain=0.3:5.5]
-        plot (\x, {3.2 - 3.0*exp(-0.7*(\x-0.3))});
-    % Line 3: Local only — orange, lowest
-    \draw[acaOrangeLine, thick, smooth, samples=30, domain=0.3:5.5]
-        plot (\x, {2.2 - 2.0*exp(-0.5*(\x-0.3))});
-    % End labels
-    \node[font=\tiny\bfseries, text=acaBlueLine] at (5.8, 3.55) {91.2\%};
-    \node[font=\tiny\bfseries, text=acaTealLine] at (5.8, 3.0) {89.8\%};
-    \node[font=\tiny\bfseries, text=acaOrangeLine] at (5.8, 2.1) {82.1\%};
-    % Legend
-    \draw[acaBlueLine, thick] (0.5, 3.5) -- (1.0, 3.5);
-    \node[font=\tiny, anchor=west] at (1.1, 3.5) {FedAvg (no privacy)};
-    \draw[acaTealLine, thick] (0.5, 3.2) -- (1.0, 3.2);
-    \node[font=\tiny, anchor=west] at (1.1, 3.2) {Ours (HE+DP)};
-    \draw[acaOrangeLine, thick] (0.5, 2.9) -- (1.0, 2.9);
-    \node[font=\tiny, anchor=west] at (1.1, 2.9) {Local only};
+    \draw[vizBlue, line width=1.1pt, smooth, samples=30, domain=0.55:5.75]
+      plot (\x, {2.44 - 2.20*exp(-0.85*(\x-0.55))});
+    \draw[vizTeal, line width=1.1pt, smooth, samples=30, domain=0.55:5.75]
+      plot (\x, {2.24 - 2.05*exp(-0.75*(\x-0.55))});
+    \draw[vizAmber, line width=1.0pt, densely dashed, smooth, samples=30, domain=0.55:5.75]
+      plot (\x, {1.50 - 1.32*exp(-0.55*(\x-0.55))});
+    \node[font=\sffamily\tiny\bfseries, text=vizBlue, anchor=west]  at (5.80, 2.44) {91.2\%};
+    \node[font=\sffamily\tiny\bfseries, text=vizTeal, anchor=west]  at (5.80, 2.16) {89.8\%};
+    \node[font=\sffamily\tiny\bfseries, text=vizAmber, anchor=west] at (5.80, 1.48) {82.1\%};
+    % Clean boxed legend placed in open lower-right area (zero gridline/curve clash)
+    \fill[white, draw=acaGreyLine!35, line width=0.4pt, rounded corners=2pt]
+      (2.55, 0.14) rectangle (5.68, 1.08);
+    \draw[vizBlue, line width=1.0pt] (2.72, 0.90) -- (3.12, 0.90);
+    \node[font=\sffamily\tiny, text=inkSub, anchor=west] at (3.18, 0.90) {FedAvg (no privacy)};
+    \draw[vizTeal, line width=1.0pt] (2.72, 0.61) -- (3.12, 0.61);
+    \node[font=\sffamily\tiny, text=inkSub, anchor=west] at (3.18, 0.61) {Ours (HE+DP)};
+    \draw[vizAmber, line width=0.9pt, densely dashed] (2.72, 0.32) -- (3.12, 0.32);
+    \node[font=\sffamily\tiny, text=inkSub, anchor=west] at (3.18, 0.32) {Local only};
   \end{scope}
 
-  % --- Communication Cost per Round (bar chart) ---
-  \node[rectangle, rounded corners=5pt, draw=acaGreyLine!40, fill=white,
-        minimum width=7.0cm, minimum height=5.0cm, thick] (comm_box) at (5.0, -1.0) {};
-  \node[font=\small\bfseries, text=purpleDeep, anchor=north] at (5.0, 1.3)
-      {Communication Cost per Round};
+  % Right Chart: Communication Cost per Round
+  \node[card, fill=white, draw=acaGreyLine!50, minimum width=8.2cm, minimum height=4.65cm]
+    (comm_box) at (4.5, -1.25) {};
+  \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=north]
+    at ($(comm_box.north)+(0,-0.16)$) {Communication Cost per Round};
 
-  \begin{scope}[shift={(2.5, -3.0)}]
-    % Axes
-    \draw[-{Stealth[scale=0.5]}, acaGreyLine] (0.5, 0) -- (0.5, 3.8);
-    \draw[-{Stealth[scale=0.5]}, acaGreyLine] (0.5, 0) -- (4.8, 0);
-    \node[font=\tiny, text=acaGreyLine, rotate=90, anchor=south] at (0.2, 1.9) {MB/Round};
-    % Y ticks
-    \foreach \y/\lab in {0.0/0, 0.95/25, 1.9/50, 2.85/75, 3.5/100} {
-      \node[font=\tiny, left, text=acaGreyLine] at (0.45, \y) {\lab};
-      \draw[acaGreyLine!15, thin] (0.5, \y) -- (4.5, \y);
+  \begin{scope}[shift={($(comm_box.center)+(-2.65,-1.52)$)}]
+    \draw[axis_arr] (0.65,0) -- (0.65,2.78);
+    \draw[axis_arr] (0.65,0) -- (5.15,0);
+    \node[font=\sffamily\tiny, text=inkSub, anchor=south] at (0.65, 2.82) {MB / Round};
+    \foreach \y/\lab in {0.0/0, 0.58/25, 1.16/50, 1.74/75, 2.32/100} {
+      \draw[inkMuted!18, line width=0.3pt] (0.65,\y) -- (4.95,\y);
+      \node[font=\sffamily\tiny, text=inkMuted, anchor=east] at (0.58,\y) {\lab};
     }
-    % Plaintext bar (tall, grey-blue)
-    \fill[acaBlueFill, draw=acaBlueLine, rounded corners=2pt, thick]
-        (1.0, 0) rectangle (2.2, 3.5);
-    \node[font=\scriptsize\bfseries, text=acaBlueLine] at (1.6, 2.5) {100 MB};
-    \node[font=\scriptsize] at (1.6, -0.3) {Plaintext};
-    % CKKS bar (short, teal)
-    \fill[acaTealFill, draw=acaTealLine, rounded corners=2pt, thick]
-        (2.8, 0) rectangle (4.0, 1.2);
-    \node[font=\scriptsize\bfseries, text=acaTealLine] at (3.4, 0.6) {35 MB};
-    \node[font=\scriptsize] at (3.4, -0.3) {CKKS};
-    % Reduction annotation
-    \draw[-{Stealth[scale=0.6]}, very thick, acaTealLine] (2.5, 3.5) -- (2.5, 1.3);
-    \node[font=\scriptsize\bfseries, text=acaTealLine, fill=white, inner sep=2pt]
-        at (2.5, 2.4) {65\% $\downarrow$};
-    % CKKS packing annotation — needs align=center for \\ linebreak
-    \node[font=\tiny, text=acaTealLine, anchor=west, align=center] at (3.0, 3.2)
-        {CKKS packing\\reduces size};
+    \fill[acaBlueFill, draw=acaBlueLine, line width=0.75pt] (1.25,0) rectangle (2.45,2.32);
+    \node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine, anchor=south] at (1.85,2.35) {100 MB};
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (1.85,-0.08) {Plaintext};
+
+    \fill[acaTealFill, draw=acaTealLine, line width=0.75pt] (3.15,0) rectangle (4.35,0.81);
+    \node[font=\sffamily\scriptsize\bfseries, text=acaTealLine, anchor=south] at (3.75,0.84) {35 MB};
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (3.75,-0.08) {CKKS Packing};
+
+    \draw[arrow short, color=acaTealLine, line width=1.1pt] (2.82,2.28) -- (2.82,0.88);
+    \node[font=\sffamily\scriptsize\bfseries, text=acaTealLine, anchor=west] at (2.94,1.58) {$-65\%$};
   \end{scope}
 \end{scope}
 
-% ----------------------------------------------------------------
-% Inter-zone arrows — NODE ANCHORS only.
-% Crypto pipeline -> FedAvg (decrypted global weights), and FedAvg -> charts.
-% ----------------------------------------------------------------
-% Decrypted output label sits just below the secure-agg step, then the arrow
-% lands on the FedAvg box top.
-\node[font=\scriptsize, text=acaPurpleLine, anchor=north]
-    at ($(secagg.south)+(0,-0.05)$) {Decrypted $\tilde{w}_{\text{global}}$};
-\draw[arrow, acaPurpleLine] ($(secagg.south)+(0,-0.35)$) -- (fedavg.north);
+% Orthogonal Crypto -> FedAvg arrow (label centered cleanly in white inter-zone gap)
+\draw[arrow, color=acaPurpleLine] (secagg.south) -- (fedavg.north);
+\node[font=\sffamily\tiny\bfseries, text=acaPurpleLine, fill=white, inner sep=2pt, anchor=west]
+  at ($(cryptoZone.south -| secagg.south)!0.5!(globalZone.north -| secagg.south)+(0.14,0)$)
+  {Decrypted $\tilde{w}_{\text{global}}$};
 
-% FedAvg -> the two result charts (direct diagonals, arrowheads land on top).
-\draw[arrow] (fedavg.south) -- (conv_box.north);
-\draw[arrow] (fedavg.south) -- (comm_box.north);
+% Pure Orthogonal Tree Fan-Out: FedAvg -> Convergence & Communication Charts
+\coordinate (faMid) at ($(fedavg.south)+(0,-0.38)$);
+\draw[fan_trunk] (fedavg.south) -- (faMid);
+\draw[fan_trunk] (faMid -| conv_box.north) -- (faMid -| comm_box.north);
+\draw[fan_stub]  (faMid -| conv_box.north) -- (conv_box.north);
+\draw[fan_stub]  (faMid -| comm_box.north) -- (comm_box.north);
 
-% ================================================================
-%  SECURITY ANALYSIS (right side panel) — internals shifted to panelZone
-% ================================================================
-% Local frame: origin = panelZone.center. Original panel rect (19,9)-(25,20)
-% -> centre (22.0, 14.5). Radar originally centred at (21.5,16.0); title at
-% (21.5,19.7); legend at (19.5,12.0); advantages box at (19.5,11.4).
-\begin{scope}[shift={(panelC)}]
-  \node[font=\small\bfseries, text=acaTealLine, anchor=south] at (-0.5, 5.2)
-      {Security Analysis};
-
-  % Radar chart (6 axes) — centred at local (-0.5, 1.5)
-  \begin{scope}[shift={(-0.5, 1.5)}]
-    \foreach \a/\label/\r in {90/Encryption\\Strength/2.2, 30/Scala-\\bility/1.7, 330/Comp.\\Overhead/2.0, 270/Accuracy/1.8, 210/Comm.\\Efficiency/2.3, 150/DP\\Guarantee/2.0} {
-      \draw[acaGreyLine!30, thin] (0,0) -- (\a:2.5);
-      \node[font=\tiny, text=acaGreyLine, align=center] at (\a:3.0) {\label};
-    }
-    % Grid rings
-    \foreach \ring in {0.8, 1.6, 2.4} {
-      \draw[acaGreyLine!15, thin] (90:\ring) -- (30:\ring) -- (330:\ring)
-          -- (270:\ring) -- (210:\ring) -- (150:\ring) -- cycle;
-    }
-    % Ours (purple filled polygon)
-    \fill[acaPurpleFill!60, opacity=0.5]
-        (90:2.2) -- (30:1.7) -- (330:2.0) -- (270:1.8) -- (210:2.3) -- (150:2.0) -- cycle;
-    \draw[acaPurpleLine, thick]
-        (90:2.2) -- (30:1.7) -- (330:2.0) -- (270:1.8) -- (210:2.3) -- (150:2.0) -- cycle;
-    % Baseline (orange dashed polygon)
-    \draw[acaOrangeLine, thick, dashed]
-        (90:1.5) -- (30:1.8) -- (330:1.2) -- (270:2.0) -- (210:1.4) -- (150:1.3) -- cycle;
-    % Dots on vertices
-    \foreach \a/\r in {90/2.2, 30/1.7, 330/2.0, 270/1.8, 210/2.3, 150/2.0} {
-      \fill[acaPurpleLine] (\a:\r) circle (0.08);
-    }
-    \foreach \a/\r in {90/1.5, 30/1.8, 330/1.2, 270/2.0, 210/1.4, 150/1.3} {
-      \fill[acaOrangeLine] (\a:\r) circle (0.06);
-    }
-  \end{scope}
-
-  % Legend for radar — local (-2.5, -2.5)
-  \begin{scope}[shift={(-2.5, -2.5)}]
-    \draw[acaPurpleLine, thick] (0, 0.6) -- (0.6, 0.6);
-    \fill[acaPurpleLine] (0.3, 0.6) circle (0.06);
-    \node[font=\scriptsize, anchor=west] at (0.7, 0.6) {Ours (HE+DP)};
-    \draw[acaOrangeLine, thick, dashed] (0, 0.2) -- (0.6, 0.2);
-    \fill[acaOrangeLine] (0.3, 0.2) circle (0.06);
-    \node[font=\scriptsize, anchor=west] at (0.7, 0.2) {FATE Baseline};
-  \end{scope}
-
-  % Advantages box — anchored north-west at local (-2.5, -3.1)
-  \node[rectangle, rounded corners=3pt, draw=acaTealLine!40, fill=acaTealFill!30,
-        align=left, inner sep=5pt, font=\scriptsize, anchor=north west] at (-2.5, -3.1)
-      {\textbf{Our advantages:}\\
-       $\bullet$ CKKS-based HE (128-bit)\\
-       $\bullet$ $(\varepsilon, \delta)$-DP guarantee\\
-       $\bullet$ 65\% comm.\ reduction\\[3pt]
-       $N\!=\!4$ clients, $T\!=\!100$ rounds, $\lambda\!=\!128$-bit};
+% =====================================================================
+% RIGHT SIDE PANEL: 6-Axis Radar Chart + Legend + Advantages
+% =====================================================================
+\begin{scope}[shift={($(panelZone.center)+(0,1.45)$)}]
+  \foreach \ring in {0.65, 1.30, 1.95} {
+    \draw[inkMuted!22, line width=0.35pt]
+      (90:\ring) -- (30:\ring) -- (330:\ring) -- (270:\ring) -- (210:\ring) -- (150:\ring) -- cycle;
+  }
+  \foreach \a/\lab in {90/Encryption\\Strength, 30/Scalability, 330/Compute\\Eff., 270/Accuracy, 210/Comm.\\Eff., 150/DP\\Bound} {
+    \draw[inkMuted!35, line width=0.4pt] (0,0) -- (\a:2.05);
+    \node[font=\sffamily\tiny, text=inkSub, align=center] at (\a:2.48) {\lab};
+  }
+  \fill[acaPurpleFill, opacity=0.65]
+    (90:1.80) -- (30:1.40) -- (330:1.65) -- (270:1.52) -- (210:1.88) -- (150:1.68) -- cycle;
+  \draw[acaPurpleLine, line width=1.1pt]
+    (90:1.80) -- (30:1.40) -- (330:1.65) -- (270:1.52) -- (210:1.88) -- (150:1.68) -- cycle;
+  \draw[acaOrangeLine, line width=1.0pt, densely dashed]
+    (90:1.18) -- (30:1.48) -- (330:0.98) -- (270:1.65) -- (210:1.12) -- (150:1.05) -- cycle;
+  \foreach \a/\r in {90/1.80, 30/1.40, 330/1.65, 270/1.52, 210/1.88, 150/1.68} {
+    \fill[acaPurpleLine] (\a:\r) circle (0.065);
+  }
+  \foreach \a/\r in {90/1.18, 30/1.48, 330/0.98, 270/1.65, 210/1.12, 150/1.05} {
+    \fill[acaOrangeLine] (\a:\r) circle (0.055);
+  }
 \end{scope}
 
-% ================================================================
-%  ZONE BACKGROUNDS — drawn from each placement node's own anchors
-%  (idiom 4: containers via node corners, never re-typed coords)
-% ================================================================
-\begin{pgfonlayer}{deepbg}
-  % Client zone (blue)
-  \fill[acaBlueFill!30, rounded corners=12pt] (clientZone.south west) rectangle (clientZone.north east);
-  \draw[acaBlueLine!25, dashed, thick, rounded corners=12pt] (clientZone.south west) rectangle (clientZone.north east);
-  % Crypto zone (purple)
-  \fill[acaPurpleFill!25, rounded corners=12pt] (cryptoZone.south west) rectangle (cryptoZone.north east);
-  \draw[acaPurpleLine!25, dashed, thick, rounded corners=12pt] (cryptoZone.south west) rectangle (cryptoZone.north east);
-  % Security zone (teal)
-  \fill[acaTealFill!20, rounded corners=12pt] (panelZone.south west) rectangle (panelZone.north east);
-  \draw[acaTealLine!25, dashed, thick, rounded corners=12pt] (panelZone.south west) rectangle (panelZone.north east);
-  % Global zone (green)
-  \fill[acaGreenFill!30, rounded corners=12pt] (globalZone.south west) rectangle (globalZone.north east);
-  \draw[acaTealLine!25, dashed, thick, rounded corners=12pt] (globalZone.south west) rectangle (globalZone.north east);
-\end{pgfonlayer}
+% Legend & Takeaways cleanly stacked under Radar
+\begin{scope}[shift={($(panelZone.center)+(0,-2.05)$)}]
+  \node[card, fill=white, draw=acaGreyLine!45, minimum width=5.2cm, minimum height=0.95cm] (rleg) at (0,0) {};
+  \draw[acaPurpleLine, line width=1.1pt] (-2.1, 0.18) -- (-1.45, 0.18);
+  \fill[acaPurpleLine] (-1.78, 0.18) circle (0.055);
+  \node[font=\sffamily\scriptsize, text=inkMain, anchor=west] at (-1.35, 0.18) {Ours (HE+DP)};
+  \draw[acaOrangeLine, line width=1.0pt, densely dashed] (-2.1, -0.18) -- (-1.45, -0.18);
+  \fill[acaOrangeLine] (-1.78, -0.18) circle (0.05);
+  \node[font=\sffamily\scriptsize, text=inkSub, anchor=west] at (-1.35, -0.18) {FATE Baseline};
+
+  \node[card, fill=white, draw=acaTealLine!60, text width=4.8cm, align=left,
+        font=\sffamily\scriptsize, below=0.35cm of rleg] (adv)
+    {{\bfseries\color{acaTealLine} Key Guarantees}\\[3pt]
+     $\bullet$ 128-bit CKKS homomorphic sum\\
+     $\bullet$ $(\varepsilon,\delta)$-DP noise calibration\\
+     $\bullet$ $65\%$ communication reduction\\[3pt]
+     {\tiny\color{inkMuted} $N=4$ clients, $T=100$ rounds, $\lambda=128$}};
+\end{scope}
+
+% =====================================================================
+% TITLE — centered over full layout via calc midpoint
+% =====================================================================
+\coordinate (topMid) at ($(clientZone.north west)!0.5!(panelZone.north east)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+  at ($(topMid)+(0,0.58)$) {Privacy-Preserving Federated Learning with HE \& Secure Aggregation};
+\node[font=\sffamily\scriptsize, text=inkMuted, anchor=south]
+  at ($(topMid)+(0,0.22)$) {End-to-End Encrypted Gradient Pipeline, Global Convergence, and Security Trade-off Profile};
 
 \end{tikzpicture}
 \end{document}

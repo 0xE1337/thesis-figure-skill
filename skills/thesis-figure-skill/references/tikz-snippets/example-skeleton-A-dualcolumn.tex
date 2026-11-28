@@ -1,0 +1,319 @@
+% =====================================================================
+% Skeleton A — Dual-Column Symmetric Architecture (Encoder-Decoder / Dual-Stream)
+% =====================================================================
+% LAYOUT MODEL (By-Construction):
+%   Top:     Title + Subtitle (centered via calc midpoint)
+%   Left:    Hyperparams card (top-left) + Encoder Column (bottom-up flow
+%            with embedded Positional Encoding wave + Attention Heatmap + FFN)
+%   Middle:  Orthogonal cross-column bridge (K, V) with rounded corners
+%   Right:   Decoder Column (bottom-up flow with Masked Attn + Cross-Attn +
+%            FFN + Linear/Softmax + embedded Output Probabilities bar chart)
+%   Bottom:  Compact Color Legend
+%
+% WHEN TO USE: Encoder-Decoder models (Transformer, seq2seq), Student-Teacher
+% distillation, Dual-Stream / Symmetric Comparison architectures.
+% CONSTRAINTS:
+% - Rename all stage titles, formulas, hyperparameters, and legend entries.
+% - Keep cross-column bridge orthogonal (`|-` / `-|` with rounded corners=5pt).
+% - Keep short vertical intra-stack gaps (<1.2cm) on `arrow short`.
+% =====================================================================
+
+\documentclass[tikz,border=18pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
+
+% --- Modern Academic Palette ---
+\definecolor{inkMain}{HTML}{1E293B}
+\definecolor{inkSub}{HTML}{475569}
+\definecolor{inkMuted}{HTML}{64748B}
+\definecolor{acaBlueLine}{HTML}{2563EB}   \definecolor{acaBlueFill}{HTML}{EFF6FF}   \definecolor{acaBlueBg}{HTML}{F4F8FF}
+\definecolor{acaPurpleLine}{HTML}{7C3AED} \definecolor{acaPurpleFill}{HTML}{F5F3FF} \definecolor{acaPurpleBg}{HTML}{F8F5FF}
+\definecolor{acaGreenLine}{HTML}{059669}  \definecolor{acaGreenFill}{HTML}{ECFDF5}  \definecolor{acaGreenBg}{HTML}{F3FBF7}
+\definecolor{acaOrangeLine}{HTML}{D97706} \definecolor{acaOrangeFill}{HTML}{FFF7ED} \definecolor{acaOrangeBg}{HTML}{FFFBF5}
+\definecolor{acaRedLine}{HTML}{DC2626}    \definecolor{acaRedFill}{HTML}{FEF2F2}    \definecolor{acaRedBg}{HTML}{FFF5F5}
+\definecolor{acaGreyLine}{HTML}{64748B}   \definecolor{acaGreyFill}{HTML}{F8FAFC}
+\definecolor{vizBlue}{HTML}{2563EB}       \definecolor{vizPurple}{HTML}{7C3AED}
+\definecolor{heatLo}{HTML}{EFF6FF}        \definecolor{heatHi}{HTML}{2563EB}
+\definecolor{maskLo}{HTML}{F5F3FF}        \definecolor{maskHi}{HTML}{7C3AED}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Layout Rhythm (Single Source of Truth) ---
+\newlength{\colw}\setlength{\colw}{5.4cm}
+\def\vgap{0.55cm}
+\def\colsep{3.0cm}
+
+\tikzset{
+  every node/.style={font=\sffamily\footnotesize, text=inkMain},
+  block/.style={
+    rectangle, rounded corners=4pt, align=center,
+    text width=\colw - 0.5cm, minimum width=\colw, minimum height=0.72cm,
+    inner xsep=6pt, inner ysep=5pt, line width=0.8pt,
+  },
+  subbox/.style={
+    rectangle, rounded corners=3pt, align=center,
+    inner xsep=5pt, inner ysep=3pt, line width=0.6pt,
+    font=\sffamily\scriptsize, fill=white,
+  },
+  addcircle/.style={
+    circle, draw=acaOrangeLine, fill=acaOrangeFill, line width=0.85pt,
+    minimum size=0.52cm, inner sep=0pt, font=\sffamily\footnotesize\bfseries,
+    text=acaOrangeLine,
+  },
+  zone_pill/.style={
+    rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
+    font=\sffamily\scriptsize\bfseries, line width=0.6pt,
+  },
+  arrow/.style={
+    -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+  },
+  arrow short/.style={
+    -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+    line width=0.85pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+  },
+  bridge/.style={
+    -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=1.25pt, rounded corners=5pt, shorten >=2pt, shorten <=1pt,
+    color=acaPurpleLine,
+  },
+  residual/.style={
+    -{Stealth[length=4pt 1.2, width'=0pt 0.58]},
+    line width=0.8pt, densely dashed, rounded corners=5pt,
+    shorten >=2pt, color=acaGreenLine,
+  },
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% =====================================================================
+% LEFT COLUMN — ENCODER (bottom-up chain)
+% =====================================================================
+\node[font=\sffamily\footnotesize\bfseries, text=inkSub] (enc_in) at (0,0) {Input Sequence};
+
+\node[block, fill=acaPurpleFill, draw=acaPurpleLine, above=0.45cm of enc_in] (enc_emb)
+  {\textbf{Input Embedding}};
+
+\node[addcircle, above=0.45cm of enc_emb] (enc_plus) {$+$};
+
+% Positional Encoding card with embedded sinusoid waves
+\node[block, fill=white, draw=acaGreyLine!80, minimum height=2.05cm,
+      above=0.45cm of enc_plus] (enc_pe) {};
+\node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine, anchor=north]
+  at ($(enc_pe.north)+(0,-0.12)$) {Positional Encoding ($\sin/\cos$)};
+\begin{scope}[shift={($(enc_pe.center)+(-1.95,-0.55)$)}]
+  \draw[inkMuted!60, line width=0.4pt] (0,0) -- (3.9,0);
+  \draw[inkMuted!60, line width=0.4pt] (0,0) -- (0,1.05);
+  \draw[vizBlue, line width=0.9pt, smooth, samples=40, domain=0.05:3.8]
+    plot (\x, {0.52 + 0.36*sin(\x*150)});
+  \draw[vizPurple, line width=0.8pt, densely dashed, smooth, samples=40, domain=0.05:3.8]
+    plot (\x, {0.52 + 0.32*cos(\x*95)});
+  \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (1.95,-0.02) {Position};
+\end{scope}
+
+% Multi-Head Attention (HERO inside Encoder)
+\node[block, fill=acaBlueFill, draw=acaBlueLine, line width=1.25pt,
+      minimum height=3.85cm, above=0.65cm of enc_pe] (enc_mha) {};
+\node[font=\sffamily\footnotesize\bfseries, text=acaBlueLine, anchor=north]
+  at ($(enc_mha.north)+(0,-0.14)$) {Multi-Head Self-Attention};
+\begin{scope}[shift={($(enc_mha.center)+(0,-0.15)$)}]
+  % Embedded 5x5 attention weight matrix (left)
+  \begin{scope}[shift={(-2.22,-0.55)}]
+    \def\cs{0.32}
+    \foreach \r in {0,...,4}\foreach \c in {0,...,4}{
+      \pgfmathtruncatemacro\v{int(exp(-abs(\r-\c)/1.8)*95)}
+      \fill[heatHi!\v!heatLo] ({\c*\cs},{(4-\r)*\cs}) rectangle ++(\cs,\cs);
+    }
+    \draw[acaBlueLine!70, line width=0.45pt] (0,0) rectangle ({5*\cs},{5*\cs});
+    \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at ({2.5*\cs},-0.05) {Attn Weights};
+  \end{scope}
+  % Formula + QKV chips (right, well-separated from heatmap)
+  \node[subbox, draw=acaBlueLine!65, text width=2.25cm, anchor=north]
+    at (1.16, 1.12) {$\mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$};
+  \node[subbox, draw=acaBlueLine!70, minimum width=0.60cm] (qchip) at (0.38, -0.35) {$Q$};
+  \node[subbox, draw=acaBlueLine!70, minimum width=0.60cm] (kchip) at (1.16, -0.35) {$K$};
+  \node[subbox, draw=acaBlueLine!70, minimum width=0.60cm] (vchip) at (1.94, -0.35) {$V$};
+  \node[font=\sffamily\tiny, text=inkSub] at (1.16, -0.95) {$h = 8$ heads, $d_k = 64$};
+\end{scope}
+
+\node[block, fill=acaGreenFill, draw=acaGreenLine, above=\vgap of enc_mha] (enc_norm1)
+  {\textbf{Add \& LayerNorm}};
+
+\node[block, fill=acaOrangeFill, draw=acaOrangeLine, minimum height=1.55cm,
+      above=\vgap of enc_norm1] (enc_ffn) {};
+\node[font=\sffamily\footnotesize\bfseries, text=acaOrangeLine, anchor=north]
+  at ($(enc_ffn.north)+(0,-0.12)$) {Feed-Forward Network};
+\node[font=\sffamily\scriptsize, text=inkMain, anchor=south]
+  at ($(enc_ffn.south)+(0,0.16)$) {$\mathrm{FFN}(x) = \max(0, xW_1 + b_1)W_2 + b_2$};
+
+\node[block, fill=acaGreenFill, draw=acaGreenLine, above=\vgap of enc_ffn] (enc_norm2)
+  {\textbf{Add \& LayerNorm}};
+
+% Stacked repeated layers hint
+\node[block, fill=acaBlueFill!70, draw=acaBlueLine!60, minimum height=0.62cm,
+      above=0.55cm of enc_norm2] (enc_stack)
+  {\scriptsize Layers $2 \dots N$ \quad ($N = 6$ encoder blocks)};
+
+% Hyperparameters card (top-left above Encoder zone)
+\node[block, fill=acaGreyFill, draw=acaGreyLine!70, align=left,
+      text width=\colw - 0.5cm, minimum height=2.2cm,
+      above=1.15cm of enc_stack] (hparams)
+  {{\footnotesize\bfseries\color{inkMain} Model Configuration}\\[4pt]
+   {\scriptsize $d_{\text{model}} = 512$,\quad $d_{\text{ff}} = 2048$}\\
+   {\scriptsize $h = 8$ heads,\quad $d_k = d_v = 64$}\\
+   {\scriptsize $N = 6$ layers,\quad $P_{\text{drop}} = 0.1$}};
+
+% =====================================================================
+% RIGHT COLUMN — DECODER (aligned horizontally via right=\colsep of ...)
+% =====================================================================
+\node[block, fill=acaPurpleFill, draw=acaPurpleLine,
+      right=\colsep of enc_emb] (dec_emb) {\textbf{Output Embedding}};
+\node[font=\sffamily\footnotesize\bfseries, text=inkSub, below=0.45cm of dec_emb]
+  (dec_in) {Target Sequence (shifted)};
+\node[addcircle, above=0.45cm of dec_emb] (dec_plus) {$+$};
+
+% Masked Multi-Head Attention with causal lower-triangular mask heatmap
+\node[block, fill=acaRedFill, draw=acaRedLine, line width=1.1pt,
+      minimum height=3.1cm, above=0.65cm of dec_plus] (dec_mmha) {};
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine, anchor=north]
+  at ($(dec_mmha.north)+(0,-0.14)$) {Masked Multi-Head Attention};
+\begin{scope}[shift={($(dec_mmha.center)+(0,-0.18)$)}]
+  \begin{scope}[shift={(-1.95,-0.55)}]
+    \def\cs{0.32}
+    \foreach \r in {0,...,4}\foreach \c in {0,...,4}{
+      \ifnum\c>\r
+        \fill[acaGreyFill] ({\c*\cs},{(4-\r)*\cs}) rectangle ++(\cs,\cs);
+      \else
+        \pgfmathtruncatemacro\v{int(90 - (\r-\c)*16)}
+        \fill[maskHi!\v!maskLo] ({\c*\cs},{(4-\r)*\cs}) rectangle ++(\cs,\cs);
+      \fi
+    }
+    \draw[acaRedLine!70, line width=0.45pt] (0,0) rectangle ({5*\cs},{5*\cs});
+    \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at ({2.5*\cs},-0.05) {Causal Mask};
+  \end{scope}
+  \node[subbox, draw=acaRedLine!60, text width=2.35cm, anchor=center]
+    at (1.1, 0.25) {Mask future tokens\\$M_{ij} = -\infty\;(j>i)$};
+\end{scope}
+
+\node[block, fill=acaGreenFill, draw=acaGreenLine, above=\vgap of dec_mmha] (dec_norm1)
+  {\textbf{Add \& LayerNorm}};
+
+% Cross-Attention (HERO counterpart receiving K,V from Encoder)
+\node[block, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.25pt,
+      minimum height=1.75cm, above=\vgap of dec_norm1] (dec_xattn) {};
+\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine, anchor=north]
+  at ($(dec_xattn.north)+(0,-0.14)$) {Cross-Attention (Enc--Dec)};
+\node[subbox, draw=acaPurpleLine!70, minimum width=1.35cm]
+  at ($(dec_xattn.south)+(-1.1,0.52)$) {$K, V$ from Enc};
+\node[subbox, draw=acaRedLine!70, minimum width=1.35cm]
+  at ($(dec_xattn.south)+(1.1,0.52)$) {$Q$ from below};
+
+\node[block, fill=acaGreenFill, draw=acaGreenLine, above=\vgap of dec_xattn] (dec_norm2)
+  {\textbf{Add \& LayerNorm}};
+
+\node[block, fill=acaOrangeFill, draw=acaOrangeLine, minimum height=1.25cm,
+      above=\vgap of dec_norm2] (dec_ffn)
+  {\textbf{Feed-Forward Network}\\[2pt]{\scriptsize Linear $\to$ ReLU $\to$ Linear}};
+
+\node[block, fill=acaGreenFill, draw=acaGreenLine, above=\vgap of dec_ffn] (dec_norm3)
+  {\textbf{Add \& LayerNorm}};
+
+\node[block, fill=acaPurpleFill!70, draw=acaPurpleLine!60, minimum height=0.62cm,
+      above=0.55cm of dec_norm3] (dec_stack)
+  {\scriptsize Layers $2 \dots N$ \quad ($N = 6$ decoder blocks)};
+
+% Output Head (above Decoder zone)
+\node[block, fill=acaPurpleFill, draw=acaPurpleLine, minimum height=0.68cm,
+      above=0.85cm of dec_stack] (dec_lin) {\textbf{Linear} ($d_{\text{model}} \to |V|$) + \textbf{Softmax}};
+
+% Output Probabilities card with embedded bar chart
+\node[block, fill=white, draw=acaRedLine, minimum height=2.05cm,
+      above=0.5cm of dec_lin] (dec_prob) {};
+\node[font=\sffamily\scriptsize\bfseries, text=acaRedLine, anchor=north]
+  at ($(dec_prob.north)+(0,-0.12)$) {Output Probabilities $P(w)$};
+\begin{scope}[shift={($(dec_prob.center)+(-1.9,-0.62)$)}]
+  \draw[inkMuted!70, line width=0.4pt] (0,0) -- (3.8,0);
+  \foreach \k/\h/\col in {0/0.25/acaBlueFill, 1/0.45/acaBlueFill, 2/0.30/acaBlueFill,
+                          3/1.05/vizPurple, 4/0.38/acaBlueFill, 5/0.22/acaBlueFill, 6/0.18/acaBlueFill} {
+    \fill[\col, draw=inkSub!50, line width=0.3pt] ({\k*0.5+0.2},0) rectangle ++(0.34,\h);
+  }
+  \node[font=\sffamily\tiny\bfseries, text=vizPurple, anchor=west] at (2.15, 0.96) {$\arg\max$};
+  \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (1.9,-0.02) {Vocabulary $|V|$};
+\end{scope}
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine, above=0.45cm of dec_prob]
+  (dec_out) {Predicted Token};
+
+% =====================================================================
+% BACKGROUND ZONES (fit around each column)
+% =====================================================================
+\begin{pgfonlayer}{background}
+  \node[rectangle, rounded corners=8pt, fill=acaBlueBg, draw=acaBlueLine!55,
+        dashed, line width=0.85pt, inner xsep=14pt, inner ysep=12pt,
+        fit=(enc_mha)(enc_norm1)(enc_ffn)(enc_norm2)(enc_stack)] (zEnc) {};
+  \node[rectangle, rounded corners=8pt, fill=acaOrangeBg, draw=acaOrangeLine!55,
+        dashed, line width=0.85pt, inner xsep=14pt, inner ysep=12pt,
+        fit=(dec_mmha)(dec_norm1)(dec_xattn)(dec_norm2)(dec_ffn)(dec_norm3)(dec_stack)] (zDec) {};
+\end{pgfonlayer}
+
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine!65, text=acaBlueLine, anchor=south west]
+  at ($(zEnc.north west)+(0.15,0.08)$) {Encoder ($N \times 6$)};
+\node[zone_pill, fill=acaOrangeFill, draw=acaOrangeLine!65, text=acaOrangeLine, anchor=south east]
+  at ($(zDec.north east)+(-0.15,0.08)$) {Decoder ($N \times 6$)};
+
+% =====================================================================
+% VERTICAL MAIN-FLOW ARROWS (canonical `arrow short` for compact gaps)
+% =====================================================================
+\foreach \a/\b in {enc_in/enc_emb, enc_emb/enc_plus, enc_plus/enc_pe,
+                   enc_pe/enc_mha, enc_mha/enc_norm1, enc_norm1/enc_ffn,
+                   enc_ffn/enc_norm2, enc_norm2/enc_stack,
+                   dec_in/dec_emb, dec_emb/dec_plus, dec_plus/dec_mmha,
+                   dec_mmha/dec_norm1, dec_norm1/dec_xattn, dec_xattn/dec_norm2,
+                   dec_norm2/dec_ffn, dec_ffn/dec_norm3, dec_norm3/dec_stack,
+                   dec_stack/dec_lin, dec_lin/dec_prob, dec_prob/dec_out} {
+  \draw[arrow short] (\a.north) -- (\b.south);
+}
+
+% Orthogonal Residual Skip Connections (outer rails)
+\coordinate (encRail) at ($(zEnc.west)+(-0.45,0)$);
+\draw[residual] ($(enc_pe.north)+(0,0.22)$) -| (encRail) |- (enc_norm1.west);
+\draw[residual] ($(enc_norm1.north)+(0,0.20)$) -| (encRail) |- (enc_norm2.west);
+
+\coordinate (decRail) at ($(zDec.east)+(0.45,0)$);
+\draw[residual] ($(dec_plus.north)+(0,0.22)$) -| (decRail) |- (dec_norm1.east);
+\draw[residual] ($(dec_norm1.north)+(0,0.20)$) -| (decRail) |- (dec_norm2.east);
+\draw[residual] ($(dec_norm2.north)+(0,0.20)$) -| (decRail) |- (dec_norm3.east);
+
+% Orthogonal Cross-Column Bridge (Encoder -> Decoder Cross-Attention)
+\coordinate (midRail) at ($(zEnc.east)!0.5!(zDec.west)$);
+\draw[bridge] (enc_stack.east) -| (midRail) |- (dec_xattn.west);
+\node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine,
+      fill=white, fill opacity=0.92, text opacity=1, inner sep=3pt]
+  at (midRail |- dec_norm2) {$K, V$};
+
+% =====================================================================
+% TITLE — centered via calc midpoint over both columns
+% =====================================================================
+\coordinate (topMid) at ($(zEnc.west |- dec_out.north)!0.5!(zDec.east |- dec_out.north)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+  at ($(topMid)+(0,0.55)$) {Dual-Column Encoder--Decoder Architecture};
+\node[font=\sffamily\scriptsize, text=inkMuted, anchor=south]
+  at ($(topMid)+(0,0.18)$) {Symmetric Attention Backbone with Residual Connections and Probability Head};
+
+\end{tikzpicture}
+\end{document}

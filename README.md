@@ -2,18 +2,24 @@
 
 **中文 | [English](README.en.md)**
 
-> Claude Skill：粘贴论文文案或上传图片，自动生成学术级配图（LaTeX/TikZ + draw.io）
+> 通用 AI Agent Skill：粘贴论文文案或上传参考截图，自动生成顶会/学位论文级配图（LaTeX/TikZ 为主，按需支持 draw.io XML）
 
-一个用于 [Claude](https://claude.ai) 的 Skill，让 AI 自动将学术论文文案转化为高质量配图。支持两种输出格式：
+兼容 **Claude Code / Antigravity / Codex / Cursor / GPT** 等主流带终端与看图能力的 AI Agent，原生支持 **Windows / macOS / Linux**，无需手写坐标即可稳定产出结构严谨、风格统一的学术矢量图。
 
-- **LaTeX/TikZ**：适合系统架构图、数据流图、几何示意图等结构化图表，可直接嵌入论文
-- **draw.io XML**：适合技术路线图、科研展示图、学术汇报配图等装饰性强的图表，支持渐变色、阴影、自由布局
+> 输入论文文案/截图 → 4 行图契约 → 按构造生成 TikZ → 单命令零 Token 硬检与渲染 → 异常导向视觉微调 → 交付
 
-> 输入论文文字/图片 → 自动生成代码 → 编译验证 → 高质量交付
+## v2 核心升级亮点
+
+- **审美天花板拉高（NeurIPS / Nature 现代学术风）**：全面去除廉价阴影与粗重标题横幅，统一低饱和柔色分区 + 高对比细描边 + 炭灰墨色正文（`#1E293B`），支持每图 ≤ 4–5 主色 + 1 Hero 视觉焦点。
+- **跨平台静态无衬线字体栈（Win / Mac / Linux / Overleaf 风格一致）**：生成代码内置 XeLaTeX 原生 `\IfFontExistsTF` 字体级联（中文优先 `PingFang SC` → `Source Han Sans SC` → `Noto Sans CJK SC` → `Microsoft YaHei` → `FandolHei`；英文优先 `Helvetica Neue` → `Arial` → `Liberation Sans`），自动拦截宋体退化与缺字。
+- **按构造布局 + 标准正交路由（高一次成图率）**：彻底废除绝对坐标手算，全面采用 `positioning` / `fit` / `matrix` / `calc` + 标准箭头宏（长/短/树状分叉 `fan_trunk` + `fan_stub`）+ `bending` 库，从根源消除斜线箭头、悬空箭头和改一处崩全局。
+- **Token 消耗大降 85%+**：合并收口原双 Skill 为单一自包含包，主 [SKILL.md](skills/thesis-figure-skill/SKILL.md) 精简至 7.7 KB（较旧版 60.9 KB 缩减 87%），必读静态规则从 ~239 KB 压缩至 27.5 KB，取消强制多子 Agent 重复审图和每轮长篇填表。
+- **单命令跨平台工具链（零重型依赖）**：新增统一入口 [figtool.py](skills/thesis-figure-skill/scripts/figtool.py)，仅需 `xelatex` + `pymupdf` 即可一键完成静态检查、编译、缺字/宋体检测、PyMuPDF 几何防重叠检测与高分 PNG 渲染，不再依赖 `bash`、`fc-list`、`pdftoppm`、`pdfplumber`、`opencv` 或 `scikit-image`。
+- **7 套全翻新黄金骨架（A–G）+ 21 个微图零件**：补齐缺失的 **A 双栏对称架构**，并将 **E（多模态融合）** 与 **G（端-边-云联邦架构）** 打造为纯中文论文排版标杆，全部纳入 15 项自动化回归测试。
 
 ## 效果展示
 
-### 数据可视化混合图（NEW）
+### 数据可视化混合图
 
 | Transformer 架构 + 注意力热力图 | zkSNARK 密码学流水线 + 椭圆曲线 | 扩散模型 U-Net + 损失曲线 |
 |:---:|:---:|:---:|
@@ -33,28 +39,7 @@
 |:---:|:---:|
 | ![layered_roadmap](examples/03_layered_roadmap.png) | ![sidebar_center](examples/04_sidebar_center.png) |
 
-> 以上示例均由本 Skill 自动生成，包含编译验证、19 项视觉审查、六维度评分全流程。
-
 > 完整版本更新历史见 [Releases](https://github.com/0xE1337/thesis-figure-skill/releases)
-
-## 特性
-
-- **双格式输出**：TikZ 嵌入论文 + draw.io 自由编辑，按需选择
-- **数据可视化嵌入**：在框图内嵌入热力图、柱状图、波形、雷达图、散点图——架构流程 + 数据展示一张图搞定
-- **文案驱动**：粘贴论文段落，自动分析内容生成画图指令，再转化为代码
-- **图片驱动**：上传已有截图，自动复刻为可编辑代码
-- **领域自适应**：自动识别论文所属学科，以该领域专家视角设计配图
-- **统一配色**：TikZ 内置 6 色暖色架构配色 + 蓝紫冷色数据可视化配色；draw.io 提供 4 套领域主题配色
-- **14 种图表类型**：分层架构图、时序图、对比图、流水线图、三栏映射图、几何数学图、多实例汇聚图、电路原理图、数据可视化混合图、draw.io 路线图等
-- **19 项审查规则 + 六维度评分**：生成后自动编译、转 PNG、基于渲染图视觉审查，不满分自动迭代修改
-- **三阶段自动化质检**：编译前坐标验证 → 编译后 PDF 重叠检测（pdfplumber, 0.1pt 精度）→ 可选 A* 路径规划
-- **设计野心体系**：最低设计门槛 + ASCII 布局草图 + 三轮自审（找 bug→找平庸→找排版问题）
-- **防御性 TikZ 模板**：箭头防刺入（shorten）、连线防贴框（-|/|-）、分叉防断连（coordinate）、装饰防遮挡（background 层）
-- **A* 路径规划器**：密集连线场景自动计算避障正交路径，告别手动路由
-- **中文优先**：原生支持中文标签，多平台 CJK 字体自动检测
-- **渐进式规则加载**：核心规则常驻，审查清单和专项规则按需加载，节省上下文 token
-- **进化基线**：已验证最佳参数自动复用，标准只升不降
-- **经验自动沉淀**：55+ 条踩坑经验自动记录，后续复用越画越顺
 
 ## 安装
 
@@ -64,170 +49,72 @@
 npx skills add 0xE1337/thesis-figure-skill
 ```
 
-### 方法二：上传安装
+### 方法二：上传 `.skill` 分发包
 
-下载 [`thesis-figure-skill.skill`](thesis-figure-skill.skill) 文件，在 Claude 对话中上传，点击 **"Copy to your skills"** 即可。
+下载仓库根目录的 [`thesis-figure-skill.skill`](thesis-figure-skill.skill) 自包含包，在支持 `.skill` 导入的客户端直接上传即可。
 
 ### 方法三：手动安装
 
-将 `skills/thesis-figure-skill/` 整个目录（包含 `SKILL.md` 和 `references/` 子目录）复制到 Claude 的 skills 目录下。
+将 `skills/thesis-figure-skill/` 整个目录复制到对应 AI Agent 的 skills 目录下。
 
 ## 使用方式
 
-### 4 种生成模式
+### 3 种清晰模式
 
-skill 根据你的描述自动选择生成路径（默认走 A，无需手动指定）：
-
-| 模式 | 触发示例 | 说明 |
+| 模式 | 触发方式 | 说明 |
 |------|---------|------|
-| **A 模板复用**（默认）| "帮我画一张 X 图" | 从 6 个验证过的版面骨架中选最匹配的，复制版面 + 替换内容。最快最稳，版面经大量迭代零回归 |
-| **C 原创设计** | "独特版面"、"从零设计"、"复刻这张图" | 不依赖骨架从零设计版面，经独立多镜头审查 gate 把关后交付 |
-| **D 沉淀入库** | "把这张 .tex 存进模板库" | 把你画好的图自动入库为新骨架，模板库越用越大 |
+| **模板复用** | "用模板画一张 X 图" / 从骨架 A–G 中选取 | 复用 7 套经回归测试验证的按构造骨架（含 A 双栏对称、E/G 中文标杆），替换内容并按需调整拓扑。最稳最快 |
+| **原创设计** | "原创设计" / "独特版面" / "复刻这张截图" | 以 `tikz-template.tex` 为起点从零按构造布局，复杂图拼装 21 个微图零件 |
+| **沉淀入库** | "把这张 `.tex` 存进模板库" | 自动编译校验并入库为新骨架，持续扩充模板资产 |
 
-> B 模式（跨骨架拼装模块）规划中，当前自动回退到 A。
+> 若输入意图未明确，Agent 会先预判骨架贴合度，仅用一次简短提问合并确认“模板复用 vs 原创设计”与“极简 / 中等 / 复杂”档位；已明示需求则直接开画。
 
-安装后，在 Claude 对话中直接说：
+在对话中直接输入论文段落或上传截图即可：
 
-```
-帮我根据以下论文内容画一张架构图：
+```text
+帮我根据以下论文内容画一张中文系统架构图（原创设计，复杂档）：
 
-本文提出一种基于联邦学习的隐私保护框架，包含三层结构：
-底层为分布在各医院的本地训练节点...（粘贴论文段落）
-```
-
-或者上传一张已有的图片：
-
-```
-帮我用 TikZ 复刻这张图
-（附上截图）
+本文提出一种基于知识图谱增强与双路冲突门控的医疗大模型问答框架...（粘贴论文段落）
 ```
 
-或者指定使用 draw.io 格式：
+## 内置现代顶会配色
 
-```
-帮我画一张技术路线图，用 draw.io 格式
-（粘贴论文内容）
-```
+已内置于 `references/tikz-template.tex`（炭灰正文 `#1E293B`，默认无阴影）：
 
-> **提示**：首次运行时需要安装字体和 TeX 编译环境，耗时较长，请耐心等待。后续使用会直接复用已创建的环境。
+| 语义 | 描边 `Line` | 卡片底 `Fill` | 分区底 `Bg` | 典型用途 |
+|------|------------|--------------|------------|---------|
+| 蓝 (`acaBlue`) | `#2563EB` | `#EFF6FF` | `#F4F8FF` | 通用模块、输入 |
+| 紫 (`acaPurple`) | `#7C3AED` | `#F5F3FF` | `#F8F5FF` | 核心 Hero、决策层 |
+| 青 (`acaTeal`) | `#0D9488` | `#F0FDFA` | `#F2FCFA` | 安全、验证、辅助特征 |
+| 绿 (`acaGreen`) | `#059669` | `#ECFDF5` | `#F3FBF7` | 输出、创新点、正向提升 |
+| 橙 (`acaOrange`) | `#D97706` | `#FFF7ED` | `#FFFBF5` | 数据流、关键路由 |
+| 红 (`acaRed`) | `#DC2626` | `#FEF2F2` | `#FFF5F5` | 告警、损失、负向反馈 |
+| 灰 (`acaGrey`) | `#64748B` | `#F8FAFC` | `#F8FAFC` | 存储、基础设施、基线 |
 
-Claude 会自动：
-1. 识别论文领域
-2. 选择合适的输出格式（TikZ / draw.io）
-3. 生成详细画图指令
-4. 输出完整代码
-5. 编译验证（TikZ）或生成可编辑文件（draw.io）
-6. 自动评分，不达标则迭代修改
-7. 交付最终文件
+## 环境要求（极简跨平台）
 
-## 输出格式对比
+只需两项核心依赖即可在 **Windows / macOS / Linux** 原生运行：
 
-| 场景 | 推荐格式 | 理由 |
-|------|---------|------|
-| 嵌入 LaTeX 论文、含数学公式、结构化图表 | **TikZ** | 编译可控，公式精确 |
-| 技术路线图、科研展示图、装饰性强（渐变/阴影） | **draw.io** | 视觉效果好，可拖拽编辑 |
-| 用户明确指定 | 遵循用户要求 | — |
+1. **TeX 发行版**（含 `xelatex` 与 `ctex`）：macOS 装 `mactex-no-gui`，Windows 装 MiKTeX / TeX Live，Linux 装 `texlive-xetex texlive-lang-chinese`
+2. **Python 3.9+ 与 PyMuPDF**：
+   ```bash
+   pip install pymupdf pillow
+   ```
 
-## 支持的图表类型
-
-| 类型 | 布局 | 适用场景 |
-|------|------|---------|
-| 系统架构图 | 垂直分层 | 端→云→链、硬件→中间件→应用 |
-| 时序交互图 | 多列生命线 | 多方协议交互、握手流程 |
-| 对比方案图 | 左右并列 | 原有 vs 改进方案 |
-| 数据流水线图 | 水平多阶段 | 数据处理流水线 |
-| 电路/约束原理图 | 左→右 | ZK 电路、信号处理、编译器 pipeline |
-| 三栏映射图 | 左-中-右 | 格式转换、API 适配、编码映射 |
-| 几何/数学示意图 | 坐标系 | 算法原理、向量关系、椭圆曲线 |
-| 多实例汇聚图 | 横排→汇聚 | 联邦学习、分布式系统 |
-| **数据可视化混合图** | **框图+嵌入图表** | **深度学习架构+热力图/柱状图/曲线** |
-| 技术路线图 | 多层板块 | 研究框架、技术方案总览（draw.io） |
-| 同心嵌套图 | 多层嵌套 | 从宏观到微观（draw.io） |
-| 侧栏+中心图 | 左右侧栏 | 技术突破+路径+核心（draw.io） |
-| 总论-展开-归纳图 | 顶→三栏→底 | 核心创新+应用场景（draw.io） |
-| 分层技术路线图 | 多层板块 | 毕业论文路线图、开题报告（draw.io） |
-
-## 配色方案
-
-内置 draw.io 风格配色，适合学术论文：
-
-| 颜色 | 填充色 | 边框色 | 典型用途 |
-|------|--------|--------|---------|
-| 蓝色 | `#DAE8FC` | `#6C8EBF` | 通用模块、基础层 |
-| 绿色 | `#D5E8D4` | `#82B366` | 核心模块、安全组件 |
-| 橙色 | `#FFE6CC` | `#D79B00` | 数据流、强调元素 |
-| 紫色 | `#E1D5E7` | `#9673A6` | 高层抽象、决策层 |
-| 红色 | `#F8CECC` | `#B85450` | 关键操作、警告 |
-| 灰色 | `#F5F5F5` | `#666666` | 辅助服务、存储 |
-
-### 数据可视化配色（嵌入图表专用）
-
-| 颜色 | 色值 | 用途 |
-|------|------|------|
-| waveBlue | `#3B82F6` | 主波形线、柱状图 |
-| wavePurple | `#8B5CF6` | 副波形线 |
-| heatDeep | `#6D28D9` | 热力图最深 |
-| heatMid | `#93C5FD` | 热力图中 |
-| heatLight | `#DBEAFE` | 热力图浅 |
-
-> 架构框图用暖色（蓝绿橙紫红灰），嵌入可视化用冷色（蓝紫），两套配色自然区分"结构"和"数据"。
-
-### draw.io 领域配色方案
-
-根据论文所属领域自动选择：
-
-| 方案 | 名称 | 适用领域 |
-|------|------|---------|
-| A | 学术蓝灰 | 计算机、工程、通用学术 |
-| B | 粉紫渐变 | 生物医学、心理学 |
-| C | 翠绿自然 | 环境科学、农业、生态 |
-| D | 科技深色 | 网络安全、区块链、硬件 |
-
-## 环境要求
-
-本 Skill 在 Claude Code 中运行，自动处理编译环境。如需本地编译 TikZ 示例：
-
-- TeX Live（含 `xelatex`）
-- CJK 中文字体（macOS 自带 PingFang SC，Linux 需安装 Noto Sans CJK SC，Windows 使用 SimHei）
-- ctex 宏包
-- poppler-utils（用于 PDF 转 PNG）
-- Python 3.8+（用于自动化质检工具）
-- pdfplumber（用于编译后重叠检测）
-- pathfinding（可选，用于 A* 路径规划）
-- draw.io Desktop（可选，用于 draw.io 格式导出）
-
-### macOS（推荐）
+验证环境与单命令编译质检：
 
 ```bash
-# 安装 TeX Live
-brew install --cask mactex-no-gui
-# 安装 poppler（提供 pdftoppm）
-brew install poppler
-# 安装 Python 质检工具依赖
-pip3 install pdfplumber pathfinding
-# 安装 draw.io Desktop（可选，用于 draw.io 格式导出）
-brew install --cask drawio
+# 探测本机 xelatex、PyMuPDF 与无衬线字体栈
+python skills/thesis-figure-skill/scripts/figtool.py env
 
-# 编译 TikZ
-xelatex -interaction=nonstopmode example.tex
-# 转 PNG（300dpi）
-pdftoppm -png -r 300 example.pdf preview
+# 一键静态检查 + XeLaTeX 编译 + 缺字/宋体检测 + 几何防重叠 + PNG 渲染
+python skills/thesis-figure-skill/scripts/figtool.py build figure.tex
+
+# 运行维护者回归测试套件（覆盖 A–G 骨架 + 零件 + 负向闸门）
+python skills/thesis-figure-skill/references/eval/runner.py
 ```
 
-> macOS 自带 PingFang SC 字体，无需额外安装中文字体。
-
-### Ubuntu/Debian
-
-```bash
-sudo apt-get install texlive-xetex texlive-lang-chinese fonts-noto-cjk poppler-utils
-pip3 install pdfplumber pathfinding
-# 编译
-xelatex -interaction=nonstopmode example.tex
-# 转 PNG
-pdftoppm -png -r 300 example.pdf preview
-```
-
-draw.io 格式的文件可直接在 [app.diagrams.net](https://app.diagrams.net) 打开编辑，也可用 draw.io Desktop 导出 PDF/PNG。
+draw.io 格式的文件可直接在 [app.diagrams.net](https://app.diagrams.net) 打开编辑。
 
 ## 许可证
 

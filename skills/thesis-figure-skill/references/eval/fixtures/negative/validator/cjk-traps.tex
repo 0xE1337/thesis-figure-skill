@@ -1,0 +1,10 @@
+% Negative lint fixture: deliberately triggers 4 hard traps in figtool lint
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\begin{document}
+\begin{tikzpicture}
+  \node[rotate=90] (a) at (0,0) {中文旋转必成色块};
+  \node (b) at (4,0) {\texttt{中文等宽必报错}};
+  \draw[-{Stealth[scale=0.8]}, rounded corners=5pt] (a.east) -- (b.west);
+\end{tikzpicture}
+\end{document}

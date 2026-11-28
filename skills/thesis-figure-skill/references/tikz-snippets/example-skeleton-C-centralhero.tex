@@ -1,338 +1,244 @@
 % =====================================================================
-% Complete Figure Example: Skeleton C — Central Hero + 4 Panels
+% Skeleton C — Central Hero Band + 4 Bento Analysis Panels
 % =====================================================================
-% USAGE: Complete compilable template, BY-CONSTRUCTION layout.
+% LAYOUT MODEL (By-Construction):
+%   Top:     Title + Subtitle (calc midpoint)
+%   Row 1:   LU (Hyperparameters Table)  |  RU (Benchmark Bar Chart)
+%   Row 2:   HERO (Full-width Architecture: Sub-stack + Heatmap + Formulas)
+%   Row 3:   LD (Inference Dataflow)     |  RD (Key Metric Cards)
 %
-% ⚙ LAYOUT = BY-CONSTRUCTION (positioning + fit + node anchors): the bento
-%   rhythm lives in ONE place, the 5 zones are placed relative to each
-%   other, inter-zone arrows ride node anchors, each panel's internals sit
-%   in a scope shift={(zone.center)}. Change content, lengthen labels, or
-%   move/widen a zone and the rest REFLOWS — no coordinate bookkeeping.
-%   ⚠ The x/y numbers in the LAYOUT GRID below are ORIGINAL design intent,
-%   now derived — not live values. SEMANTIC constraints still hold.
-%
-% LAYOUT GRID (original design intent — now derived by construction):
-%   Title:           y=[10.0, 11.0]   x=[0, 21]
-%   LU Hyperparams:  x=[0.0,  9.5]    y=[6.0, 9.5]   teal
-%   RU Benchmarks:   x=[11.0, 21.0]   y=[6.0, 9.5]   blue
-%   HERO Central:    x=[0.0,  21.0]   y=[1.5, 5.5]   purple
-%   LD Pipeline:     x=[0.0,  9.5]    y=[-2.5, 1.0]  gold
-%   RD Metrics:      x=[11.0, 21.0]   y=[-2.5, 1.0]  green
-%   Legend:          x=[0, 21]        y=[-3.5, -3.0]
-%
-% Sub-agent: replace titles + labels + numbers; the bento reflows by
-% construction. Do not re-introduce absolute \node at (x,y) / hand rects.
+% WHEN TO USE: Model cards, architecture overview + benchmark dashboards,
+% system papers uniting method design with quantitative trade-offs.
+% CONSTRAINTS:
+% - Every panel must answer a distinct question (no duplicate info).
+% - Keep short internal arrows on `arrow short`; zero raw `Stealth[scale=]`.
 % =====================================================================
 
-\documentclass[tikz,border=15pt]{standalone}
+\documentclass[tikz,border=18pt]{standalone}
 \usepackage{xcolor,tikz,amsmath,amssymb}
-\usetikzlibrary{positioning,calc,backgrounds,arrows.meta,bending,fit}
 
-\definecolor{acaBlueLine}{HTML}{3060A8}
-\definecolor{acaBlueFill}{HTML}{6890C8}
-\definecolor{acaBlueBg}{HTML}{DCE6F4}
-\definecolor{acaPurpleLine}{HTML}{6E3FA0}
-\definecolor{acaPurpleBg}{HTML}{EDE3F6}
-\definecolor{acaOrangeLine}{HTML}{D06020}
-\definecolor{acaGreenLine}{HTML}{389050}
-\definecolor{acaTealLine}{HTML}{1F8F8F}
-\definecolor{acaTealBg}{HTML}{D3EBEB}
-\definecolor{acaGoldLine}{HTML}{B08820}
-\definecolor{acaGoldBg}{HTML}{F4E8CC}
-\definecolor{acaGreenBg}{HTML}{DBEDDC}
-\definecolor{acaGreyLine}{HTML}{606060}
-\definecolor{cellLo}{HTML}{F0E8F8}
-\definecolor{cellHi}{HTML}{6E3FA0}
+% --- Portable Static Sans-Serif Typography ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
+
+% --- Modern Academic Palette ---
+\definecolor{inkMain}{HTML}{1E293B}
+\definecolor{inkSub}{HTML}{475569}
+\definecolor{inkMuted}{HTML}{64748B}
+\definecolor{acaTealLine}{HTML}{0D9488}   \definecolor{acaTealFill}{HTML}{F0FDFA}   \definecolor{acaTealBg}{HTML}{F2FCFA}
+\definecolor{acaBlueLine}{HTML}{2563EB}   \definecolor{acaBlueFill}{HTML}{EFF6FF}   \definecolor{acaBlueBg}{HTML}{F4F8FF}
+\definecolor{acaPurpleLine}{HTML}{7C3AED} \definecolor{acaPurpleFill}{HTML}{F5F3FF} \definecolor{acaPurpleBg}{HTML}{F8F5FF}
+\definecolor{acaOrangeLine}{HTML}{D97706} \definecolor{acaOrangeFill}{HTML}{FFF7ED} \definecolor{acaOrangeBg}{HTML}{FFFBF5}
+\definecolor{acaGreenLine}{HTML}{059669}  \definecolor{acaGreenFill}{HTML}{ECFDF5}  \definecolor{acaGreenBg}{HTML}{F3FBF7}
+\definecolor{acaGreyLine}{HTML}{64748B}   \definecolor{acaGreyFill}{HTML}{F8FAFC}
+\definecolor{vizBlue}{HTML}{2563EB}
+\definecolor{heatLo}{HTML}{F5F3FF}        \definecolor{heatHi}{HTML}{7C3AED}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
 
-% ---- single source of truth for the bento rhythm ----
-\newlength{\colw}\setlength{\colw}{9.5cm}    % side-column width
-\newlength{\sideh}\setlength{\sideh}{3.5cm}  % top/bottom row height
-\newlength{\heroh}\setlength{\heroh}{4.0cm}  % hero band height
-\def\colgap{1.5cm}                            % gap between L/R columns
-\def\rowgap{0.5cm}                            % gap between rows
+% --- Single Source of Truth for Bento Rhythm ---
+\newlength{\colw}\setlength{\colw}{9.4cm}
+\newlength{\sideh}\setlength{\sideh}{3.8cm}
+\newlength{\heroh}\setlength{\heroh}{5.0cm}
+\def\colgap{1.0cm}
+\def\rowgap{0.65cm}
 
 \tikzset{
+  every node/.style={font=\sffamily\footnotesize, text=inkMain},
   zone/.style={
-    rectangle, rounded corners=4pt, line width=0.7pt,
-    minimum width=\colw, minimum height=\sideh, anchor=north west,
-    inner sep=0pt,
+    rectangle, rounded corners=6pt, line width=0.8pt,
+    minimum width=\colw, minimum height=\sideh, anchor=north west, inner sep=0pt,
   },
   herozone/.style={
-    rectangle, rounded corners=4pt, line width=0.7pt,
+    rectangle, rounded corners=6pt, line width=1.35pt,
     minimum height=\heroh, anchor=north west, inner sep=0pt,
   },
-  ztitle/.style={
-    anchor=north, font=\small\bfseries, text=white, rounded corners=2pt,
-    inner sep=3pt, inner ysep=2pt, yshift=-3pt,
+  zpill/.style={
+    rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
+    font=\sffamily\scriptsize\bfseries, line width=0.6pt, anchor=north west,
   },
-  base box/.style={
-    rectangle, rounded corners=3pt, line width=0.5pt,
-    minimum height=0.55cm, font=\scriptsize, align=center, inner sep=3pt,
+  ibox/.style={
+    rectangle, rounded corners=4pt, line width=0.7pt,
+    minimum height=0.58cm, font=\sffamily\scriptsize, align=center,
+    inner xsep=5pt, inner ysep=3pt,
   },
-}
-
-% Helper: paint a zone's background + border from its node anchors.
-% #1 = node name, #2 = line color, #3 = bg color
-\newcommand{\paintzone}[3]{%
-  \begin{pgfonlayer}{background}
-    \fill[#3!50, rounded corners=4pt]
-      (#1.south west) rectangle (#1.north east);
-  \end{pgfonlayer}
-  \draw[#2, line width=0.7pt, rounded corners=4pt]
-    (#1.south west) rectangle (#1.north east);
-}
-
-% Helper: zone title strip pinned to a zone's north anchor.
-% #1 = node name, #2 = fill color, #3 = title text
-\newcommand{\paintztitle}[3]{%
-  \node[ztitle, fill=#2] at (#1.north) {#3};
+  arrow short/.style={
+    -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+    line width=0.8pt, shorten >=1.5pt, shorten <=1pt, color=inkSub,
+  },
 }
 
 \begin{document}
 \begin{tikzpicture}
 
 % =====================================================================
-% BENTO FRAME — zones placed by construction (relative positioning)
-%   row1: LU (anchored) + RU (right=of LU, gap=\colgap)
-%   hero: full width, below=of LU, spanning LU.west .. RU.east
-%   row3: LD (below=of hero) + RD (right=of LD)
+% BENTO FRAME (By-Construction Relative Grid)
 % =====================================================================
-\node[zone, draw=acaTealLine] (LU) at (0,0) {};
-\node[zone, draw=acaBlueLine, right=\colgap of LU] (RU) {};
+\node[zone,     draw=acaTealLine!70]                                      (LU)   at (0,0) {};
+\node[zone,     draw=acaBlueLine!70, right=\colgap of LU]                 (RU)   {};
+\node[herozone, draw=acaPurpleLine,  below=\rowgap of LU.south west,
+      anchor=north west, minimum width={\colw + \colgap + \colw}]         (HERO) {};
+\node[zone,     draw=acaOrangeLine!70, below=\rowgap of HERO.south west,
+      anchor=north west, minimum height=2.9cm]                            (LD)   {};
+\node[zone,     draw=acaGreenLine!70,  right=\colgap of LD,
+      minimum height=2.9cm]                                               (RD)   {};
 
-% Hero spans the full bento width; width derived from LU.west .. RU.east.
-\node[herozone, draw=acaPurpleLine, below=\rowgap of LU.south west,
-      anchor=north west,
-      minimum width={\colw + \colgap + \colw}] (HERO) {};
+\begin{pgfonlayer}{background}
+  \fill[acaTealBg,   rounded corners=6pt] (LU.south west)   rectangle (LU.north east);
+  \fill[acaBlueBg,   rounded corners=6pt] (RU.south west)   rectangle (RU.north east);
+  \fill[acaPurpleBg, rounded corners=6pt] (HERO.south west) rectangle (HERO.north east);
+  \fill[acaOrangeBg, rounded corners=6pt] (LD.south west)   rectangle (LD.north east);
+  \fill[acaGreenBg,  rounded corners=6pt] (RD.south west)   rectangle (RD.north east);
+\end{pgfonlayer}
 
-\node[zone, draw=acaGoldLine, below=\rowgap of HERO.south west,
-      anchor=north west] (LD) {};
-\node[zone, draw=acaGreenLine, right=\colgap of LD] (RD) {};
-
-% Zone backgrounds + borders (drawn from anchors only)
-\paintzone{LU}{acaTealLine}{acaTealBg}
-\paintzone{RU}{acaBlueLine}{acaBlueBg}
-\paintzone{HERO}{acaPurpleLine}{acaPurpleBg}
-\paintzone{LD}{acaGoldLine}{acaGoldBg}
-\paintzone{RD}{acaGreenLine}{acaGreenBg}
-
-% Zone title strips (pinned to .north of each zone)
-\paintztitle{LU}{acaTealLine}{Hyperparameters}
-\paintztitle{RU}{acaBlueLine}{Benchmark Performance}
-\paintztitle{HERO}{acaPurpleLine}{Core Architecture (Hero)}
-\paintztitle{LD}{acaGoldLine}{End-to-End Pipeline}
-\paintztitle{RD}{acaGreenLine}{Performance Metrics}
+% Clean recessed top-left pills inside each bento card
+\node[zpill, fill=acaTealFill,   draw=acaTealLine!70,   text=acaTealLine]   at ($(LU.north west)+(0.28,-0.22)$)   {A. Hyperparameters};
+\node[zpill, fill=acaBlueFill,   draw=acaBlueLine!70,   text=acaBlueLine]   at ($(RU.north west)+(0.28,-0.22)$)   {B. Benchmark Accuracy (\%)};
+\node[zpill, fill=acaPurpleFill, draw=acaPurpleLine,    text=acaPurpleLine] at ($(HERO.north west)+(0.28,-0.22)$) {C. Core Transformer Block (Hero)};
+\node[zpill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine] at ($(LD.north west)+(0.28,-0.22)$)   {D. Serving Latency Breakdown};
+\node[zpill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine]  at ($(RD.north west)+(0.28,-0.22)$)   {E. Efficiency Summary};
 
 % =====================================================================
-% TITLE — centred over the whole bento via calc midpoint
+% LU PANEL: 2-column compact Hyperparameters table
 % =====================================================================
-\coordinate (bentotop) at ($(LU.north west)!0.5!(RU.north east)$);
-\node[font=\Large\bfseries, color=acaPurpleLine, anchor=south]
-  at ($(bentotop)+(0,0.55)$) {Generic Model Card: An Example};
-\node[font=\small, color=acaGreyLine, anchor=south]
-  at ($(bentotop)+(0,0.2)$)
-  {Author et al., Venue 2026 \quad|\quad Pretrained on Dataset X};
-
-% =====================================================================
-% LU PANEL: Hyperparameters table — internals re-anchored to LU.center
-% =====================================================================
-% Local frame: origin at LU.center. Table block built in local coords so
-% it travels with the zone. Original colW=8.7, rowH=0.28, 9 rows.
-\begin{scope}[shift={(LU.center)}]
-  \def\colW{8.7}\def\rowH{0.28}
-  \def\tabdata{%
-    Architecture/Transformer,%
-    Layers/24,%
-    Hidden d/1024,%
-    Heads/16,%
-    Head dim/64,%
-    FFN dim/4096,%
-    Context/2048,%
-    Vocab/32000,%
-    Params/350M%
-  }
-  \newcount\rowcount \rowcount=0
-  \foreach \k/\v in \tabdata { \global\advance\rowcount by 1 }
-  \edef\nrows{\the\rowcount}
-  \pgfmathsetmacro\tabH{\nrows * \rowH}
-  % Centre the table block: vertically nudge down a touch to clear title.
+\begin{scope}[shift={($(LU.center)+(0,-0.32)$)}]
+  \def\colW{8.6}\def\rowH{0.44}
   \pgfmathsetmacro\xL{-\colW/2}
-  \pgfmathsetmacro\yTop{\tabH/2 - 0.30}
-  \draw[acaTealLine, line width=0.5pt]
-    (\xL, \yTop - \tabH) rectangle (\xL + \colW, \yTop);
-  \foreach [count=\idx] \k/\v in \tabdata {
-    \pgfmathsetmacro\ypos{\yTop - (\idx - 1) * \rowH}
-    \pgfmathsetmacro\altfill{int(mod(\idx,2))}
-    \ifnum\altfill=0
-      \fill[acaTealBg!50] (\xL, \ypos - \rowH) rectangle (\xL + \colW, \ypos);
+  \pgfmathsetmacro\yTop{1.10}
+  \fill[white, rounded corners=3pt] (\xL, \yTop - 5*\rowH) rectangle (\xL + \colW, \yTop);
+  \draw[acaTealLine!50, line width=0.55pt, rounded corners=3pt] (\xL, \yTop - 5*\rowH) rectangle (\xL + \colW, \yTop);
+  \foreach [count=\idx] \kA/\vA/\kB/\vB in {
+    Backbone/Transformer/Layers/24,
+    Hidden $d$/1024/Attn Heads/16,
+    FFN Dim/4096/Head Dim/64,
+    Context/8192/Vocab Size/32K,
+    Params/350M/Precision/BF16%
+  } {
+    \pgfmathsetmacro\ypos{\yTop - (\idx - 1)*\rowH}
+    \pgfmathtruncatemacro\alt{int(mod(\idx,2))}
+    \ifnum\alt=0
+      \fill[acaTealFill] (\xL+0.02, \ypos-\rowH) rectangle (\xL+\colW-0.02, \ypos);
     \fi
-    \node[anchor=west, font=\scriptsize, color=acaGreyLine]
-      at (\xL + 0.30, \ypos - \rowH/2) {\k};
-    \node[anchor=east, font=\scriptsize\bfseries, color=acaTealLine]
-      at (\xL + \colW - 0.30, \ypos - \rowH/2) {\v};
+    \node[anchor=west, font=\sffamily\scriptsize, text=inkSub] at (\xL+0.25, \ypos-\rowH/2) {\kA};
+    \node[anchor=east, font=\sffamily\scriptsize\bfseries, text=acaTealLine] at (-0.25, \ypos-\rowH/2) {\vA};
+    \node[anchor=west, font=\sffamily\scriptsize, text=inkSub] at (0.30, \ypos-\rowH/2) {\kB};
+    \node[anchor=east, font=\sffamily\scriptsize\bfseries, text=acaTealLine] at (\xL+\colW-0.25, \ypos-\rowH/2) {\vB};
   }
+  \draw[acaTealLine!35, line width=0.4pt] (0, \yTop - 5*\rowH) -- (0, \yTop);
 \end{scope}
 
 % =====================================================================
-% RU PANEL: Benchmark bar chart — internals re-anchored to RU.center
+% RU PANEL: Benchmark bar chart
 % =====================================================================
-\begin{scope}[shift={(RU.center)}]
-  % Local chart frame: width \bcW, height \bcH, baseline at \yBase.
-  \def\bcW{8.5}\def\bcH{2.3}
-  \pgfmathsetmacro\xBase{-\bcW/2}
-  \pgfmathsetmacro\yBase{-1.0}
-  \draw[acaGreyLine, line width=0.4pt] (\xBase, \yBase) -- (\xBase + \bcW, \yBase);
-  \draw[acaGreyLine, line width=0.4pt] (\xBase, \yBase) -- (\xBase, \yBase + \bcH);
+\begin{scope}[shift={($(RU.center)+(0.15,-0.25)$)}]
+  \def\bcW{8.1}\def\bcH{2.15}
+  \pgfmathsetmacro\xB{-\bcW/2}
+  \pgfmathsetmacro\yB{-1.05}
+  \draw[inkMuted!70, line width=0.5pt] (\xB, \yB) -- (\xB+\bcW, \yB);
+  \draw[inkMuted!70, line width=0.5pt] (\xB, \yB) -- (\xB, \yB+\bcH);
   \foreach \pct in {0, 50, 100} {
-    \pgfmathsetmacro\ypos{\yBase + \bcH * \pct / 100}
-    \draw[acaGreyLine!25, line width=0.2pt]
-      (\xBase, \ypos) -- (\xBase + \bcW, \ypos);
-    \node[anchor=east, font=\tiny, color=acaGreyLine]
-      at (\xBase - 0.05, \ypos) {\pct};
+    \pgfmathsetmacro\yp{\yB + \bcH*\pct/100}
+    \draw[inkMuted!20, line width=0.3pt] (\xB, \yp) -- (\xB+\bcW, \yp);
+    \node[anchor=east, font=\sffamily\tiny, text=inkMuted] at (\xB-0.08, \yp) {\pct};
   }
-  % 6 bars: spacing 1.3, width 0.6, first bar centre at \xBase + 0.6.
-  \foreach \i/\name/\val in {1/MMLU/72.5, 2/HumanEval/38.4, 3/GSM8K/55.8,
-                            4/BBH/48.0, 5/MATH/22.3, 6/ARC/82.6} {
-    \pgfmathsetmacro\cx{\xBase + 0.6 + (\i - 1) * 1.3}
-    \pgfmathsetmacro\bh{\bcH * \val / 100}
-    \pgfmathsetmacro\bxL{\cx - 0.3}
-    \pgfmathsetmacro\bxR{\cx + 0.3}
-    \pgfmathsetmacro\btop{\yBase + \bh}
-    \fill[acaBlueFill] (\bxL, \yBase) rectangle (\bxR, \btop);
-    \draw[acaBlueLine, line width=0.4pt] (\bxL, \yBase) rectangle (\bxR, \btop);
-    \node[font=\tiny\bfseries, color=acaBlueLine, anchor=south]
-      at (\cx, \btop + 0.02) {\val};
-    \node[font=\tiny, color=acaGreyLine, anchor=north]
-      at (\cx, \yBase - 0.05) {\name};
+  \foreach \i/\name/\val in {1/MMLU/72.5, 2/HumanEval/54.4, 3/GSM8K/68.8, 4/BBH/58.0, 5/MATH/42.3, 6/ARC-C/84.6} {
+    \pgfmathsetmacro\cx{\xB + 0.72 + (\i - 1)*1.32}
+    \pgfmathsetmacro\bh{\bcH*\val/100}
+    \fill[vizBlue!75] (\cx-0.30, \yB) rectangle (\cx+0.30, \yB+\bh);
+    \draw[acaBlueLine, line width=0.45pt] (\cx-0.30, \yB) rectangle (\cx+0.30, \yB+\bh);
+    \node[font=\sffamily\tiny\bfseries, text=inkMain, anchor=south] at (\cx, \yB+\bh+0.03) {\val};
+    \node[font=\sffamily\tiny, text=inkSub, anchor=north] at (\cx, \yB-0.05) {\name};
   }
 \end{scope}
 
 % =====================================================================
-% HERO PANEL: 3 internal sub-zones — all re-anchored to HERO.center
+% HERO PANEL: 3 sub-zones (Stack | Attention Heatmap | Formula Cards)
 % =====================================================================
-% Hero internal layout (local coords, origin at HERO.center):
-%   Left:   sub-module stack
-%   Middle: attention heatmap (centred at local x=0)
-%   Right:  2 formula boxes
-\begin{scope}[shift={(HERO.center)}]
-  % --- Left: sub-module stack (4 boxes), centred near local x=-7 ---
-  \def\lx{-7.0}
-  \node[base box, fill=white, draw=acaPurpleLine, text=acaPurpleLine,
-        minimum width=4.5cm] (h1) at (\lx, 1.0) {Input Embedding};
-  \node[base box, fill=acaPurpleBg, draw=acaPurpleLine, text=acaPurpleLine,
-        minimum width=4.5cm, minimum height=0.65cm] (h2) at (\lx, 0.3)
-    {Multi-Head Attention};
-  \node[base box, fill=white, draw=acaPurpleLine, text=acaPurpleLine,
-        minimum width=4.5cm] (h3) at (\lx, -0.4) {Add \& Norm};
-  \node[base box, fill=acaPurpleBg, draw=acaPurpleLine, text=acaPurpleLine,
-        minimum width=4.5cm, minimum height=0.65cm] (h4) at (\lx, -1.1)
-    {Feed-Forward Network};
+\begin{scope}[shift={($(HERO.center)+(0,-0.25)$)}]
+  % Left: vertical sub-module stack with clean `arrow short`
+  \node[ibox, fill=white, draw=acaPurpleLine, minimum width=4.8cm] (h1) at (-6.6, 1.15) {\textbf{Input Embedding + RoPE}};
+  \node[ibox, fill=acaPurpleFill, draw=acaPurpleLine, minimum width=4.8cm, below=0.35cm of h1] (h2) {\textbf{Grouped-Query Attention}};
+  \node[ibox, fill=white, draw=acaPurpleLine, minimum width=4.8cm, below=0.35cm of h2] (h3) {Pre-RMSNorm + Residual};
+  \node[ibox, fill=acaPurpleFill, draw=acaPurpleLine, minimum width=4.8cm, below=0.35cm of h3] (h4) {\textbf{SwiGLU Feed-Forward}};
   \foreach \a/\b in {h1/h2, h2/h3, h3/h4} {
-    \draw[-{Stealth[length=3pt]}, line width=0.4pt, color=acaGreyLine,
-          shorten >=1pt, shorten <=1pt]
-      (\a.south) -- (\b.north);
+    \draw[arrow short, color=acaPurpleLine] (\a.south) -- (\b.north);
   }
 
-  % --- Middle: attention heatmap, centred at local x=0 ---
-  \def\cs{0.32}\def\N{8}
-  \pgfmathsetmacro\xH{-\N*\cs/2}
-  \pgfmathsetmacro\yH{\N*\cs/2}
-  \foreach \i in {1,...,\N} {
-    \foreach \j in {1,...,\N} {
-      \pgfmathsetmacro\val{exp(-abs(\i-\j)/2.5)*100}
-      \pgfmathsetmacro\val{int(\val)}
-      \pgfmathsetmacro\cx{\xH + (\j - 0.5) * \cs}
-      \pgfmathsetmacro\cy{\yH - (\i - 0.5) * \cs}
-      \fill[cellHi!\val!cellLo]
-        (\cx - \cs/2, \cy - \cs/2) rectangle (\cx + \cs/2, \cy + \cs/2);
-    }
+  % Center: 8x8 Attention Matrix
+  \def\cs{0.31}\def\N{8}
+  \pgfmathsetmacro\xH{-\N*\cs/2 - 0.35}
+  \pgfmathsetmacro\yH{\N*\cs/2 + 0.05}
+  \foreach \i in {1,...,\N}\foreach \j in {1,...,\N}{
+    \pgfmathtruncatemacro\val{int(exp(-abs(\i-\j)/2.3)*95)}
+    \fill[heatHi!\val!heatLo]
+      ({\xH + (\j-1)*\cs}, {\yH - \i*\cs}) rectangle ++(\cs, \cs);
   }
-  \draw[step=\cs cm, acaGreyLine!30, line width=0.15pt]
-    (\xH, \yH) grid (\xH + \N*\cs, \yH - \N*\cs);
-  \draw[acaPurpleLine, line width=0.5pt]
-    (\xH, \yH) rectangle (\xH + \N*\cs, \yH - \N*\cs);
+  \draw[inkMuted!25, line width=0.2pt] (\xH, \yH-\N*\cs) grid[step=\cs cm] (\xH+\N*\cs, \yH);
+  \draw[acaPurpleLine, line width=0.65pt] (\xH, \yH-\N*\cs) rectangle (\xH+\N*\cs, \yH);
+  \node[font=\sffamily\tiny, text=inkMuted, anchor=north] at (\xH+\N*\cs/2, \yH-\N*\cs-0.06) {Attention Map ($8{\times}8$)};
 
-  % --- Right: 2 formula boxes, centred near local x=6.25 ---
-  \def\rx{6.25}
-  \node[rectangle, rounded corners=3pt, fill=acaPurpleBg,
-        draw=acaPurpleLine, line width=0.5pt, inner sep=4pt,
-        align=center, text=acaPurpleLine, minimum width=6.0cm]
-    (form1) at (\rx, 0.8)
-    {{\scriptsize\bfseries Scaled Dot-Product}\\[2pt]
-     $\scriptstyle\text{Attn}(Q,K,V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) V$};
-  \node[rectangle, rounded corners=3pt, fill=white,
-        draw=acaPurpleLine, line width=0.5pt, inner sep=4pt,
-        align=center, text=acaPurpleLine, minimum width=6.0cm]
-    (form2) at (\rx, -0.9)
-    {{\scriptsize\bfseries FFN}\\[2pt]
-     $\scriptstyle\text{FFN}(x) = W_2 \cdot \text{ReLU}(W_1 x + b_1) + b_2$};
+  % Right: 2 formula cards
+  \node[ibox, fill=white, draw=acaPurpleLine!80, text width=6.1cm, minimum height=1.22cm]
+    at (5.8, 0.72)
+    {{\scriptsize\bfseries\color{acaPurpleLine} Scaled Dot-Product Attention}\\[3pt]
+     $\scriptstyle\mathrm{Attn}(Q,K,V) = \mathrm{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$};
+  \node[ibox, fill=white, draw=acaPurpleLine!80, text width=6.1cm, minimum height=1.22cm]
+    at (5.8, -0.78)
+    {{\scriptsize\bfseries\color{acaPurpleLine} SwiGLU Feed-Forward}\\[3pt]
+     $\scriptstyle\mathrm{SwiGLU}(x) = \big(\mathrm{SiLU}(xW_1) \odot xW_2\big) W_3$};
 \end{scope}
 
 % =====================================================================
-% LD PANEL: Pipeline — internals re-anchored to LD.center
+% LD PANEL: Serving Latency Breakdown (distinct info from Hero!)
 % =====================================================================
-\begin{scope}[shift={(LD.center)}]
-  % 5 boxes centred horizontally about local x=0. Pitch 1.85, width 1.65.
-  % First-box offset so the 5-box block is symmetric: -(5-1)/2 * pitch.
-  \foreach \i/\name/\col in {1/Input/acaTealLine, 2/Embed/acaBlueLine,
-                            3/Encode/acaPurpleLine, 4/Decode/acaOrangeLine,
-                            5/Output/acaGreenLine} {
-    \pgfmathsetmacro\cx{(\i - 3) * 1.85}
-    \node[rectangle, rounded corners=3pt, fill=white, draw=\col,
-          line width=0.5pt, font=\scriptsize\bfseries, text=\col,
-          minimum width=1.65cm, minimum height=0.55cm]
-      (pip\i) at (\cx, 0.25) {\name};
+\begin{scope}[shift={($(LD.center)+(0,-0.22)$)}]
+  \foreach \i/\name/\ms/\col in {1/Prefill/18ms/acaBlueLine, 2/KV-Cache/6ms/acaTealLine,
+                                 3/GQA/11ms/acaPurpleLine, 4/SwiGLU/9ms/acaOrangeLine,
+                                 5/Sample/3ms/acaGreenLine} {
+    \pgfmathsetmacro\cx{(\i - 3)*1.78}
+    \node[ibox, fill=white, draw=\col, minimum width=1.42cm, minimum height=0.82cm]
+      (lat\i) at (\cx, 0.15) {{\scriptsize\bfseries\color{\col}\name}\\[1pt]{\tiny\color{inkSub}\ms}};
   }
   \foreach \a/\b in {1/2, 2/3, 3/4, 4/5} {
-    \draw[-{Stealth[length=3pt]}, line width=0.4pt, color=acaGreyLine,
-          shorten >=1pt, shorten <=1pt]
-      (pip\a.east) -- (pip\b.west);
+    \draw[arrow short] (lat\a.east) -- (lat\b.west);
   }
-  \node[font=\scriptsize\itshape, color=acaGreyLine, anchor=north]
-    at (0, -0.55) {5-stage processing};
+  \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (0, -0.45)
+    {Total TTFT: \textbf{47 ms} on A100-80G (batch = 1, seq = 4K)};
 \end{scope}
 
 % =====================================================================
-% RD PANEL: Metric cards — internals re-anchored to RD.center
+% RD PANEL: Key Efficiency Metric Cards
 % =====================================================================
-\begin{scope}[shift={(RD.center)}]
-  \node[draw=acaGreenLine, fill=white, rounded corners=4pt,
-        line width=0.6pt, minimum width=3.5cm, minimum height=1.2cm,
-        align=center, inner sep=4pt]
-    at (-2.5, 0.25)
-    {{\large\bfseries\color{acaGreenLine} 72.5\%}\\[1pt]
-     {\scriptsize\color{acaGreyLine} Average benchmark}};
-  \node[draw=acaOrangeLine, fill=white, rounded corners=4pt,
-        line width=0.6pt, minimum width=3.5cm, minimum height=1.2cm,
-        align=center, inner sep=4pt]
-    at (2.5, 0.25)
-    {{\large\bfseries\color{acaOrangeLine} 350M}\\[1pt]
-     {\scriptsize\color{acaGreyLine} Parameters}};
-  \node[font=\scriptsize\itshape, color=acaGreyLine, anchor=north]
-    at (0, -0.65) {SOTA on 4/6 benchmarks};
+\begin{scope}[shift={($(RD.center)+(0,-0.22)$)}]
+  \node[ibox, fill=white, draw=acaGreenLine, line width=0.9pt, minimum width=3.9cm, minimum height=1.35cm]
+    at (-2.25, 0.15)
+    {{\large\bfseries\color{acaGreenLine} 63.4\%}\\[2pt]{\scriptsize\color{inkSub} 6-Benchmark Avg.}};
+  \node[ibox, fill=white, draw=acaOrangeLine, line width=0.9pt, minimum width=3.9cm, minimum height=1.35cm]
+    at (2.25, 0.15)
+    {{\large\bfseries\color{acaOrangeLine} 2.8$\times$}\\[2pt]{\scriptsize\color{inkSub} KV-Cache Reduction}};
+  \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at (0, -0.68)
+    {Pareto-optimal accuracy-to-memory frontier under 350M budget};
 \end{scope}
 
 % =====================================================================
-% LEGEND strip — anchored below the bottom row (tracks LD/RD)
+% TITLE — centered via calc midpoint
 % =====================================================================
-\coordinate (legL) at ($(LD.south west)+(1.0,-0.6)$);
-\node[font=\scriptsize\bfseries, color=acaGreyLine, anchor=east]
-  at (legL) {Legend:};
-\foreach \i/\col/\lab in {%
-  1/acaTealLine/Hyperparams,%
-  2/acaBlueLine/Benchmarks,%
-  3/acaPurpleLine/Hero,%
-  4/acaGoldLine/Pipeline,%
-  5/acaGreenLine/Metrics%
-} {
-  \coordinate (lsw) at ($(legL)+(0.5,0)+(\i*4.0-4.0,0)$);
-  \fill[\col] ($(lsw)+(0,-0.1)$) rectangle ($(lsw)+(0.25,0.1)$);
-  \node[anchor=west, font=\tiny, color=acaGreyLine]
-    at ($(lsw)+(0.3,0)$) {\lab};
-}
+\coordinate (bentoTop) at ($(LU.north west)!0.5!(RU.north east)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+  at ($(bentoTop)+(0,0.58)$) {Compact Foundation Model Card \& Architecture Overview};
+\node[font=\sffamily\scriptsize, text=inkMuted, anchor=south]
+  at ($(bentoTop)+(0,0.22)$) {Central Hero Backbone Paired with Configuration, Benchmarks, and Serving Efficiency};
 
 \end{tikzpicture}
 \end{document}
