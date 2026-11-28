@@ -83,17 +83,17 @@
 ```latex
 participant/.style={rectangle, rounded corners=4pt, align=center,
     minimum height=1.1cm, minimum width=2.8cm,
-    drop shadow={opacity=0.15}, thick, font=\small\bfseries},
-msg/.style={-{Stealth[scale=1.0]}, thick, color=#1},
+    line width=0.9pt, font=\small\bfseries},
+msg/.style={arrow, color=#1},
 tag/.style={font=\footnotesize, inner sep=2pt, rounded corners=1pt},
 % ⚠️ tag 默认无背景（透明），只有当标签确实与生命线重叠且影响可读性时，
 % 才加 fill=white, fill opacity=0.85。大多数消息标签在箭头上方，不需要白底。
-phase/.style={font=\small\bfseries, text=drawRedLine, fill=drawRedFill,
-    inner sep=5pt, rounded corners=3pt, draw=drawRedLine, thick},
+phase/.style={font=\small\bfseries, text=drawRedLine!80!black, fill=drawRedFill,
+    inner sep=5pt, rounded corners=3pt, draw=drawRedLine, line width=0.85pt},
 lifeline/.style={dashed, thick, color=#1!80},  % ≥!80，!60在浅色背景上不可见
 activation/.style={fill=#1!30, draw=#1!80, thick, rounded corners=1pt,
     minimum width=0.45cm},  % 宽度≥0.4cm，0.3cm在300dpi下几乎不可见
-selfcall/.style={-{Stealth[scale=0.9]}, thick, rounded corners=3pt, color=#1},
+selfcall/.style={arrow short, rounded corners=3pt, color=#1},
 note/.style={rectangle, rounded corners=3pt, draw=drawGreyLine!60, fill=drawYellowFill,
     align=left, font=\footnotesize, inner sep=6pt, text width=3.8cm},
 ```

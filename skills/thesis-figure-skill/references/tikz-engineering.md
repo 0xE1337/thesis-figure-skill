@@ -69,7 +69,7 @@
 - **语言一致**：默认跟随用户输入语言（中文论文全中文 UI 标签 + 标准英文术语/公式；英文论文全英文），不随意加括号中英双写。
 - **印刷字号与撑框上限**：
   - 先定目标印刷宽 `W_print`（学位论文正文 15–16cm，双栏单栏 ~8cm，整页横图 ~22cm）。
-  - 印刷等效最小正文 ≥ 7pt（英文 ≥ 6.5pt）；画布定好后嫌字小应**缩画布或删冗余**，禁止全局盲目放大字号。
+  - 印刷等效最小正文 ≥ 7pt（英文 ≥ 6.5pt）；**画布宽 > 20cm 且目标印刷 15.5cm 时，框内正文宜从 `\footnotesize` 起步、框标题用 `\small\bfseries`**，减少 `\scriptsize`/`\tiny` 防止缩印后偏小。画布定好后嫌字小应**缩画布或删冗余**，禁止全局盲目放大字号。
   - 节点内单行文字渲染宽度 ≤ 框内宽 **80%–85%**，超出则缩短文案、换行或微扩框宽。
 
 ---
@@ -80,6 +80,7 @@
 |---|---|---|
 | CJK 节点加 `rotate=90` | 渲染成不可读色块 | 所有中文保持水平；竖排改多行堆叠或放侧栏水平排版 |
 | `\texttt{...中文...}` | 报错或 Missing character | `\texttt` 仅包纯英文代码/标识符 |
+| Unicode 圈号 `①②③`（粗体） | Windows `Arial Bold` 报 Missing character | 改用 `(1)(2)` 或 TikZ `circle` 编号徽章节点 |
 | `\usepackage{ucharclasses}` | TikZ 节点中英混排缺字 | 禁用，使用 `ctex` + `fontspec` |
 | `\pgfmathsetmacro` 在 `\foreach` 内自增 | 循环外重置失效 | 用 `\foreach [count=\i] \v in {...}` |
 | `plot coordinates {\foreach ...}` | PGF 不展开循环 | 先 `\foreach` 建命名 `\coordinate (p\i)` 再连线，或显式坐标 |

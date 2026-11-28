@@ -1151,6 +1151,7 @@ def _format_report(
     meta: dict[str, Any],
     png_path: Path | None,
     as_json: bool,
+    verbose: bool = False,
 ) -> int:
     hard_errors = [i for i in issues if i.level == "ERROR" and not i.candidate]
     cand_errors = [i for i in issues if i.level == "ERROR" and i.candidate]
@@ -1184,19 +1185,21 @@ def _format_report(
         for i in hard_errors:
             loc = f"L{i.line} " if i.line else ""
             print(f"  [ERROR:{i.category}] {loc}{i.message}")
-        for i in cand_errors[:10]:
+        shown_cands = cand_errors if verbose else cand_errors[:10]
+        for i in shown_cands:
             print(f"  [CAND:{i.category}] {i.message}")
-        if len(cand_errors) > 10:
-            print(f"  ... ({len(cand_errors) - 10} more candidates)")
-        for i in warnings[:8]:
+        if not verbose and len(cand_errors) > 10:
+            print(f"  ... ({len(cand_errors) - 10} more candidates; pass --verbose to list all)")
+        shown_warns = warnings if verbose else warnings[:8]
+        for i in shown_warns:
             loc = f"L{i.line} " if i.line else ""
             print(f"  [WARN:{i.category}] {loc}{i.message}")
-        if len(warnings) > 8:
-            print(f"  ... ({len(warnings) - 8} more warnings)")
+        if not verbose and len(warnings) > 8:
+            print(f"  ... ({len(warnings) - 8} more warnings; pass --verbose to list all)")
 
-    if hard_errors or cand_errors:
+    if hard_errors:
         return 2
-    if warnings:
+    if cand_errors:
         return 1
     return 0
 
@@ -1207,7 +1210,7 @@ def cmd_lint(args: argparse.Namespace) -> int:
         print(f"ERROR: file not found: {tex}", file=sys.stderr)
         return 2
     issues = lint_tex(tex)
-    return _format_report(str(tex), issues, {}, None, args.json)
+    return _format_report(str(tex), issues, {}, None, args.json, verbose=args.verbose)
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -1216,7 +1219,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         print(f"ERROR: file not found: {pdf}", file=sys.stderr)
         return 2
     issues, meta = check_pdf(pdf, print_width_cm=args.print_width, min_print_pt=args.min_print_pt)
-    return _format_report(str(pdf), issues, meta, None, args.json)
+    return _format_report(str(pdf), issues, meta, None, args.json, verbose=args.verbose)
 
 
 def cmd_build(args: argparse.Namespace) -> int:
@@ -1240,7 +1243,16 @@ def cmd_build(args: argparse.Namespace) -> int:
             png_out = Path(args.out).resolve() if args.out else tex.with_suffix(".png")
             render_pdf_to_png(pdf_path, png_out, dpi=args.dpi)
 
-    return _format_report(tex.name, all_issues, meta, png_out, args.json)
+    if args.clean:
+        for ext in (".aux", ".log", ".out", ".pdf"):
+            tmp_f = tex.with_suffix(ext)
+            if tmp_f.exists():
+                try:
+                    tmp_f.unlink()
+                except OSError:
+                    pass
+
+    return _format_report(tex.name, all_issues, meta, png_out, args.json, verbose=args.verbose)
 
 
 # =====================================================================
@@ -1318,7 +1330,7 @@ def cmd_pack(args: argparse.Namespace) -> int:
     out_path = Path(args.output).resolve() if args.output else skill_dir.parent.parent / "thesis-figure-skill.skill"
 
     skip_dirs = {"__pycache__", ".git", ".pytest_cache", "tmp"}
-    skip_exts = {".pyc", ".aux", ".log", ".out", ".fls", ".fdb_latexmk", ".synctex.gz"}
+    skip_exts = {".pyc", ".aux", ".log", ".out", ".fls", ".fdb_latexmk", ".synctex.gz", ".pdf"}
 
     count = 0
     with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -1352,6 +1364,7 @@ def main() -> int:
 
     p_lint = sub.add_parser("lint", help="Pre-compile static check on .tex")
     p_lint.add_argument("file")
+    p_lint.add_argument("-v", "--verbose", action="store_true", help="Show all warnings/candidates without truncation")
     p_lint.add_argument("--json", action="store_true")
     p_lint.set_defaults(func=cmd_lint)
 
@@ -1359,6 +1372,7 @@ def main() -> int:
     p_chk.add_argument("file")
     p_chk.add_argument("--print-width", type=float, default=15.5)
     p_chk.add_argument("--min-print-pt", type=float, default=6.0)
+    p_chk.add_argument("-v", "--verbose", action="store_true", help="Show all warnings/candidates without truncation")
     p_chk.add_argument("--json", action="store_true")
     p_chk.set_defaults(func=cmd_check)
 
@@ -1369,6 +1383,8 @@ def main() -> int:
     p_bld.add_argument("--print-width", type=float, default=15.5)
     p_bld.add_argument("--min-print-pt", type=float, default=6.0)
     p_bld.add_argument("--no-render", action="store_true")
+    p_bld.add_argument("--clean", action="store_true", help="Delete temp .pdf/.aux/.log beside .tex after rendering PNG")
+    p_bld.add_argument("-v", "--verbose", action="store_true", help="Show all warnings/candidates without truncation")
     p_bld.add_argument("--json", action="store_true")
     p_bld.set_defaults(func=cmd_build)
 

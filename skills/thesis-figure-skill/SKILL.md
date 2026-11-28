@@ -8,10 +8,11 @@ description: |
 # Thesis Figure Skill — 顶会级学术配图生成
 
 把论文方法、系统架构、协议流程或参考截图转化为**审稿人 5 秒看懂且记住**的学术矢量图。
-核心纪律：**按构造布局（无手算宏观坐标）+ 现代顶会无阴影审美 + 跨平台无衬线字体 + 单命令零 Token 几何硬闸门**。
+核心纪律：**按构造布局（无手算宏观坐标）+ 标准 draw.io 经典无阴影审美 + 跨平台无衬线字体 + 单命令零 Token 几何硬闸门**。
 
 - **默认输出 LaTeX/TikZ**（矢量嵌入论文、公式精确、风格统一）。**严禁**用 Python/matplotlib 或 HTML/SVG 替代。
 - **仅当**用户明确要求“可拖拽编辑 / draw.io / 渐变 3D 汇报路线图”时，转入 draw.io 分支并按需加载 `references/drawio-modes.md`。
+- **路径基准**：下文中所有 `scripts/...` 与 `references/...` 均相对于**本 `SKILL.md` 所在目录（记作 `<SKILL_DIR>`）**；跨目录执行时请补全 `<SKILL_DIR>/scripts/figtool.py`。
 
 ---
 
@@ -20,7 +21,7 @@ description: |
 ### Step 0：环境探测（每会话首次执行一次）
 
 ```bash
-python scripts/figtool.py env
+python <SKILL_DIR>/scripts/figtool.py env
 ```
 
 - `xelatex` 缺失：提示用户安装 TeX Live（macOS/Linux）或 MiKTeX（Windows），不擅自安装。
@@ -67,13 +68,13 @@ python scripts/figtool.py env
 ### Step 3：单命令硬闸门编译与几何质检
 
 ```bash
-python scripts/figtool.py build <file.tex> --print-width 15.5
+python <SKILL_DIR>/scripts/figtool.py build <file.tex> --print-width 15.5
 ```
 
 一条命令零 Token 完成全套检查：
 `静态 lint（微斜线/箭头规范/CJK 地雷）→ xelatex 编译 → Missing character & 宋体退化核验 → PyMuPDF 几何防重叠（文字互叠/溢出/穿删/撞框线/歪斜连线/子框超区/撑框比例）→ 高分 PNG 渲染`。
 
-- 若 `hard_errors > 0`：根据报错行号与坐标一次性集中修完所有硬错误，重跑 `build` 直至 `hard_errors = 0`。
+- **退出码语义**：`0` = `PASS / WARN`（0 硬错误、0 候选）；`1` = `CHECK_CANDIDATES`（0 硬错误，仅需在 Step 4 目检候选区，可加 `--verbose` 展开全部候选）；`2` = `FAIL`（`hard_errors > 0`，必须按行号与坐标集中修完重跑直至 `hard_errors = 0`）。
 
 ---
 
@@ -83,7 +84,7 @@ python scripts/figtool.py build <file.tex> --print-width 15.5
 
 - **异常导向输出**：**只列出实际发现的缺陷与单类最小修补方案**，无问题的维度不写流水账证明。
 - **单点最小修补**：每轮只修一类问题，优先微调间距常量或 `text width`，重跑 `figtool.py build` 验证无回归（同一缺陷连续 2 轮未修好则换布局/路由思路）。
-- **复刻参考图**：额外运行 `python scripts/figtool.py diff <ref.png> <out.png>`，针对 SSIM < 0.85 的区域定向微调。
+- **复刻参考图**：额外运行 `python <SKILL_DIR>/scripts/figtool.py diff <ref.png> <out.png>`，针对 SSIM < 0.85 的区域定向微调。
 - **可选独立复审**：仅当**复杂从零原创图**或用户要求终稿严审、且当前宿主支持独立子 Agent 时，可追加派发 **1 个**空白上下文视觉挑刺子 Agent 看 PNG 复核。
 - **交付用户终审**：所有真缺陷清零后，直接将最终渲染 PNG 和 `.tex` 路径呈现给用户把关。
 
@@ -107,4 +108,4 @@ python scripts/figtool.py build <file.tex> --print-width 15.5
 | draw.io 路线图 / 科研展示图分支 | `references/drawio-modes.md` |
 | 沉淀入库（将 `.tex` 存为新骨架） | `references/save-skeleton.md` |
 
-> **维护者回归测试**（仅修改本 Skill 时运行，画图时不跑）：`python references/eval/runner.py`；重打包分发包：`python scripts/figtool.py pack`。
+> **维护者回归测试**（仅修改本 Skill 时运行，画图时不跑）：`python <SKILL_DIR>/references/eval/runner.py`；重打包分发包：`python <SKILL_DIR>/scripts/figtool.py pack`。

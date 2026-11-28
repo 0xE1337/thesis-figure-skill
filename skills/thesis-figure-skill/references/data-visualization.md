@@ -2,15 +2,17 @@
 
 当图表中需要嵌入信号波形、频谱柱状图、热力图矩阵等数据可视化元素时，使用以下 TikZ 原生模板。不需要 pgfplots——纯 TikZ 的 `\draw plot` 和 `\fill` 足够绘制学术级可视化。
 
-## 🔴 承载真实数字时的正确性铁律（借鉴 nature-figure QA，最优先）
+## 🔴 承载数据时的正确性铁律（最优先）
 
-bar-chart / heatmap / scatter / confusion-matrix / metrics-card 等承载**真实数字**（论文 benchmark、用户给的数据）时，hardcode 坐标极易和数字对不上——这是几何 checker 抓不到、只能靠语义自检的 bug：
+bar-chart / heatmap / scatter / confusion-matrix / metrics-card 等嵌入数据微图时，hardcode 坐标极易和数字对不上——这是几何 checker 抓不到、只能靠语义自检的 bug：
 
-1. **数字必须有出处**：来自论文 / 用户提供的数据，**禁止臆造、凑数、用"看起来合理"的假值**。拿不到真实值 → 写占位 `[TODO: 数值]` 并问用户，不要编。
-2. **视觉编码必须 ∝ 数值**：柱高 ∝ 数值、热力图格深浅 ∝ 数值、散点坐标 = 真实数据点、混淆矩阵格 = 真实计数。**渲染后逐一核对**：最高的柱对应最大的数？两个相近值的柱高肉眼也相近？归一化基准对不对（别拿 0–100 画 80–95 的窄带，见 dynamic y-axis）？
-3. **坐标 / 参数满足约束**：几何 / 数学示意（椭圆曲线、向量、相图）里给的坐标必须满足声明的方程——R3-38 教训（原仅限数学图）推广到**所有承载数字的嵌入图**。
+1. **真实数据 vs 概念示意分清**：
+   - 用户提供了真实实验数据 / 论文 benchmark 时，**严禁篡改、臆造或凑数**；若用户明确要求展示真实实验结果但缺少数值，写占位 `[TODO: 数值]` 并询问用户。
+   - 若用户要求从零绘制**概念型方法总览图**并附定量对比示意面板且未提供实验表，允许使用数学自洽的示例数值确保成图完整，并在最终交付文案中注明“示意数值，可直接替换为论文实测数据”。
+2. **视觉编码必须 ∝ 数值**：柱高 ∝ 数值、热力图格深浅 ∝ 数值、散点坐标 = 数据点、混淆矩阵格 = 实际计数。**渲染后逐一核对**：最高的柱对应最大的数？两个相近值的柱高肉眼也相近？归一化基准对不对（窄带指标如 80–95 使用动态 y 轴而非从 0 拉扁）？
+3. **坐标 / 参数满足约束**：几何 / 数学示意（椭圆曲线、向量、相图）里给的坐标必须满足声明的方程。
 
-**归属**：这是 ④.5 **语义检查**的一部分；mode C 的 `semantic` 镜头要"独立重算图里所有数字"正是为此。geometry checker（validator / overlap）对"数字画错但几何没重叠"完全失明。
+**归属**：这是 Step 4 **语义与数据自洽镜头**的核心检查项（几何 checker 无法抓出“数字对不上但没重叠”的错误）。
 
 ## 字号区间（下限与上限，双向）
 
@@ -36,7 +38,6 @@ bar-chart / heatmap / scatter / confusion-matrix / metrics-card 等承载**真�
 
 > ⚠️ 实测教训：把「加大框尺寸，不要缩小字」当成无条件指令，在画布已定的图上
 > 导致正文 +23%、区标题 +38% 而画布纹丝不动，每个框单看都更清楚、合起来全部顶满边框。
-> 详见 `lessons.md`「字号单向棘轮」条。
 
 ## 坐标轴标签防重叠（最高频问题）
 
@@ -45,10 +46,10 @@ bar-chart / heatmap / scatter / confusion-matrix / metrics-card 等承载**真�
 | 重叠类型 | 表现 | 修复方法 |
 |---------|------|---------|
 | x 轴标题 vs x 轴刻度值 | "Iterations (×10³)" 和 "400" 挤在一起 | 标题加 `yshift=-6pt` 或 `-8pt` |
-| y 轴旋转标题 vs y 轴刻度值 | "Loss" 和 "0.5" 重叠 | 标题加 `xshift=-15pt` |
+| y 轴标题 vs y 轴刻度值 | "Loss" 和 "0.5" 重叠 | **优先水平置于 y 轴顶端上方**（`anchor=south`，中英文均安全；若为纯英文短词才可外移） |
 | 迷你图表 x 轴标签 vs 框外文字 | 框内 "Epoch" 和框外 "Local SGD" 重叠 | scope 整体上移 0.3cm，或框高度加大 |
 
-**生成代码时的强制动作**：每画一个坐标轴，立刻给轴标题加 shift——不要等渲染后才发现重叠。默认值：x 轴标题 `node[below, yshift=-5pt]`，y 轴标题 `node[left, xshift=-12pt, rotate=90]`。
+**生成代码时的强制动作**：每画一个坐标轴，立刻给轴标题留出偏移——默认：x 轴标题 `node[below, yshift=-5pt]`，y 轴标题水平放于轴顶端 `node[above=2pt]`（**严禁对含中文节点加 `rotate=90`**）。
 
 ## 嵌入可视化尺寸（关键规则）
 
@@ -112,11 +113,11 @@ scope shift x = box_center_x - viz_width / 2
 多条叠加正弦波，模拟时序信号：
 
 ```latex
-% 坐标轴
-\draw[-{Stealth[scale=0.7]}, thick] (0.6,0.5) -- (0.6,4.0)
-  node[left, font=\scriptsize, pos=0.5, rotate=90, anchor=south] {Amplitude};
-\draw[-{Stealth[scale=0.7]}, thick] (0.6,0.5) -- (5.2,0.5)
-  node[below, font=\scriptsize, pos=0.5] {Time};
+% 坐标轴（统一使用 tikz-template.tex 的 canonical axis_arr，禁止手写 Stealth[scale=...]）
+\draw[axis_arr] (0.6,0.5) -- (0.6,4.0)
+  node[above=2pt, font=\scriptsize] {Amplitude};
+\draw[axis_arr] (0.6,0.5) -- (5.2,0.5)
+  node[below=5pt, font=\scriptsize, pos=0.5] {Time};
 
 % 多色叠加波形（每条用不同颜色和频率参数）
 \draw[waveBlue, thick, smooth, samples=80, domain=0.8:5.0]
@@ -135,11 +136,11 @@ scope shift x = box_center_x - viz_width / 2
 ## 频谱柱状图（Bar Chart / Frequency Spectrum）
 
 ```latex
-% 坐标轴
-\draw[-{Stealth[scale=0.7]}, thick] (0.6,0.5) -- (0.6,4.0)
-  node[left, font=\scriptsize, pos=0.5, rotate=90, anchor=south] {Magnitude};
-\draw[-{Stealth[scale=0.7]}, thick] (0.6,0.5) -- (5.2,0.5)
-  node[below, font=\scriptsize, pos=0.5] {Frequency};
+% 坐标轴（使用 canonical axis_arr；标注引线用 arrow short / leader）
+\draw[axis_arr] (0.6,0.5) -- (0.6,4.0)
+  node[above=2pt, font=\scriptsize] {Magnitude};
+\draw[axis_arr] (0.6,0.5) -- (5.2,0.5)
+  node[below=5pt, font=\scriptsize, pos=0.5] {Frequency};
 
 % 柱状图（每根柱子一个 \fill 矩形）
 \fill[barBlue]   (0.90,0.5) rectangle (1.35,1.7);   % 低频
@@ -149,7 +150,7 @@ scope shift x = box_center_x - viz_width / 2
 % ... 逐渐递减
 
 % 标注最高峰
-\draw[-{Stealth[scale=0.7]}, thick, wavePurple]
+\draw[arrow short, color=wavePurple]
   (3.3,3.9) -- (2.4,3.65);
 \node[font=\scriptsize, text=wavePurple] at (3.5,4.05) {Peak};
 ```

@@ -18,7 +18,7 @@
 - 区域标题用带底色的圆角框放在区域上方，不用无框的裸文字
 
 **坐标系绘制**：
-- 轴线 `thick, -{Stealth}`，网格 `drawGreyLine!12, thin`
+- 轴线统一使用 `tikz-template.tex` 的 canonical `axis_arr`（禁止手写 `Stealth[scale=...]`），网格 `drawGreyLine!12, thin`
 - 网格画在 `background` 层，避免遮盖节点
 - 曲线用 `smooth, samples=80` 保证平滑，`domain` 必须精确控制避免曲线穿入其他区域
 
@@ -34,7 +34,7 @@
 
 当多个区域需要连接到底部共享区域（如公式框）时：
 - **禁止**用长距离斜向虚线直连——视觉混乱
-- **正确做法**：从上方区域的底部元素出发，先向下走短直线（0.3–0.5cm），再用 `-|` 或 `|-` 加 `rounded corners=5pt` 弯折到目标框的 `.north west` / `.north east`（连线圆角统一 5pt，见 `lessons.md` Part 1）
+- **正确做法**：从上方区域的底部元素出发，先向下走短直线（0.3–0.5cm），再用 `-|` 或 `|-` 加 `rounded corners=5pt` 弯折到目标框的 `.north west` / `.north east`（连线圆角统一 5pt，详见 `references/tikz-engineering.md`）
 - 连接线用半透明颜色（`drawBlueLine!60`），不能比主体内容还抢眼
 - 标注（如"配对运算""公共输入"）放在弯折起点旁，不放在连线中段
 
