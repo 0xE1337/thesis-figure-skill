@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" agent="thesis-figure-skill" version="24.7.17">
+  <diagram name="智慧农业物联网关键技术研究路线" id="smart-agri-iot-roadmap">
+    <mxGraphModel dx="1060" dy="1324" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1060" pageHeight="1324" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- ==================== LAYER 1: BACKGROUND CONTAINERS ==================== -->
+        <mxCell id="t1_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#A5D6A7;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="108" y="98" width="844" height="125" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#FFF8E1;strokeColor=#FFD54F;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="108" y="243" width="844" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#F1F8E9;strokeColor=#AED581;strokeWidth=1.8;dashed=1;dashPattern=8 5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="108" y="387" width="844" height="125" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#BDBDBD;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="108" y="599" width="844" height="375" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#81C784;strokeWidth=1.8;dashed=1;dashPattern=8 5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="127" y="673" width="256" height="284" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;fillColor=#F1F8E9;strokeColor=#AED581;strokeWidth=1.8;dashed=1;dashPattern=8 5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="402" y="673" width="256" height="284" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#81C784;strokeWidth=1.8;dashed=1;dashPattern=8 5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="677" y="673" width="256" height="284" as="geometry"/>
+        </mxCell>
+        <mxCell id="t5_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#E8F5E9;strokeColor=#A5D6A7;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="108" y="994" width="844" height="124" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== LAYER 2: SPINE CONNECTORS (EDGES) ==================== -->
+        <mxCell id="e_banner_t1" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=1.5;strokeColor=#558B2F;strokeWidth=2.5;endArrow=classic;endFill=1;endSize=8.2;" edge="1" parent="1" source="main_banner" target="t1_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_t1_t2" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=1.5;strokeColor=#558B2F;strokeWidth=2.5;endArrow=classic;endFill=1;endSize=8.2;" edge="1" parent="1" source="t1_bg" target="t2_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_t2_t3" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=1.5;strokeColor=#558B2F;strokeWidth=2.5;endArrow=classic;endFill=1;endSize=8.2;" edge="1" parent="1" source="t2_bg" target="t3_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_t3_bridge" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=1.5;strokeColor=#558B2F;strokeWidth=2.5;endArrow=classic;endFill=1;endSize=8.2;" edge="1" parent="1" source="t3_bg" target="bridge_banner">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_bridge_hero" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=1.5;strokeColor=#558B2F;strokeWidth=2.5;endArrow=classic;endFill=1;endSize=8.2;" edge="1" parent="1" source="bridge_banner" target="hero_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_hero_t5" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=1.5;strokeColor=#558B2F;strokeWidth=2.5;endArrow=classic;endFill=1;endSize=8.2;" edge="1" parent="1" source="hero_bg" target="t5_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== LAYER 3: FOREGROUND CONTENT ==================== -->
+        <!-- Main Title Banner -->
+        <mxCell id="main_banner" value="基于多源感知融合的智慧农业物联网关键技术研究" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#2E7D32;gradientColor=#43A047;gradientDirection=south;strokeColor=none;fontColor=#FFFFFF;fontSize=21;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="108" y="22" width="844" height="56" as="geometry"/>
+        </mxCell>
+
+        <!-- Left Forest-Green Vertical Navigation Bars (Upright CJK via <br>) -->
+        <mxCell id="nav_l1" value="&lt;div style='line-height:1.3;'&gt;研&lt;br/&gt;究&lt;br/&gt;背&lt;br/&gt;景&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#2E7D32;strokeColor=none;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="27" y="107" width="36" height="107" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l2" value="&lt;div style='line-height:1.3;'&gt;问&lt;br/&gt;题&lt;br/&gt;提&lt;br/&gt;出&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#2E7D32;strokeColor=none;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="27" y="252" width="36" height="107" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l3" value="&lt;div style='line-height:1.3;'&gt;研&lt;br/&gt;究&lt;br/&gt;框&lt;br/&gt;架&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#2E7D32;strokeColor=none;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="27" y="396" width="36" height="107" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l4" value="&lt;div style='line-height:1.34;'&gt;研&lt;br/&gt;究&lt;br/&gt;内&lt;br/&gt;容&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#2E7D32;strokeColor=none;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="27" y="661" width="36" height="287" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l5" value="&lt;div style='line-height:1.3;'&gt;结&lt;br/&gt;论&lt;br/&gt;展&lt;br/&gt;望&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#2E7D32;strokeColor=none;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="27" y="1003" width="36" height="107" as="geometry"/>
+        </mxCell>
+
+        <!-- Right Warm Light-Grey Vertical Navigation Bars (Upright CJK via <br>) -->
+        <mxCell id="nav_r1" value="&lt;div style='line-height:1.32;'&gt;文&lt;br/&gt;献&lt;br/&gt;综&lt;br/&gt;述&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#EFEBE9;strokeColor=none;fontColor=#8D8583;fontSize=13;fontStyle=0;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="997" y="107" width="36" height="107" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_r2" value="&lt;div style='line-height:1.32;'&gt;需&lt;br/&gt;求&lt;br/&gt;分&lt;br/&gt;析&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#EFEBE9;strokeColor=none;fontColor=#8D8583;fontSize=13;fontStyle=0;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="997" y="252" width="36" height="107" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_r3" value="&lt;div style='line-height:1.36;'&gt;方&lt;br/&gt;法&lt;br/&gt;论&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#EFEBE9;strokeColor=none;fontColor=#8D8583;fontSize=13;fontStyle=0;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="997" y="401" width="36" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_r4" value="&lt;div style='line-height:1.36;'&gt;核&lt;br/&gt;心&lt;br/&gt;贡&lt;br/&gt;献&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#EFEBE9;strokeColor=none;fontColor=#8D8583;fontSize=13;fontStyle=0;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="997" y="661" width="36" height="287" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_r5" value="&lt;div style='line-height:1.32;'&gt;未&lt;br/&gt;来&lt;br/&gt;工&lt;br/&gt;作&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#EFEBE9;strokeColor=none;fontColor=#8D8583;fontSize=13;fontStyle=0;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="997" y="1003" width="36" height="107" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 1 Cards: Research Background -->
+        <mxCell id="t1_c1" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#111111;'&gt;政策驱动&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#666666;'&gt;数字乡村战略、智慧农业&lt;br/&gt;发展规划（2025-2035）&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#81C784;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="127" y="110" width="254" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1_c2" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#111111;'&gt;技术现状&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#666666;'&gt;WSN / LPWAN 广泛部署&lt;br/&gt;边缘计算逐步成熟&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#81C784;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="403" y="110" width="254" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1_c3" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#111111;'&gt;产业需求&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#666666;'&gt;精准灌溉、病虫害预警&lt;br/&gt;产量预测等迫切需求&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#81C784;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="679" y="110" width="254" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 2 Cards: Problem Formulation (Warm Amber Contrast) -->
+        <mxCell id="t2_c1" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#E65100;'&gt;感知精度不足&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#666666;'&gt;单一传感器易受环境&lt;br/&gt;干扰，数据可靠性低&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFB74D;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="127" y="255" width="254" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2_c2" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#E65100;'&gt;数据融合困难&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#666666;'&gt;多源异构数据时空&lt;br/&gt;对齐与语义统一难&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFB74D;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="403" y="255" width="254" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2_c3" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#E65100;'&gt;决策响应滞后&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#666666;'&gt;云端集中计算延迟大&lt;br/&gt;无法满足实时灌溉需求&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FFB74D;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="679" y="255" width="254" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 3 Flow Cards & Chunky Green Block Arrows -->
+        <mxCell id="t3_f1" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#111111;'&gt;感知层&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#555555;'&gt;多模态传感器阵列&lt;br/&gt;自适应采集策略&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#66BB6A;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="127" y="399" width="238" height="101" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_arr1" value="" style="shape=mxgraph.arrows2.arrow;dy=0.56;dx=20;notch=0;whiteSpace=wrap;html=1;fillColor=#66BB6A;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="371" y="436" width="34" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_f2" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#111111;'&gt;边缘层&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#555555;'&gt;轻量化模型推理&lt;br/&gt;实时数据融合&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#66BB6A;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="411" y="399" width="238" height="101" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_arr2" value="" style="shape=mxgraph.arrows2.arrow;dy=0.56;dx=20;notch=0;whiteSpace=wrap;html=1;fillColor=#66BB6A;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="655" y="436" width="34" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_f3" value="&lt;div style='margin-bottom:4px;font-size:16px;font-weight:700;color:#111111;'&gt;云端层&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13px;color:#555555;'&gt;全局决策优化&lt;br/&gt;知识图谱驱动&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#C8E6C9;strokeColor=#66BB6A;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="695" y="399" width="238" height="101" as="geometry"/>
+        </mxCell>
+
+        <!-- Full-Width Dark-Green Bridge Banner -->
+        <mxCell id="bridge_banner" value="多源感知 — 边缘融合 — 云端决策 三层协同架构" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#1B5E20;gradientColor=#2E7D32;gradientDirection=south;strokeColor=none;fontColor=#FFFFFF;fontSize=17.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="108" y="532" width="844" height="46" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 4 Hero Section Title Pill -->
+        <mxCell id="hero_title" value="研究内容与技术方案" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#43A047;gradientColor=#66BB6A;gradientDirection=south;strokeColor=none;fontColor=#FFFFFF;fontSize=17;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="266" y="612" width="528" height="41" as="geometry"/>
+        </mxCell>
+
+        <!-- Hero Column 1: Sensing Layer Optimization (Forest Green) -->
+        <mxCell id="hero_c1_hdr" value="感知层优化" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#2E7D32;strokeColor=none;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="148" y="685" width="214" height="33" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_m1" value="&lt;div style='line-height:1.38;'&gt;多模态传感器&lt;br/&gt;协同采集算法&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#A5D6A7;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="140" y="727" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_m2" value="&lt;div style='line-height:1.38;'&gt;自适应采样频率&lt;br/&gt;动态调节机制&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#A5D6A7;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="140" y="785" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_m3" value="&lt;div style='line-height:1.38;'&gt;异常值检测与&lt;br/&gt;数据质量保障&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#A5D6A7;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="140" y="843" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_kw" value="LoRa · ZigBee · NB-IoT" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#66BB6A;fontSize=12.5;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="140" y="910" width="230" height="28" as="geometry"/>
+        </mxCell>
+
+        <!-- Hero Column 2: Edge Fusion Engine (VIBRANT ORANGE CORE ACCENT) -->
+        <mxCell id="hero_c2_hdr" value="边缘融合引擎" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E65100;strokeColor=none;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="423" y="685" width="214" height="33" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_m1" value="&lt;div style='line-height:1.38;'&gt;轻量化 CNN 特征&lt;br/&gt;提取与压缩&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C5E1A5;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="415" y="727" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_m2" value="&lt;div style='line-height:1.38;'&gt;时空数据对齐&lt;br/&gt;与语义统一框架&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C5E1A5;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="415" y="785" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_m3" value="&lt;div style='line-height:1.38;'&gt;联邦学习驱动的&lt;br/&gt;隐私保护融合&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#C5E1A5;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="415" y="843" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_kw" value="MobileNet · LSTM · FL" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#8BC34A;fontSize=12.5;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="415" y="910" width="230" height="28" as="geometry"/>
+        </mxCell>
+
+        <!-- Hero Column 3: Cloud Decision Model (Forest Green) -->
+        <mxCell id="hero_c3_hdr" value="云端决策模型" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#2E7D32;strokeColor=none;fontColor=#FFFFFF;fontSize=15.5;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="698" y="685" width="214" height="33" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_m1" value="&lt;div style='line-height:1.38;'&gt;知识图谱构建&lt;br/&gt;与推理引擎&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#A5D6A7;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="690" y="727" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_m2" value="&lt;div style='line-height:1.38;'&gt;多目标优化灌溉&lt;br/&gt;决策算法&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#A5D6A7;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="690" y="785" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_m3" value="&lt;div style='line-height:1.38;'&gt;病虫害预警与&lt;br/&gt;产量预测模型&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#A5D6A7;strokeWidth=1.3;fontColor=#111111;fontSize=14;align=center;verticalAlign=middle;spacing=4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="690" y="843" width="230" height="51" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_kw" value="GNN · Transformer · NSGA-II" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#66BB6A;fontSize=12.5;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="690" y="910" width="230" height="28" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 5 Summary Cards: Conclusion & Outlook -->
+        <mxCell id="t5_c1" value="&lt;div style='margin-bottom:3px;font-size:16px;font-weight:700;color:#111111;'&gt;理论贡献&lt;/div&gt;&lt;div style='line-height:1.42;font-size:13px;color:#555555;'&gt;提出端-边-云三层协同感知融合&lt;br/&gt;理论框架，建立农业物联网数据&lt;br/&gt;质量评估模型&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#81C784;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="127" y="1006" width="397" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="t5_c2" value="&lt;div style='margin-bottom:3px;font-size:16px;font-weight:700;color:#111111;'&gt;应用前景&lt;/div&gt;&lt;div style='line-height:1.42;font-size:13px;color:#555555;'&gt;成果可推广至精准灌溉、温室环控&lt;br/&gt;大田作物监测等场景，助力农业&lt;br/&gt;数字化转型升级&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#81C784;strokeWidth=1.8;align=center;verticalAlign=middle;spacing=6;fontSize=13;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="536" y="1006" width="397" height="100" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

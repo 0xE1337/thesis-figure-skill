@@ -1,95 +1,75 @@
-# 几何/数学示意图专项规则
+# Geometry & Mathematical Schematic — Specialized Rules
 
-> **何时加载**：用户提及“原理图”“示意图”“坐标系”“流形 / 几何推导”“数学可视化”，或文案描述几何关系与公式的结合时加载。
+> **When to load**: User mentions "schematic", "principle diagram", "coordinate system", "manifold / geometric derivation", "math visualization", or combines geometric constructions with equations.
 
-几何/数学示意图用于展示算法原理、微分几何/优化流形、密码学构造与数学关系的可视化，常见于理论性较强的论文章节。
+## Core Layout Principles
 
-### 布局核心原则
-
-**多区域组合图 vs 极简单画布图（按复杂度档位分流）**：
-- **极简（Minimal）单画布纯数学几何图**（如单一流形 $\mathcal{M}\subset\mathbb{R}^3$、单组坐标系推导 + 底部紧凑 `formula_box` 更新公式条）：**豁免 `zone_box` / `zone_pill` 与 Hero 卡片**，保持纯粹高雅的白底几何画布，绝不强行套分区框与胶囊。
-- **多区域组合图（纯按构造相对定位，禁止手算宏观分区坐标）**：
-  - 仅在各子微图/坐标系内部使用 `\begin{scope}[shift={(panel.center)}]` 局部坐标；宏观区域（左图、右图、底部公式区）一律按构造相对定位：
+**Multi-zone composite vs Minimal single-canvas figure**:
+- **Minimal single-canvas pure math/geometry figures** (e.g., a single manifold $\mathcal{M}\subset\mathbb{R}^3$, or one coordinate derivation + compact bottom `formula_box`): **exempt from `zone_box` / `zone_pill` and Hero cards** — keep an uncluttered white geometric canvas.
+- **Multi-zone composite figures (by construction — never hand-compute macro zone coordinates)**:
+  - Use local `\begin{scope}[shift={(panel.center)}]` coordinates only inside individual micro-plots/axes; position macro panels strictly by construction:
     ```latex
-    % 左区域：先绘制左图节点并用 fit 包裹成 left_zone
-    % 右区域：基于 left_zone 相对偏移（不写死 x∈[0,7] / x∈[8,18]）
+    % Left panel wrapped into left_zone via fit; right panel offset relative to left_zone
     \begin{scope}[shift={($(left_zone.east)+(1.0,0)$)}]
-      % 右侧树结构 / 几何图局部坐标
+      % Local coordinates for right tree / geometric panel
     \end{scope}
-    % 底部公式区：基于左右两区底边 calc 中点居中展开
+    % Bottom formula bar centered on calc midpoint of upper zone bottoms
     \node[formula_box, anchor=north] (main_eq)
       at ($($(left_zone.south)!0.5!(right_zone.south)$)+(0,-0.8)$) {$...$};
     ```
-  - 相邻区域之间留 `0.8–1.2cm` 间隙，用模板内置浅底色区分（`acaBlueBg` / `acaPurpleBg` / `acaGreenBg`）。
-  - **仅多分区组合图**的区域标题使用带底色描边的圆角胶囊（`zone_pill`）置于区域顶部，不用无框裸文字。
+  - Leave `0.8–1.2cm` gaps between regions, tinted with `acaBlueBg` / `acaPurpleBg` / `acaGreenBg`.
+  - **Multi-zone composites only**: title each zone at the top with a bordered `zone_pill`, never bare unframed text.
 
-**3D 局部基向量 `scope` 与标注分离铁律（最高频踩坑点）**：
-- 绘制 3D 曲面/切平面/空间向量时，常使用 `\begin{scope}[x={(1.0cm,0.04cm)}, y={(-0.42cm,0.50cm)}, z={(0cm,1.02cm)}]` 投影局部基向量。**在此 3D `scope` 内部写无单位偏移 `+(0.1,-0.1)` 会按倾斜基向量换算，极易导致标注大面积漂移、撞线或压边！**
-- **铁律**：在 3D `scope` 内**只画几何体并定义命名 `\coordinate` 锚点**（如 `(xk)`、`(gEuc)`、`(TaTR)`），关闭 3D `scope` 后，在外部纯 2D 纸面坐标系中统一用带单位 `cm` 偏移放置全部数学标注：
+**3D local-basis `scope` & label separation law (top pitfall)**:
+- Projected 3D scopes (`\begin{scope}[x={(1.0cm,0.04cm)}, y={(-0.42cm,0.50cm)}, z={(0cm,1.02cm)}]`) transform unitless offsets like `+(0.1,-0.1)` through the skewed basis, causing severe label drift and collisions.
+- **Hard rule**: Inside a 3D `scope`, **draw geometry and define named `\coordinate` anchors ONLY** (e.g., `(xk)`, `(gEuc)`, `(TaTR)`). Close the 3D `scope`, then place ALL labels outside in pure 2D paper coordinates with explicit `cm` offsets:
   ```latex
   \begin{scope}[x={(1.00cm,0.04cm)}, y={(-0.42cm,0.50cm)}, z={(0cm,1.02cm)}]
     \coordinate (xk)   at (-1.45, 0.45, -0.30);
     \coordinate (gEuc) at (-1.85, 0.72,  1.25);
     \draw[vec_arrow, color=acaRedLine!85!black] (xk) -- (gEuc);
   \end{scope}
-  % 全部数学文字标注放 3D scope 外侧（纯 2D 纸面 cm 偏移，零倾斜漂移）
+  % ALL labels outside 3D scope in pure 2D cm coordinates (zero skew drift)
   \node[font=\sffamily\footnotesize, text=acaRedLine!85!black, anchor=south west]
     at ($(xk)!0.58!(gEuc)+(0.12cm, 0.12cm)$) {$\nabla f(x_k)$};
   ```
 
-**数学矢量箭头精度（`vec_arrow` 与零 `shorten` 铁律）**：
-- 常规流程图样式 `arrow` / `arrow thick` 自带 `shorten >=2pt, shorten <=1pt`（用于留出框边呼吸感），但直接拿来画数学矢量会导致**箭尖与正交投影垂足/3D 直角符号脱节 2pt**。
-- 绘制几何矢量、切向量、梯度或投影向量时，统一使用 `tikz-template.tex` 内置的 **`vec_arrow`**（已设 `shorten <=0pt, shorten >=0pt`），或在自定义线宽向量上显式加 `shorten <=0pt, shorten >=0pt`，确保起点精准落于点心、箭尖与垂足/直角符无缝贴合。
+**Vector arrow precision (`vec_arrow` & zero `shorten`)**:
+- Flowchart styles `arrow` / `arrow thick` carry `shorten >=2pt, shorten <=1pt`, detaching arrowheads by `2pt` from projection feet and 3D right-angle marks.
+- Use [`tikz-template.tex`](tikz-template.tex)'s built-in **`vec_arrow`** (`shorten <=0pt, shorten >=0pt`), or explicitly pass `shorten <=0pt, shorten >=0pt` on custom-width vectors so tails and tips meet exact geometric points seamlessly.
 
-**`figtool.py` 几何模式质检（`--geometry`）**：
-- 含真实 3D 斜向矢量、曲面透视网格的纯几何图，请使用 **`python <SKILL_DIR>/scripts/figtool.py build <file.tex> --geometry --print-width 11.0`**（英文单栏/极简图宽常用 `8.5–11cm`），该选项放宽面向流程图的 `tilted-connector` 与 `line-crossing` 警告，同时保留全部重叠/溢出硬检。
+**Geometry-mode verification (`--geometry`)**:
+- Build 3D/geometric figures with **`python <SKILL_DIR>/scripts/figtool.py build <file.tex> --geometry --print-width 11.0`** (single-column / Minimal figures typically span `8.5–11cm`). `--geometry` relaxes flowchart-only `tilted-connector` and `line-crossing` warnings while keeping all overlap and overflow hard checks active.
 
-**坐标系绘制**：
-- 轴线统一使用 `tikz-template.tex` 的 canonical `axis_arr`（禁止手写 `Stealth[scale=...]`），辅助网格用 `acaGreyLine!15, thin`。
-- 网格画在 `background` 层，避免遮盖前景曲线与点标注。
-- 曲线用 `smooth, samples=80` 保证平滑，`domain` 必须精确控制，避免曲线穿出所在面板或侵入其他区域。
+**Coordinate axes & curves**:
+- Use canonical **`axis_arr`** (never hand-write `Stealth[scale=...]`); put auxiliary grids (`acaGreyLine!15, thin`) on `background` so foreground curves and labels stay crisp.
+- Use `smooth, samples=80` with tightly bounded `domain` so curves stay inside their panel.
 
-**树结构绘制**：
-- 普通连线用 `inkMuted!60, line width=0.75pt`，高亮路径用 `line width=1.4pt` 彩色箭头（如 `vizRose` / `acaPurpleLine!80!black`）。
-- **高亮路径必须走不同锚点**（关键教训）：当高亮路径和普通连线连接同一对节点时，两条线必须走不同锚点（例如普通线走 `h23.south west`，高亮走 `h23.south`），防止粗线盖死细线。
-- **左右子树连线保持镜像对称**：左子节点走父节点 `.south west`，右子节点走 `.south east`。
-- 兄弟节点标注用**侧向小标签框**（`anchor=west/east`，带浅底色），不用额外箭头与树边混杂。
-- 验证路径等说明卡置于树的侧面空白区，不侵入其他面板。
-- **虚线框内留白**：框内点与文字距虚线框边界 `≥ 0.3cm`，优先侧向 `anchor=west/east` 放置标注避免压到下边框。
+**Tree structures**:
+- Regular edges: `inkMuted!60, line width=0.75pt`; highlighted paths: `line width=1.4pt` colored arrows (`vizRose` / `acaPurpleLine!80!black`).
+- **Distinct anchors for highlighted paths**: When regular and highlighted edges connect the same node pair, use distinct anchors (e.g., regular `h23.south west`, highlight `h23.south`) so thick strokes do not bury thin edges.
+- **Mirror symmetry**: Left child from `.south west`, right child from `.south east`. Label siblings with lateral badges (`anchor=west/east`, light fill) rather than extra arrows; place verification callouts in side whitespace.
+- **Dashed-box padding**: Keep points/labels `>= 0.3cm` inside dashed borders; favor lateral `anchor=west/east` placement.
 
-### 跨区域连接线规则（重要教训）
+## Cross-Region Connectors
 
-当多个上方区域需要连接到底部共享区域（如公式框）时：
-- **禁止**用长距离斜向虚线直连——视觉混乱且触发斜线告警。
-- **正确做法**：从上方区域的底部锚点出发，先向下走短直线（`0.3–0.5cm`），再用 `-|` 或 `|-` 加 **`rounded corners=5pt`** 正交弯折到目标框的 `.north west` / `.north east`（单段直线 `--` **严禁**加 `rounded corners`）。
-- 辅助引线用克制色彩（如 `acaBlueLine!75` / `inkMuted`），不抢主曲线视觉重心。
-- 标注（如"配对运算""公共输入"）放在起始直段旁空白侧，不骑在线段中段或边框上。
+- **Forbidden**: Long diagonal dashed lines from upper zones to a shared lower block (cluttered + triggers slanted-line warnings).
+- **Correct**: Drop straight down `0.3–0.5cm` from the upper anchor, then bend orthogonally (`-|` or `|-`) with **`rounded corners=5pt`** into `.north west` / `.north east` (never add `rounded corners` to single `--` segments).
+- Use muted strokes (`acaBlueLine!75` / `inkMuted`) and place labels ("Pairing", "Public Input") in open space beside the initial drop.
 
-### 公式框规则
+## Formula Boxes, Legends & Point Labels
 
-- 公式统一使用 `tikz-template.tex` 内置的 canonical **`formula_box`** 样式（默认 `inner sep=8pt`），核心大公式用 `\normalsize` 或 `\small`。
-- 公式分解标注（"证明元素""可信设置"等）置于公式框下方，按语义配色并用短 `leader` 或 `arrow short` 指向对应项，标注之间等距分布不重叠。
+- **Formula boxes**: Always use canonical **`formula_box`** (`inner sep=8pt`, core equations `\normalsize`/`\small`); place semantic term breakdowns below with short `leader` or `arrow short` pointers, spaced evenly.
+- **Legends**: Never occlude formulas, axes, curves, or labels; keep `>= 0.3cm` between info boxes and `>= 0.5cm` from nearest content (open panel corner or centered bottom row).
+- **Point labels**: Place coordinates (`(1, -1)`) and point names (`R'`) on the **outer side** of curves (away from convexity/trajectory), never riding curves or vector arrows; use short `leader` lines when tight; keep font `>= \footnotesize`.
 
-### 图例位置规则
+## Self-Check Checklist
 
-图例框（legend）必须**不遮挡任何内容元素**：
-- 图例框不能与公式框、坐标系、曲线、标注文字或其他信息框重叠。
-- 多个信息框之间保持间距 `≥ 0.3cm`；图例与最近内容元素间距 `≥ 0.5cm`。
-- 推荐位置：面板空白角落或图下方独立居中行；若右下角空间不足，移至左下角或下方单独一行。
-
-### 坐标标签与曲线防重叠
-
-- 曲线上的**点坐标标注**（如 `(1, -1)`）与**点名称标注**（如 `R'`）必须放在曲线**外侧**（远离曲线凸起/轨迹趋势的一侧），绝不骑在曲线或梯度矢量箭头上。
-- 空间狭小时使用 `leader` 短引线将标注引到空白侧。
-- 标注字号 `≥ \footnotesize`，避免因字小被迫紧贴曲线。
-
-### 自检清单（几何图专用）
-
-- [ ] 宏观面板与公式区全部按构造相对定位（无手写宏观绝对坐标），仅微图内部 `scope` 使用局部坐标
-- [ ] 若含 3D 局部基向量 `scope`：3D `scope` 内仅画几何体与定义 `\coordinate`，全部文字/数学标注置于外部纯 2D `cm` 坐标系中
-- [ ] 极简（Minimal）单画布纯数学图豁免 `zone_box`/`zone_pill` 与 Hero 卡片；多分区组合图按区配 `zone_pill`
-- [ ] 数学矢量箭头使用 `vec_arrow`（或显式 `shorten <=0pt, shorten >=0pt`），箭尖与正交投影垂足/直角符无缝贴合
-- [ ] 曲线 `domain` 严格受控，不穿出本区域框；画布边距默认沿用 `border=18pt`（外侧标注贴边时微增至 `22–25pt`）
-- [ ] 跨区域连接线为纯正交折线 + `rounded corners=5pt`（单段直线不加 `rounded corners`），无斜向长虚线
-- [ ] 坐标轴与公式框分别使用模板内置 `axis_arr` 与 `formula_box`；高亮路径与普通连线有明显视觉层级差异（线宽 + 颜色 + 错开锚点）
-- [ ] 点标注、矢量箭头与曲线轨迹彼此分离无遮挡，图例不盖住任何数据或公式；3D 几何图编译时传入 `--geometry` 过滤流程图误警
+- [ ] Macro panels & formula bars positioned by construction (no hardcoded macro coordinates); local coordinates confined to micro-plot `scope`s
+- [ ] Any 3D local-basis `scope` contains ONLY geometry and `\coordinate`; ALL labels sit outside in 2D `cm` coordinates
+- [ ] Minimal single-canvas pure math figures omit `zone_box`/`zone_pill` & Hero cards; multi-zone composites include `zone_pill` titles
+- [ ] Math vectors use `vec_arrow` (or explicit `shorten <=0pt, shorten >=0pt`) with seamless tips at projection feet / right-angle marks
+- [ ] Curve `domain`s stay within panels; `border=18pt` preserved (`22–25pt` only if outer labels sit close to edges)
+- [ ] Cross-region connectors use orthogonal routing + `rounded corners=5pt` (never on single `--`), zero long diagonal dashed lines
+- [ ] Canonical `axis_arr` & `formula_box` used; highlighted tree paths differ in width, color, and anchor
+- [ ] Point labels, vectors, curves, and legends are overlap-free; 3D geometry figures verified via `figtool.py build --geometry`

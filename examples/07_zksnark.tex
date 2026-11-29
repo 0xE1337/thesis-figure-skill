@@ -1,0 +1,597 @@
+% Core takeaway: A Groth16 zkSNARK compiles an arithmetic circuit into sparse R1CS matrices, QAP polynomials, and KZG elliptic-curve commitments to yield a constant-size 3-element proof verified in O(1) pairings (360,000x faster than replay).
+% Archetype & tier: 3-phase vertical pipeline with embedded mathematical micro-plots (Vivid Academic / Theory Card theme) | Complex | Target print width 17cm
+% Visual hierarchy: Hero = 3 color-coded pastel phase columns (Arithmetic Circuit, Polynomial Commitment, Proof & Verification) linked by R1CS->QAP and Prove transitions; Support = embedded DAG, R1CS heatmaps, QAP curves, KZG elliptic curve, Prover/Verifier cards, complexity bar chart, and bottom derivation chain
+% Deletion test: Every panel represents a distinct cryptographic compilation stage (DAG -> R1CS -> QAP -> KZG -> Groth16 Prover/Verifier -> Complexity speedup) and the bottom underbraced chain unifies the notation across phases.
+
+% =====================================================================
+% Theme 2 Showcase: Vivid Academic / Theory Card
+% Cross-platform XeLaTeX portable (macOS / Windows / Linux / Overleaf)
+% Classic mathematical serif (\rmfamily) + pastel phase zones + pure-white
+% jewel-bordered cards + zero drop shadow.
+% =====================================================================
+
+\documentclass[tikz,border=24pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+\usepackage{lmodern}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{
+    arrows.meta, bending, positioning, fit, backgrounds, calc, matrix,
+    shapes.geometric, decorations.pathreplacing, calligraphy
+}
+
+% --- Theme 2: Vivid Academic / Theory Card Palette ---
+% Phase 1: Violet / Purple
+\definecolor{vividPurpleZone}{HTML}{F0F0FF}
+\definecolor{vividPurpleDash}{HTML}{C9B6F2}
+\definecolor{vividPurpleTitle}{HTML}{4C1D95}
+\definecolor{vividPurpleLine}{HTML}{6D28D9}
+\definecolor{vividPurpleMid}{HTML}{7C3AED}
+\definecolor{vividPurpleSoft}{HTML}{A78BFA}
+\definecolor{vividPurpleFill}{HTML}{DDD6FE}
+\definecolor{vividPurplePill}{HTML}{EDE9FE}
+\definecolor{vividPurpleRibbon}{HTML}{F5F3FF}
+
+% R1CS 5-step sparse heatmap violet ramp
+\definecolor{hmZero}{HTML}{EDE9FE}
+\definecolor{hmOne}{HTML}{C4B5FD}
+\definecolor{hmTwo}{HTML}{A78BFA}
+\definecolor{hmThree}{HTML}{7C3AED}
+\definecolor{hmFour}{HTML}{4C1D95}
+
+% Phase 2: Blue
+\definecolor{vividBlueZone}{HTML}{F0F5FF}
+\definecolor{vividBlueDash}{HTML}{B6CCF8}
+\definecolor{vividBlueTitle}{HTML}{1E40AF}
+\definecolor{vividBlueLine}{HTML}{2563EB}
+\definecolor{vividBlueSoft}{HTML}{93C5FD}
+\definecolor{vividBlueFill}{HTML}{DBEAFE}
+\definecolor{vividBlueBar}{HTML}{3B82F6}
+
+% Phase 3: Emerald Green
+\definecolor{vividGreenZone}{HTML}{F0FFF4}
+\definecolor{vividGreenDash}{HTML}{A7DFCA}
+\definecolor{vividGreenTitle}{HTML}{059669}
+\definecolor{vividGreenLine}{HTML}{059669}
+\definecolor{vividGreenFill}{HTML}{D1FAE5}
+
+% Semantic Red & Amber Accents
+\definecolor{vividRedLine}{HTML}{DC2626}
+\definecolor{vividRedBar}{HTML}{EF4444}
+\definecolor{vividRedPill}{HTML}{FEE2E2}
+\definecolor{vividAmber}{HTML}{D97706}
+\definecolor{vividVioletBar}{HTML}{8B5CF6}
+
+% Neutral Text & Chart Ink
+\definecolor{inkMain}{HTML}{111827}
+\definecolor{inkBody}{HTML}{374151}
+\definecolor{inkMuted}{HTML}{6B7280}
+\definecolor{gridGrey}{HTML}{E5E7EB}
+\definecolor{chipBorder}{HTML}{D1D5DB}
+
+% Layer stack: pastel phase backdrops -> dashed phase frames -> cards & plots
+\pgfdeclarelayer{bgzone}
+\pgfdeclarelayer{bgframe}
+\pgfsetlayers{bgzone,bgframe,main}
+
+% --- Canonical Styles (Zero drop shadow, zero Stealth[scale=...]) ---
+\tikzset{
+    every node/.style={font=\rmfamily\small, text=inkMain},
+    phase_hdr/.style={font=\rmfamily\large\bfseries, align=center, inner sep=3pt},
+    card_base/.style={
+        rectangle, rounded corners=7pt, fill=white,
+        line width=1.15pt, inner sep=0pt,
+    },
+    card_p1/.style={card_base, draw=vividPurpleLine},
+    card_p2/.style={card_base, draw=vividBlueLine},
+    card_prover/.style={card_base, fill=vividGreenFill, draw=vividGreenLine},
+    card_verifier/.style={card_base, draw=vividRedLine, line width=1.6pt},
+    card_p3/.style={card_base, draw=vividPurpleLine},
+    card_title/.style={font=\rmfamily\normalsize\bfseries, align=center, inner sep=2pt},
+    eq_box_purple/.style={
+        rectangle, rounded corners=3.5pt, fill=white,
+        draw=vividPurpleSoft, line width=0.75pt,
+        inner xsep=7pt, inner ysep=4pt, align=center,
+    },
+    eq_box_purple_strong/.style={
+        rectangle, rounded corners=4pt, fill=white,
+        draw=vividPurpleLine, line width=0.95pt,
+        inner xsep=8pt, inner ysep=4.5pt, align=center,
+    },
+    eq_box_blue/.style={
+        rectangle, rounded corners=3.5pt, fill=white,
+        draw=vividBlueSoft, line width=0.75pt,
+        inner xsep=7pt, inner ysep=4pt, align=center,
+    },
+    eq_box_grey/.style={
+        rectangle, rounded corners=3.5pt, fill=white,
+        draw=chipBorder, line width=0.7pt,
+        inner xsep=7pt, inner ysep=4pt, align=center,
+    },
+    % Canonical arrows
+    arrow/.style={
+        -{Stealth[length=5.5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=1.15pt, shorten >=2pt, shorten <=1pt, color=vividPurpleMid,
+    },
+    arrow short/.style={
+        -{Stealth[length=4.8pt 1.2, width'=0pt 0.58, sep=0pt 0.3]},
+        line width=1.15pt, shorten >=1.5pt, shorten <=1pt, color=vividPurpleMid,
+    },
+    chain_arr/.style={
+        -{Stealth[length=4.0pt 1.0, width'=0pt 0.56]},
+        line width=0.8pt, shorten >=2pt, shorten <=2pt, color=vividPurpleTitle,
+    },
+    dag_arr/.style={
+        -{Stealth[length=5.0pt 1.2, width'=0pt 0.58, sep=0pt 0.3]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=vividPurpleLine,
+    },
+    dag_arr_green/.style={
+        -{Stealth[length=6.0pt 1.3, width'=0pt 0.58, sep=0pt 0.3]},
+        line width=1.65pt, shorten >=2pt, shorten <=1pt, color=vividGreenLine,
+    },
+    axis_arr/.style={
+        -{Stealth[length=4.0pt 0.9, width'=0pt 0.55]},
+        line width=0.8pt, color=inkMuted,
+    },
+    bi_half/.style={
+        -{Stealth[length=5.0pt 1.2, width'=0pt 0.58]},
+        line width=1.2pt, shorten >=1pt, shorten <=1pt, color=vividGreenLine,
+    },
+    % DAG shapes
+    dag_in/.style={
+        circle, minimum size=0.76cm, inner sep=0pt,
+        fill=vividBlueFill, draw=vividBlueLine, line width=1.0pt,
+        font=\rmfamily\small, text=inkMain,
+    },
+    dag_gate/.style={
+        diamond, minimum size=0.76cm, inner sep=0pt,
+        fill=vividPurpleFill, draw=vividPurpleLine, line width=1.0pt,
+        font=\rmfamily\small, text=inkMain,
+    },
+    dag_out/.style={
+        circle, minimum size=0.84cm, inner sep=0pt,
+        fill=vividGreenFill, draw=vividGreenLine, line width=1.1pt,
+        font=\rmfamily\small, text=inkMain,
+    },
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---- Rhythm Constants ----
+\def\wPhaseOne{7.64cm}
+\def\wPhaseTwo{7.64cm}
+\def\wPhaseThree{7.22cm}
+\def\colGapA{2.04cm}
+\def\colGapB{1.62cm}
+
+% =====================================================================
+% MACRO CARDS (By-Construction Relative Positioning)
+% =====================================================================
+% Phase 1 Cards (Total height: 7.52 + 0.50 + 6.32 = 14.34cm)
+\node[card_p1, minimum width=\wPhaseOne, minimum height=7.52cm] (card_dag) at (0,0) {};
+\node[card_p1, minimum width=\wPhaseOne, minimum height=6.32cm, below=0.50cm of card_dag] (card_r1cs) {};
+
+% Phase 2 Cards (Total height: 5.02 + 0.70 + 8.62 = 14.34cm)
+\node[card_p2, minimum width=\wPhaseTwo, minimum height=5.02cm,
+      right=\colGapA of card_dag.north east, anchor=north west] (card_qap) {};
+\node[card_p2, minimum width=\wPhaseTwo, minimum height=8.62cm, below=0.70cm of card_qap] (card_kzg) {};
+
+% Phase 3 Cards (Total height: 5.02 + 0.50 + 2.52 + 0.70 + 5.30 = 14.04cm)
+\node[card_prover, minimum width=\wPhaseThree, minimum height=5.02cm,
+      right=\colGapB of card_qap.north east, anchor=north west] (card_prover) {};
+\node[card_verifier, minimum width=\wPhaseThree, minimum height=2.52cm, below=0.50cm of card_prover] (card_verifier) {};
+\node[card_p3, minimum width=\wPhaseThree, minimum height=5.30cm, below=0.70cm of card_verifier] (card_comp) {};
+
+% =====================================================================
+% PHASE HEADERS & BACKGROUND ZONES
+% =====================================================================
+\node[phase_hdr, text=vividPurpleTitle, above=0.44cm of card_dag.north] (hdr_p1) {Phase 1: Arithmetic Circuit};
+\node[phase_hdr, text=vividBlueTitle,   above=0.44cm of card_qap.north] (hdr_p2) {Phase 2: Polynomial Commitment};
+\node[phase_hdr, text=vividGreenTitle,  above=0.44cm of card_prover.north] (hdr_p3) {Phase 3: Proof \& Verification};
+
+\begin{pgfonlayer}{bgframe}
+    \node[draw=vividPurpleDash, dashed, line width=0.95pt, rounded corners=9pt, inner sep=4pt,
+          fit=(card_dag)(card_r1cs)] (frame_p1) {};
+    \node[draw=vividBlueDash, dashed, line width=0.95pt, rounded corners=9pt, inner sep=4pt,
+          fit=(card_qap)(card_kzg)] (frame_p2) {};
+    \node[draw=vividGreenDash, dashed, line width=0.95pt, rounded corners=9pt, inner sep=4pt,
+          fit=(card_prover)(card_verifier)(card_comp)] (frame_p3) {};
+\end{pgfonlayer}
+
+\begin{pgfonlayer}{bgzone}
+    \coordinate (z3_bot) at (frame_p3.center |- frame_p1.south);
+    \node[fill=vividPurpleZone, draw=none, rounded corners=12pt, inner xsep=4pt, inner ysep=6pt,
+          fit=(hdr_p1)(frame_p1)] (zone_p1) {};
+    \node[fill=vividBlueZone, draw=none, rounded corners=12pt, inner xsep=4pt, inner ysep=6pt,
+          fit=(hdr_p2)(frame_p2)] (zone_p2) {};
+    \node[fill=vividGreenZone, draw=none, rounded corners=12pt, inner xsep=4pt, inner ysep=6pt,
+          fit=(hdr_p3)(frame_p3)(z3_bot)] (zone_p3) {};
+\end{pgfonlayer}
+
+% =====================================================================
+% INTER-CARD & CROSS-PHASE ARROWS
+% =====================================================================
+% Phase 1 vertical Flatten arrow
+\draw[arrow short, color=vividPurpleMid] (card_dag.south) -- (card_r1cs.north)
+    node[midway, right=0.55cm, font=\rmfamily\footnotesize, text=vividPurpleMid] {Flatten};
+
+% Phase 2 vertical Commit arrow
+\draw[arrow short, color=vividBlueLine] (card_qap.south) -- (card_kzg.north)
+    node[midway, right=0.55cm, font=\rmfamily\footnotesize, text=vividBlueLine] {Commit};
+
+% Phase 3 vertical pi arrow
+\draw[arrow short, color=vividPurpleMid] (card_prover.south) -- (card_verifier.north)
+    node[midway, right=1.30cm, font=\rmfamily\footnotesize, text=vividPurpleTitle] {$\pi$};
+
+% Cross-phase horizontal arrows aligned cleanly with Verifier center
+\coordinate (cross_y) at ($(card_verifier.west)+(0,-0.10)$);
+\draw[arrow, color=vividPurpleMid] (card_dag.east |- cross_y) -- (card_kzg.west |- cross_y)
+    node[midway, above=4pt, font=\rmfamily\fontsize{6.5}{7.5}\selectfont\bfseries, text=vividPurpleMid, inner sep=0.5pt] {R1CS$\,\to\,$QAP};
+\draw[arrow, color=vividPurpleMid] (card_kzg.east |- cross_y) -- (card_verifier.west |- cross_y)
+    node[midway, above=4pt, font=\rmfamily\footnotesize\bfseries, text=vividPurpleMid, inner sep=1pt] {Prove};
+
+% =====================================================================
+% PHASE 1 TOP: COMPUTATION CIRCUIT (DAG)
+% =====================================================================
+\node[card_title, text=vividPurpleTitle, below=0.20cm of card_dag.north] (dag_hdr) {Computation Circuit (DAG)};
+
+\begin{scope}[shift={(card_dag.center)}]
+    \node[dag_in]   (x1) at (-2.78,  2.20) {$x_1$};
+    \node[dag_in]   (x2) at (-0.82,  2.20) {$x_2$};
+    \node[dag_in]   (x3) at ( 1.92,  2.20) {$x_3$};
+    \node[dag_gate] (gm) at (-1.80,  0.54) {$\times$};
+    \node[dag_gate] (gp) at ( 0.35, -1.14) {$+$};
+    \node[dag_out]  (gy) at ( 0.35, -2.66) {$y$};
+
+    % Cleanly offset wire labels (zero overlap with edges!)
+    \draw[dag_arr] (x1) -- (gm) node[midway, below left=1pt, font=\rmfamily\footnotesize, text=vividPurpleMid] {$w_1$};
+    \draw[dag_arr] (x2) -- (gm) node[midway, below right=1pt, font=\rmfamily\footnotesize, text=vividPurpleMid] {$w_2$};
+    \draw[dag_arr] (gm) -- (gp) node[midway, below left=1pt, font=\rmfamily\footnotesize, text=vividPurpleMid] {$w_3$};
+    \draw[dag_arr] (x3) -- (gp) node[midway, right=3pt, font=\rmfamily\footnotesize, text=vividPurpleMid] {$w_4$};
+    \draw[dag_arr_green] (gp) -- (gy) node[midway, right=0.38cm, font=\rmfamily\footnotesize, text=vividPurpleMid] {$w_5$};
+
+    % Right-side intermediate wire equations
+    \node[font=\rmfamily\footnotesize, text=vividPurpleMid, anchor=west] at (1.56, -0.18) {$w_6 = x_1 \cdot x_2$};
+    \node[font=\rmfamily\footnotesize, text=vividPurpleMid, anchor=west] at (1.56, -0.80) {$w_7 = w_6 + x_3$};
+
+    % Bottom formula box
+    \node[eq_box_purple, font=\rmfamily\small, text=inkMain] at (0, -3.35) {$y = x_1 \cdot x_2 + x_3$};
+\end{scope}
+
+% =====================================================================
+% PHASE 1 BOTTOM: R1CS CONSTRAINT SYSTEM
+% =====================================================================
+\node[card_title, text=vividPurpleTitle, below=0.20cm of card_r1cs.north] (r1cs_hdr) {R1CS Constraint System};
+
+\begin{scope}[shift={(card_r1cs.center)}]
+    \node[font=\rmfamily\small, text=vividPurpleMid] at (0, 2.18) {$A \cdot \vec{s} \circ B \cdot \vec{s} = C \cdot \vec{s}$};
+
+    % Three 3x5 sparse heatmaps (exact measured cell intensities 0..4)
+    \def\cellw{0.39}
+    \def\cellh{0.32}
+    \def\stepx{0.42}
+    \def\stepy{0.35}
+
+    % Matrix titles
+    \node[font=\rmfamily\normalsize, text=vividPurpleMid] at (-2.38, 1.66) {$A$};
+    \node[font=\rmfamily\normalsize, text=vividBlueLine]  at ( 0.00, 1.66) {$B$};
+    \node[font=\rmfamily\normalsize, text=vividGreenLine] at ( 2.38, 1.66) {$C$};
+
+    % Draw Matrix A
+    \foreach \r/\vals in {0/{4,0,1,0,0}, 1/{0,2,0,3,0}, 2/{0,0,0,1,4}}{
+        \foreach [count=\c from 0] \v in \vals {
+            \pgfmathsetmacro{\cx}{-3.41 + \c*\stepx}
+            \pgfmathsetmacro{\cy}{0.96 - \r*\stepy}
+            \ifnum\v=0 \def\ccol{hmZero}\fi
+            \ifnum\v=1 \def\ccol{hmOne}\fi
+            \ifnum\v=2 \def\ccol{hmTwo}\fi
+            \ifnum\v=3 \def\ccol{hmThree}\fi
+            \ifnum\v=4 \def\ccol{hmFour}\fi
+            \fill[\ccol] (\cx, \cy) rectangle (\cx+\cellw, \cy+\cellh);
+        }
+    }
+
+    % Draw Matrix B
+    \foreach \r/\vals in {0/{0,3,0,0,1}, 1/{2,0,4,0,0}, 2/{0,0,0,0,3}}{
+        \foreach [count=\c from 0] \v in \vals {
+            \pgfmathsetmacro{\cx}{-1.03 + \c*\stepx}
+            \pgfmathsetmacro{\cy}{0.96 - \r*\stepy}
+            \ifnum\v=0 \def\ccol{hmZero}\fi
+            \ifnum\v=1 \def\ccol{hmOne}\fi
+            \ifnum\v=2 \def\ccol{hmTwo}\fi
+            \ifnum\v=3 \def\ccol{hmThree}\fi
+            \ifnum\v=4 \def\ccol{hmFour}\fi
+            \fill[\ccol] (\cx, \cy) rectangle (\cx+\cellw, \cy+\cellh);
+        }
+    }
+
+    % Draw Matrix C
+    \foreach \r/\vals in {0/{1,0,0,4,0}, 1/{0,0,2,0,3}, 2/{0,1,0,0,4}}{
+        \foreach [count=\c from 0] \v in \vals {
+            \pgfmathsetmacro{\cx}{1.35 + \c*\stepx}
+            \pgfmathsetmacro{\cy}{0.96 - \r*\stepy}
+            \ifnum\v=0 \def\ccol{hmZero}\fi
+            \ifnum\v=1 \def\ccol{hmOne}\fi
+            \ifnum\v=2 \def\ccol{hmTwo}\fi
+            \ifnum\v=3 \def\ccol{hmThree}\fi
+            \ifnum\v=4 \def\ccol{hmFour}\fi
+            \fill[\ccol] (\cx, \cy) rectangle (\cx+\cellw, \cy+\cellh);
+        }
+    }
+
+    % Matrix dimension labels
+    \node[font=\rmfamily\footnotesize, text=inkMuted] at (-2.38, -0.02) {$3 \times 5$};
+    \node[font=\rmfamily\footnotesize, text=inkMuted] at ( 0.00, -0.02) {$3 \times 5$};
+    \node[font=\rmfamily\footnotesize, text=inkMuted] at ( 2.38, -0.02) {$3 \times 5$};
+
+    % Witness vector
+    \node[font=\rmfamily\footnotesize, text=vividPurpleMid] at (0, -0.48) {$\vec{s} = (1, x_1, x_2, x_3, w_1, \dots, w_m)$};
+
+    % Boxed summation equation (inner ysep=7.5pt cleanly clears tall \sum glyph bbox!)
+    \node[eq_box_purple, inner ysep=7.5pt, font=\rmfamily\normalsize, text=vividPurpleTitle] at (0, -1.16)
+        {$\sum_j A_{ij} s_j \cdot \sum_j B_{ij} s_j = \sum_j C_{ij} s_j$};
+
+    % Subtitle
+    \node[font=\rmfamily\footnotesize, text=inkMuted] at (0, -1.88) {Sparse constraint matrices encode circuit gates};
+
+    % Low -> High 5-step color ramp legend
+    \node[font=\rmfamily\footnotesize, text=inkMuted, anchor=east] at (-2.12, -2.44) {Low};
+    \foreach [count=\k from 0] \col in {hmZero, hmOne, hmTwo, hmThree, hmFour}{
+        \pgfmathsetmacro{\lx}{-2.02 + \k*0.35}
+        \fill[\col] (\lx, -2.59) rectangle (\lx+0.29, -2.29);
+    }
+    \node[font=\rmfamily\footnotesize, text=inkMuted, anchor=west] at (-0.22, -2.44) {High};
+\end{scope}
+
+% =====================================================================
+% PHASE 2 TOP: QAP TRANSFORM
+% =====================================================================
+\node[card_title, text=vividBlueTitle, below=0.16cm of card_qap.north] (qap_hdr) {QAP Transform};
+\node[font=\rmfamily\footnotesize, text=vividBlueLine, below=0.02cm of qap_hdr] (qap_sub) {Quadratic Arithmetic Program};
+
+\begin{scope}[shift={($(card_qap.center)+(-2.98,-1.52)$)}]
+    % Top-right legend (clean vertical clearance below Quadratic Arithmetic Program)
+    \node[font=\rmfamily\footnotesize, anchor=east] at (6.04, 2.52)
+        {\color{vividRedLine}$A_i(x)$\;\; \color{vividBlueLine}$B_i(x)$\;\; \color{vividGreenLine}$C_i(x)$};
+
+    % Subtle horizontal midline
+    \draw[gridGrey, line width=0.55pt] (0.10, 1.16) -- (5.80, 1.16);
+
+    % 4 vertical dashed root lines
+    \foreach \rx in {1.00, 2.28, 3.56, 4.84}{
+        \draw[vividPurpleSoft!75, dashed, line width=0.6pt] (\rx, 0) -- (\rx, 2.34);
+    }
+
+    % Axes
+    \draw[axis_arr] (0, 0) -- (0, 2.52);
+    \draw[axis_arr] (0, 0) -- (5.96, 0);
+    \node[font=\rmfamily\footnotesize, text=inkMuted, rotate=90] at (-0.36, 1.26) {$f(x)$};
+    \node[font=\rmfamily\footnotesize, text=inkMuted, anchor=west] at (6.00, 0) {$x$};
+
+    % Smooth QAP polynomial curves
+    \draw[vividRedLine, line width=1.15pt, smooth, domain=0.28:5.62, samples=70]
+        plot (\x, {1.14 + 0.86*sin(deg(1.18*(\x - 0.36)))});
+    \draw[vividBlueLine, line width=1.15pt, smooth, domain=0.28:5.62, samples=70]
+        plot (\x, {1.08 + 0.72*cos(deg(1.44*(\x - 0.30)))});
+    \draw[vividGreenLine, line width=1.15pt, smooth, domain=0.28:5.62, samples=70]
+        plot (\x, {0.98 + 0.58*sin(deg(1.12*(\x - 0.16)))});
+
+    % 4 evaluation root dots on x-axis
+    \foreach \rx in {1.00, 2.28, 3.56, 4.84}{
+        \fill[vividPurpleLine] (\rx, 0) circle (2.2pt);
+    }
+\end{scope}
+
+% Bottom QAP boxed identity (cleanly separated from x-axis!)
+\node[eq_box_blue, font=\rmfamily\small, text=vividBlueTitle, above=0.16cm of card_qap.south] (qap_eq)
+    {$A(x) \cdot B(x) - C(x) = H(x) \cdot Z(x)$};
+
+% =====================================================================
+% PHASE 2 BOTTOM: KZG POLYNOMIAL COMMITMENT
+% =====================================================================
+\node[card_title, text=vividBlueTitle, below=0.20cm of card_kzg.north] (kzg_hdr) {KZG Polynomial Commitment};
+
+\node[eq_box_blue, font=\rmfamily\small, text=vividBlueTitle, below=0.16cm of kzg_hdr] (kzg_eq)
+    {$C = [f(\tau)]_1 = f(\tau) \cdot G$};
+
+% Left subplot: Mathematically exact elliptic curve y^2 = s*(u^3 - u + 1.3)
+\begin{scope}[shift={($(card_kzg.center)+(-3.16, 0.22)$)}]
+    \node[font=\rmfamily\footnotesize, text=vividPurpleLine] at (1.70, 1.86) {$y^2 = x^3 + ax + b$};
+
+    % Axes (clean clearance before right-column pairing pill)
+    \draw[axis_arr] (0, -1.66) -- (0, 1.70);
+    \draw[axis_arr] (-0.36, 0) -- (3.24, 0);
+    \node[font=\rmfamily\footnotesize, text=inkMuted, rotate=90] at (-0.28, 0.72) {$y$};
+    \node[font=\rmfamily\footnotesize, text=inkMuted, anchor=north] at (3.26, -0.06) {$x$};
+
+    % Upper and lower symmetric elliptic-curve branches: u = (x - 1.48)/0.80
+    \draw[vividPurpleLine, line width=1.3pt, smooth, domain=0.45:2.92, samples=70]
+        plot (\x, {0.56*sqrt(((\x-1.48)/0.80)^3 - ((\x-1.48)/0.80) + 1.3)});
+    \draw[vividPurpleLine, line width=1.3pt, smooth, domain=0.45:2.92, samples=70]
+        plot (\x, {-0.56*sqrt(((\x-1.48)/0.80)^3 - ((\x-1.48)/0.80) + 1.3)});
+
+    % Exact collinear points P, Q, R on upper branch and P+Q = reflection of R
+    \coordinate (ecP)  at (0.616,  0.593);
+    \coordinate (ecQ)  at (1.280,  0.694);
+    \coordinate (ecR)  at (2.582,  0.892);
+    \coordinate (ecPQ) at (2.582, -0.892);
+
+    % Dashed amber secant line through P, Q, R
+    \draw[vividAmber, dashed, line width=1.05pt] (0.35, 0.552) -- (2.92, 0.943);
+    % Thin dotted vertical reflection from R to P+Q
+    \draw[inkMuted!65, dotted, line width=0.75pt] (ecR) -- (ecPQ);
+
+    % Dots & clean non-overlapping labels strictly outside the curve
+    \fill[vividRedLine]    (ecP)  circle (3.1pt);
+    \fill[vividBlueLine]   (ecQ)  circle (3.1pt);
+    \fill[vividPurpleLine] (ecR)  circle (1.8pt);
+    \fill[vividGreenLine]  (ecPQ) circle (3.1pt);
+
+    \node[font=\rmfamily\footnotesize, text=vividRedLine,   anchor=south] at ($(ecP)+(-0.08, 0.14)$) {$P$};
+    \node[font=\rmfamily\footnotesize, text=vividBlueLine,  anchor=south] at ($(ecQ)+( 0.00, 0.14)$) {$Q$};
+    \node[font=\rmfamily\footnotesize, text=vividGreenLine, anchor=west]  at ($(ecPQ)+(0.12, -0.02)$) {$P + Q$};
+\end{scope}
+
+% Right column & lower stack inside KZG card
+\begin{scope}[shift={(card_kzg.center)}]
+    \node[rectangle, rounded corners=5pt, fill=vividPurplePill, draw=vividPurpleSoft, line width=0.75pt,
+          inner xsep=8pt, inner ysep=6pt, align=center] (ts_box) at (1.98, 1.48) {
+        {\small\bfseries\color{vividPurpleTitle} Trusted Setup}\\[2pt]
+        {\footnotesize\color{vividPurpleMid} $(\tau, \tau^2, \dots, \tau^d)$}\\[1pt]
+        {\footnotesize\color{vividPurpleMid} $\downarrow$}\\[1pt]
+        {\footnotesize\color{vividPurpleMid} $\mathrm{SRS}$}
+    };
+
+    \node[rectangle, rounded corners=3.5pt, fill=vividPurpleRibbon, draw=none,
+          inner xsep=6pt, inner ysep=3.5pt, font=\rmfamily\footnotesize, text=vividPurpleMid] (pair_pill)
+          at (1.98, 0.04) {$e : \mathbb{G}_1 \times \mathbb{G}_2 \to \mathbb{G}_T$};
+
+    \node[align=center, font=\rmfamily\footnotesize, text=vividPurpleMid] (bmap) at (1.98, -0.90) {
+        Bilinear Map\\[2pt]
+        $e(aP, bQ) = e(P, Q)^{ab}$
+    };
+
+    % Lower centered stack inside KZG card
+    \node[eq_box_grey, font=\rmfamily\footnotesize, text=inkMuted] (deg_pill) at (0, -2.14)
+        {Polynomial degree bound: $d = |C| - 1$};
+
+    \node[font=\rmfamily\footnotesize, text=vividPurpleMid] (srs_eq) at (0, -2.94)
+        {$\mathrm{SRS} = \{[\tau^i]_1\}_{i=0}^{d},\; \{[\tau^i]_2\}_{i=0}^{d}$};
+
+    \node[rectangle, rounded corners=3.5pt, fill=vividRedPill, draw=none,
+          inner xsep=8pt, inner ysep=4pt, font=\rmfamily\footnotesize, text=vividRedLine] (toxic_pill)
+          at (0, -3.66) {$\tau$ must be destroyed (toxic waste)};
+\end{scope}
+
+% =====================================================================
+% PHASE 3 TOP: PROVER P
+% =====================================================================
+\node[card_title, text=vividGreenTitle, below=0.20cm of card_prover.north] (prover_hdr) {Prover $\mathcal{P}$};
+
+\node[eq_box_purple_strong, font=\rmfamily\small, text=vividPurpleTitle, below=0.16cm of prover_hdr] (proof_box)
+    {$\pi = ([\mathbf{A}]_1, [\mathbf{B}]_2, [\mathbf{C}]_1)$};
+
+\begin{scope}[shift={(card_prover.center)}]
+    \node[anchor=west, font=\rmfamily\footnotesize, text=inkBody] at (-2.78,  0.46)
+        {1. Compute $h(x) = \dfrac{A(x)B(x)-C(x)}{Z(x)}$};
+    \node[anchor=west, font=\rmfamily\footnotesize, text=inkBody] at (-2.78, -0.20)
+        {2. Evaluate at $\tau$: $A(\tau), B(\tau), C(\tau)$};
+    \node[anchor=west, font=\rmfamily\footnotesize, text=inkBody] at (-2.78, -0.70)
+        {3. Group elements: $[\mathbf{A}]_1 = A(\tau)G_1$};
+    \node[anchor=west, font=\rmfamily\footnotesize, text=inkBody] at (-2.78, -1.18)
+        {4. Apply $\alpha, \beta, \delta$ shifts};
+
+    \node[rectangle, rounded corners=3pt, fill=white, draw=none,
+          inner xsep=7pt, inner ysep=3.5pt, font=\rmfamily\footnotesize, text=inkMuted] at (0, -2.04)
+        {Prover time: $O(n \log n)$ via FFT};
+\end{scope}
+
+% =====================================================================
+% PHASE 3 MIDDLE: VERIFIER V
+% =====================================================================
+\node[card_title, text=vividRedLine, below=0.20cm of card_verifier.north] (ver_hdr) {Verifier $\mathcal{V}$};
+
+\node[eq_box_purple_strong, font=\rmfamily\small, text=vividPurpleTitle, below=0.20cm of ver_hdr] (ver_eq)
+    {$e(A, B) = e(\alpha, \beta) \cdot e(C, \delta)$};
+
+\node[font=\rmfamily\footnotesize, text=vividGreenLine, below=0.20cm of ver_eq] (ver_note)
+    {Accept $\pi$ iff pairing check passes};
+
+% =====================================================================
+% PHASE 3 BOTTOM: VERIFICATION COMPLEXITY
+% =====================================================================
+\node[card_title, text=vividPurpleTitle, below=0.18cm of card_comp.north] (comp_hdr) {Verification Complexity};
+
+\node[rectangle, rounded corners=3.5pt, fill=vividPurplePill, draw=vividPurpleSoft, line width=0.7pt,
+      inner xsep=7pt, inner ysep=3.5pt, font=\rmfamily\footnotesize, text=vividPurpleTitle,
+      below=0.12cm of comp_hdr] (sec_pill) {Security: $\lambda = 128$ bits};
+
+\begin{scope}[shift={($(card_comp.center)+(-2.82,-2.06)$)}]
+    % Subtle horizontal chart gridlines (drawn BEFORE bars!)
+    \draw[gridGrey, line width=0.55pt] (0, 0.92) -- (5.12, 0.92);
+    \draw[gridGrey, line width=0.55pt] (0, 1.88) -- (5.12, 1.88);
+
+    % 3 bars (Proof Size 288 B, Verify 5 ms, Replay 30 min)
+    \fill[vividBlueBar,   rounded corners=2pt] (0.48, 0) rectangle (1.54, 0.58);
+    \fill[vividVioletBar, rounded corners=2pt] (2.00, 0) rectangle (3.06, 0.42);
+    \fill[vividRedBar,    rounded corners=2pt] (3.52, 0) rectangle (4.58, 2.78);
+
+    % Axes
+    \draw[axis_arr, line width=0.95pt] (0, 0) -- (0, 2.96);
+    \draw[axis_arr, line width=0.95pt] (0, 0) -- (5.32, 0);
+
+    % Bar value labels
+    \node[font=\rmfamily\footnotesize\bfseries, text=vividBlueBar,   above=2pt] at (1.01, 0.58) {288 B};
+    \node[font=\rmfamily\footnotesize\bfseries, text=vividVioletBar, above=2pt] at (2.53, 0.42) {5 ms};
+    \node[font=\rmfamily\footnotesize\bfseries, text=white, rotate=90]          at (4.05, 1.39) {30 min};
+
+    % Category labels below x-axis
+    \node[font=\rmfamily\footnotesize, text=inkMuted, anchor=north] at (1.01, -0.08) {Proof Size};
+    \node[font=\rmfamily\footnotesize, text=inkMuted, anchor=north] at (2.53, -0.08) {Verify};
+    \node[font=\rmfamily\footnotesize, text=inkMuted, anchor=north] at (4.05, -0.08) {Replay};
+
+    % Right emerald speedup double-headed comparison arrow split cleanly around 360,000x
+    \node[font=\rmfamily\footnotesize\bfseries, text=vividGreenLine, inner sep=2pt] (spd_lbl) at (5.46, 1.60) {360,000$\times$};
+    \draw[bi_half] (spd_lbl.north) -- (5.46, 2.78);
+    \draw[bi_half] (spd_lbl.south) -- (5.46, 0.42);
+\end{scope}
+
+% =====================================================================
+% BOTTOM TITLE, SUBTITLE & CENTERED VECTOR UNDERBRACED DERIVATION CHAIN
+% =====================================================================
+\coordinate (bot_mid) at ($(zone_p1.south west)!0.5!(zone_p3.south east)$);
+\coordinate (card_bot_mid) at (bot_mid |- card_r1cs.south);
+
+\node[font=\rmfamily\LARGE\bfseries, text=vividPurpleTitle, anchor=center] (main_title)
+    at ($(card_bot_mid)+(0,-1.14)$) {zkSNARK Pipeline: From Circuit to Succinct Proof};
+
+\node[font=\rmfamily\normalsize, text=inkMuted, anchor=center] (main_sub)
+    at ($(card_bot_mid)+(0,-1.74)$)
+    {Groth16: Non-interactive, constant-size proof ($|\pi| = 3$ group elements, verification in $O(1)$ pairings)};
+
+% Exact horizontally centered 4-stage derivation chain via TikZ matrix
+\matrix[matrix of nodes,
+        nodes={font=\rmfamily\normalsize, text=vividPurpleTitle, inner sep=2pt, anchor=base},
+        column sep=0.82cm, row sep=0pt, inner sep=0pt, anchor=center] (chain_mat)
+        at ($(card_bot_mid)+(0,-2.78)$) {
+    |(ch1)| $C(x_1,\dots,x_n)$ &
+    |(ch2)| $(A, B, C)$ &
+    |(ch3)| $A(x)\cdot B(x) - C(x) = H(x)\cdot Z(x)$ &
+    |(ch4)| $e(A,B) \stackrel{?}{=} e(\alpha,\beta)\cdot e(C,\delta)$ \\
+};
+
+% Strictly horizontal transition arrows aligned to common math centerline
+\coordinate (ch_mid_y) at (ch1.east);
+\draw[chain_arr] (ch1.east |- ch_mid_y) -- (ch2.west |- ch_mid_y)
+    node[midway, above=2pt, font=\rmfamily\footnotesize, text=vividPurpleTitle] (arr_r1cs) {R1CS};
+\draw[chain_arr] (ch2.east |- ch_mid_y) -- (ch3.west |- ch_mid_y)
+    node[midway, above=2pt, font=\rmfamily\footnotesize, text=vividPurpleTitle] (arr_qap) {QAP};
+\draw[chain_arr] (ch3.east |- ch_mid_y) -- (ch4.west |- ch_mid_y)
+    node[midway, above=2pt, font=\rmfamily\footnotesize, text=vividPurpleTitle] (arr_kzg) {KZG};
+
+% Clean vector calligraphic underbraces + labels (pen colour matches vividPurpleTitle)
+\draw[decorate, decoration={calligraphic brace, mirror, amplitude=3.5pt, raise=1pt},
+      line width=1.05pt, pen colour=vividPurpleTitle, color=vividPurpleTitle]
+    (ch1.south west) -- (ch1.south east)
+    node[midway, below=5pt, font=\rmfamily\footnotesize, text=vividPurpleTitle] (ch1_lbl) {Circuit};
+\draw[decorate, decoration={calligraphic brace, mirror, amplitude=3.5pt, raise=1pt},
+      line width=1.05pt, pen colour=vividPurpleTitle, color=vividPurpleTitle]
+    (ch2.south west) -- (ch2.south east)
+    node[midway, below=5pt, font=\rmfamily\footnotesize, text=vividPurpleTitle] (ch2_lbl) {Matrices};
+\draw[decorate, decoration={calligraphic brace, mirror, amplitude=3.5pt, raise=1pt},
+      line width=1.05pt, pen colour=vividPurpleTitle, color=vividPurpleTitle]
+    (ch3.south west) -- (ch3.south east)
+    node[midway, below=5pt, font=\rmfamily\footnotesize, text=vividPurpleTitle] (ch3_lbl) {Polynomials};
+\draw[decorate, decoration={calligraphic brace, mirror, amplitude=3.5pt, raise=1pt},
+      line width=1.05pt, pen colour=vividPurpleTitle, color=vividPurpleTitle]
+    (ch4.south west) -- (ch4.south east)
+    node[midway, below=5pt, font=\rmfamily\footnotesize, text=vividPurpleTitle] (ch4_lbl) {Pairing Check};
+
+\begin{pgfonlayer}{bgzone}
+    \node[fill=vividPurpleRibbon, draw=none, rounded corners=6pt, inner xsep=22pt, inner ysep=4pt,
+          fit=(ch1)(ch2)(ch3)(ch4)(arr_r1cs)(arr_qap)(arr_kzg)(ch1_lbl)(ch4_lbl)] (chain_bg) {};
+\end{pgfonlayer}
+
+\end{tikzpicture}
+\end{document}

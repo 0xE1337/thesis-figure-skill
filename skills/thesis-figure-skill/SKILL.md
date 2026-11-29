@@ -1,100 +1,84 @@
 ---
 name: thesis-figure-skill
 description: |
-  生成顶会/学术论文级配图：默认输出跨平台可编译、按构造布局的 LaTeX/TikZ 代码（也可按需输出 draw.io XML）。
-  Use when the user asks for: 论文配图、学术架构图/流程图/原理图、TikZ/LaTeX 画图、复刻论文参考图、draw.io 技术路线图，或把已有 .tex 沉淀为新骨架。
+  Generate publication-grade academic figures: cross-platform, by-construction LaTeX/TikZ (optional draw.io XML).
+  Use for academic architectures, pipelines, protocols, math/geometry figures, reference replication, draw.io roadmaps, or saving .tex skeletons — 论文配图、学术架构图、流程图、复刻参考图、draw.io 技术路线图，或把已有 .tex 沉淀为新骨架。
 ---
 
-# Thesis Figure Skill — 顶会级学术配图生成
+# Thesis Figure Skill
 
-把论文方法、系统架构、协议流程或参考截图转化为**审稿人 5 秒看懂且记住**的学术矢量图。
-核心纪律：**按构造布局（无手算宏观坐标）+ draw.io 经典无阴影审美 + 跨平台无衬线字体 + 单命令零 Token 几何硬闸门**。
+Produce vector figures reviewers grasp in **5 seconds**: **by-construction layout + Classic draw.io shadow-free aesthetic + static sans-serif fonts + zero-token geometric gate**.
 
-- **默认输出 LaTeX/TikZ**（矢量嵌入、公式精确）。**严禁**用 matplotlib 或 HTML/SVG 替代。
-- **draw.io 分支**：仅当用户明确要求“可拖拽编辑 / draw.io / 渐变汇报路线图”时加载 `references/drawio-modes.md` 并用 `figtool.py drawio-check --render` 校验渲染。
-- **路径基准**：下文 `scripts/...` 与 `references/...` 均相对于本 `SKILL.md` 所在目录 `<SKILL_DIR>`；跨目录执行请补全 `<SKILL_DIR>/scripts/figtool.py`。
+- **Default: LaTeX/TikZ** (vector, exact math). **Never** use matplotlib or HTML/SVG.
+- **draw.io**: Load `references/drawio-modes.md` only for editable draw.io / gradient roadmaps; validate via `figtool.py drawio-check --render`.
+- **Paths**: `scripts/...` and `references/...` resolve from `<SKILL_DIR>` (this file's folder); pass `<SKILL_DIR>/scripts/figtool.py` cross-directory.
 
----
+## Workflow (Step 0 -> Step 4)
 
-## 工作流（Step 0 → Step 4）
-
-### Step 0：环境探测（每会话首次执行一次）
-
+### Step 0: Environment Probe (once/session)
 ```bash
 python <SKILL_DIR>/scripts/figtool.py env
 ```
+Missing `xelatex`: ask user to install TeX Live (macOS/Linux) or MiKTeX (Windows) — never auto-install. Missing `pymupdf`: `pip install pymupdf`.
 
-- `xelatex` 缺失：提示安装 TeX Live（macOS/Linux）或 MiKTeX（Windows），不擅自安装；`pymupdf` 缺失执行 `pip install pymupdf`。
+### Step 1: Routing & 4-Line Contract
 
----
-
-### Step 1：入口路由与 4 行图契约
-
-| 模式 | 触发条件 | 路径 |
+| Mode | Trigger | Path |
 |---|---|---|
-| **模板复用** | 套模板 / 匹配骨架 A–H | 选骨架 → 完整复制 → 全量替换内容与语义校正 |
-| **原创设计** | 从零原创 / 独特版面 / 复刻参考图 / 骨架改动 ≥3 处 | 以 `tikz-template.tex` 为起点按构造编写，按需内嵌微图与公式 |
-| **沉淀入库** | 把已有 `.tex` 存进模板库 | 跳过下文，直接加载 `references/save-skeleton.md` |
+| **Template Reuse** | Reuse / fits Skeleton A–H | Pick skeleton -> copy verbatim -> replace semantics & rewire |
+| **Original Design** | Scratch / bespoke / replicate / >= 3 edits | Start from `tikz-template.tex`, build by construction, embed charts/math |
+| **Save to Library** | Store `.tex` as skeleton | Skip below; load `references/save-skeleton.md` |
 
-- **交互规则**：Prompt 已明示模式或复杂度则直接开画；意图模糊时先查 `references/tikz-snippets/README.md` 预判贴合度（改 ≤2 处荐复用，否则荐原创），用**一次简短提问**合并确认**路线（复用 vs 原创）**与**档位（极简 5–12 / 中等 12–25 / 复杂含 Hero 与微图）**。
-- **4 行图契约（写进 `.tex` 顶部注释）**：先钉死核心结论、原型与目标印刷宽（中文默认 `15.5cm`）、Hero 与支撑层级、删除测试，见 `references/design-and-review.md` §1。
+- **Clarify once**: Start if mode/tier is clear; else check `references/tikz-snippets/README.md` (Reuse if <= 2 edits, else Original) and ask **one brief question** combining **route** + **tier** (Minimal 5–12 / Medium 12–25 / Complex with Hero & charts).
+- **4-Line Contract** (top `.tex` comment): Core claim, archetype & print width (Chinese default `15.5cm`), Hero vs supporting, deletion test (`references/design-and-review.md` §1).
 
----
+### Step 2: Author By-Construction TikZ
 
-### Step 2：生成按构造 TikZ 代码
+Load once/session (**never** re-read on fixes): `references/tikz-engineering.md`, `references/design-and-review.md`.
 
-首次画图前加载核心规范（同会话只读一次，迭代**勿重读**）：`references/tikz-engineering.md`、`references/design-and-review.md`。
+**Core Invariants**:
+1. **Theme & Language**: Default **Classic draw.io** (`references/tikz-template.tex`: static sans-serif stack, `#000000` `inkMain`, `aca*` palette, `viz*` charts, `bending`; white bg, zero `drop shadow`, darkened headings, <= 4–5 hues + 1 Hero).
+   - Optional alternate theme: **Vivid Academic / Theory Card** (crisp white cards + vivid jewel borders for math/crypto/theory papers; load `references/tikz-colors.md` on demand).
+   - **Match diagram language strictly to the user's input language** (Chinese prose -> Chinese labels + static CJK sans-serif font cascade; English prose -> English labels).
+2. **By-Construction**: Centralize spacing constants; position macro blocks via `positioning`/`matrix`/`chains`; wrap zones on `background` with `fit=` (named nodes/coords only); put `align=center` **after** `text width=...`; center titles with `calc` midpoint; local coords only inside `scope[shift={(parent.center)}]` for micro-charts.
+3. **Arrows & Routing**: Use only template styles (`arrow`, `arrow thick`, `arrow thin`, `arrow short`, `vec_arrow`, `biarrow`, `residual`, `leader`, `fan_trunk`+`fan_stub`); forbid `Stealth[scale=...]`. Use `arrow short` for gaps `< 1.2cm`; forbid `rounded corners` on single-segment `--`; route non-aligned links 90° orthogonal and avoid `|-` piercing boxes.
+4. **No Topology Hijacking**: In Reuse, rewire conflicting edges by construction and purge stale labels.
+5. **Zero Redundancy**: Expand Hero with sub-blocks/math; each micro-chart/panel must answer a unique question (no duplicate bottom strip).
+6. **XeLaTeX Traps**: Forbid CJK `rotate=`, CJK in `\texttt`, `ucharclasses`, variable fonts; pure-English figures may omit `ctex`.
 
-**核心铁律**：
-1. **标准 draw.io 经典视觉（零阴影）**：以 `references/tikz-template.tex` 为 preamble（跨平台无衬线字体栈 + 纯黑正文 `inkMain` + 原版 draw.io 色板 `aca*` + 清澈数据色 `viz*` + `bending` 库）。**默认白底、零 `drop shadow`、框内黑字、彩色标题加深防发灰、≤ 4–5 主色 + 1 Hero 强调色**；语言跟随用户输入。
-2. **按构造布局**：节奏常量集中定义；宏观模块用 `positioning`/`matrix`/`chains`；分区放 `background` 层用 `fit` 包裹；长标签用 `text width`（后接 `align=center`）；居中标题用 `calc` 中点；仅嵌入微图在 `scope[shift={(parent.center)}]` 内用局部坐标。
-3. **标准箭头与纯正交路由**：一律用模板样式（`arrow`/`arrow thick`/`arrow thin`/`arrow short`/`vec_arrow`/`biarrow`/`residual`/`leader`/`fan_trunk`+`fan_stub`），禁手写 `Stealth[scale=...]`。间距 `< 1.2cm` 必用 `arrow short`；直连不加 `rounded corners`；非对齐纯正交 90° 弯折并避 `|-` 穿框。
-4. **模板复用防“拓扑绑架”**：若旧骨架连线与论文语义冲突，**必须**按构造改写拓扑，严禁残留旧标签。
-5. **高密度反冗余**：Hero 展开子结构与公式；各微图/面板必须**各答唯一问题**，严禁底部重复平铺上方流程。
-6. **XeLaTeX 静默地雷**：禁对中文加 `rotate=`，禁 `\texttt` 包中文，禁 `ucharclasses` 与可变字体；纯英文论文可按需省去 `ctex`。
-
----
-
-### Step 3：单命令硬闸门编译与几何质检
-
+### Step 3: Build & Hard Gate
 ```bash
 python <SKILL_DIR>/scripts/figtool.py build <file.tex> --print-width 15.5
 ```
-> `--print-width`：中文论文默认 `15.5cm`；英文单栏/极简图 `8.5–11cm`；NeurIPS/ACL 双栏 `14–17cm`。3D 数学几何图附加 `--geometry` 放宽斜线/网格交叉告警。
+`--print-width`: Chinese `15.5cm`; English single-col `8.5–11cm`; NeurIPS/ACL full-width `14–17cm`. Add `--geometry` for 3D/manifold math.
 
-零 Token 全套流水：`静态 lint → xelatex 编译 → Missing character & 宋体核验 → PyMuPDF 几何防重叠（互叠/溢出/穿线/撞框/歪斜/超区/撑框）→ 高分 PNG 渲染`。
+Zero-token pipeline: `lint -> xelatex -> Missing char & serif -> PyMuPDF geometry -> PNG`.
+- **Badges & exit codes**: POSIX `0`=`PASS/WARN`, `1`=`CHECK_CANDIDATES` (`hard=0`, inspect visually, `--verbose`), `2`=`FAIL` (`hard>0`, fix to 0). **PowerShell collapses non-zero exits to `1`** — judge by header status badge & `hard=0` (or `--json`).
+- **draw.io**: `python <SKILL_DIR>/scripts/figtool.py drawio-check <file.drawio> --render <out.png>` (XML/IDs/links/Z-order/overlaps/font/upright CJK vertical + 2x PNG).
 
-- **状态标签与退出码**：POSIX `0`=`PASS/WARN`，`1`=`CHECK_CANDIDATES`（`hard=0`，Step 4 目检，可用 `--verbose`），`2`=`FAIL`（`hard>0`，修至 0）。**Windows PowerShell 会把所有非零退出码折叠为 `1`**，跨平台必须以首行状态标签及 `hard=0`（或 `--json`）为准。
-- **draw.io 分支**：`python <SKILL_DIR>/scripts/figtool.py drawio-check <file.drawio> --render <out.png>`（校验 XML/ID/断链/Z-order/重叠/字号/中文正立竖排并输出 2× 高清图）。
+### Step 4: Visual Review & Delivery
 
----
+At `hard=0`, audit PNG via **5 Lenses** (`references/design-and-review.md` §3: hierarchy, routing, breathing room, semantic/math consistency, aesthetic conservation) + `candidate_errors`:
+- **Surgical fixes**: List real defects + minimal edits; fix one class/round, re-run `build` (pivot after 2 failed rounds).
+- **Replication**: `python <SKILL_DIR>/scripts/figtool.py diff <ref.png> <out.png>` (`--json`; structural SSIM, raw pixel SSIM, ratio drift; POSIX `0`=pass, `1`=low block); refine blocks `< 0.85` or drift `> 10%`.
+- **Delivery**: Optionally dispatch 1 fresh-context reviewer for complex originals; deliver PNG & `.tex` paths at zero defects.
 
-### Step 4：异常导向视觉审查与交付
+## On-Demand Reference Index
 
-`hard=0` 后查看 PNG，按 `references/design-and-review.md` §3 的 **5 镜头**（层级、路由、呼吸感、语义数学自洽、美感守恒）与 `candidate_errors` 审查：
-
-- **异常导向 + 单点修补**：只列真缺陷与最小修补，每轮只修一类并重跑 `build`（连续 2 轮未解则换思路）。
-- **复刻参考图**：运行 `python <SKILL_DIR>/scripts/figtool.py diff <ref.png> <out.png>`（支持 `--json`，输出平滑结构 SSIM、原像素 SSIM 与宽高比偏差；POSIX `0`=达标，`1`=含低分块），针对结构 SSIM `< 0.85` 或宽高比偏差 `> 10%` 区域微调。
-- **可选复审与交付**：复杂原创图在支持子 Agent 时可派 1 个空白上下文视觉复审；缺陷清零后直接交付 PNG 与 `.tex` 路径。
-
----
-
-## 按需加载索引（仅命中对应分支时读取）
-
-| 分支 / 场景 | 文件 |
+| Scenario | File |
 |---|---|
-| TikZ 工程底线、按构造布局、路由宏与避坑 | `references/tikz-engineering.md` |
-| 图契约、顶会审美规范与 5 镜头视觉审查 | `references/design-and-review.md` |
-| 标准 preamble、字体级联与 canonical 样式 | `references/tikz-template.tex` |
-| 黄金骨架库 A–H 选型表与预览 | `references/tikz-snippets/README.md` |
-| 扩展色值与语义映射对照 | `references/tikz-colors.md` |
-| 分层架构图专项 | `references/layered-architecture.md` |
-| 时序交互图专项 | `references/sequence-diagram.md` |
-| 数据流水线图专项 | `references/data-pipeline.md` |
-| 三栏映射图专项 | `references/three-column-mapping.md` |
-| 几何 / 数学示意图专项 | `references/geometry-math.md` |
-| 复杂数据可视化嵌入专项 | `references/data-visualization.md` |
-| draw.io 路线图 / 科研展示图分支 | `references/drawio-modes.md` |
-| 沉淀入库（将 `.tex` 存为新骨架） | `references/save-skeleton.md` |
+| Layout, routing & XeLaTeX traps | `references/tikz-engineering.md` |
+| Contract, aesthetics & 5-lens review | `references/design-and-review.md` |
+| Preamble, fonts & canonical styles | `references/tikz-template.tex` |
+| Skeleton library A–H & previews | `references/tikz-snippets/README.md` |
+| Classic draw.io + Vivid Theory Card | `references/tikz-colors.md` |
+| Layered architectures | `references/layered-architecture.md` |
+| Sequence / protocol diagrams | `references/sequence-diagram.md` |
+| Data pipelines | `references/data-pipeline.md` |
+| Three-column mappings | `references/three-column-mapping.md` |
+| Geometry & math figures | `references/geometry-math.md` |
+| Embedded data visualizations | `references/data-visualization.md` |
+| draw.io XML / roadmaps | `references/drawio-modes.md` |
+| Save `.tex` as skeleton | `references/save-skeleton.md` |
 
-> **维护者测试**（仅改 Skill 时跑）：`python <SKILL_DIR>/references/eval/runner.py`；重打包：`python <SKILL_DIR>/scripts/figtool.py pack`。
+> **Maintainers**: `python <SKILL_DIR>/references/eval/runner.py` | `python <SKILL_DIR>/scripts/figtool.py pack`

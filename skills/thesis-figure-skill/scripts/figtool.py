@@ -263,7 +263,7 @@ def lint_tex(filepath: Path) -> list[Issue]:
 
     # --- 2.1 Preamble & global hard traps ---
     if re.search(r"\\usepackage(?:\[[^\]]*\])?\{ucharclasses\}", full_code):
-        issues.append(Issue("ERROR", "ucharclasses", "禁用 ucharclasses（TikZ 中英混排高频 Missing character），改用 ctex + fontspec"))
+        issues.append(Issue("ERROR", "ucharclasses", "Disable ucharclasses (causes frequent Missing character errors in mixed CJK/Latin TikZ); use ctex + fontspec instead"))
 
     has_bending = bool(re.search(r"\\usetikzlibrary\{[^}]*\bbending\b[^}]*\}", full_code))
     has_curved_arrow = bool(re.search(
@@ -271,7 +271,7 @@ def lint_tex(filepath: Path) -> list[Issue]:
         full_code,
     ))
     if has_curved_arrow and not has_bending:
-        issues.append(Issue("ERROR", "missing-bending", "检测到弯折/弧线箭头但未加载 \\usetikzlibrary{bending}，箭头 tip 会歪斜"))
+        issues.append(Issue("ERROR", "missing-bending", "Bent/curved arrow detected without \\usetikzlibrary{bending}; arrowheads will misalign"))
 
     # --- 2.2 Line-by-line hard checks ---
     scope_depth = 0
@@ -300,16 +300,16 @@ def lint_tex(filepath: Path) -> list[Issue]:
         # CJK inside \texttt{...}
         for m in TEXTTT_RE.finditer(line):
             if CJK_RE.search(m.group(1)):
-                issues.append(Issue("ERROR", "cjk-texttt", f"\\texttt 内含中文: '{m.group(1)[:20]}'，会触发 Missing character", line=ln))
+                issues.append(Issue("ERROR", "cjk-texttt", f"CJK inside \\texttt: '{m.group(1)[:20]}' triggers Missing character", line=ln))
 
         # Raw Stealth[scale=...]
         if re.search(r"Stealth\s*\[[^\]]*\bscale\s*=", line):
-            issues.append(Issue("ERROR", "raw-stealth-scale", "禁止手写 Stealth[scale=...]，请用模板 canonical 样式（arrow / arrow short / fan_stub）", line=ln))
+            issues.append(Issue("ERROR", "raw-stealth-scale", "Do not hand-write Stealth[scale=...]; use template canonical styles (arrow / arrow short / fan_stub)", line=ln))
 
         # Drop shadow advisory
         if "drop shadow" in line and not has_drop_shadow:
             has_drop_shadow = True
-            issues.append(Issue("WARN", "drop-shadow", "检测到 drop shadow；默认顶会现代风格建议无阴影，保持画面清爽", line=ln))
+            issues.append(Issue("WARN", "drop-shadow", "drop shadow detected; modern publication style recommends shadow-free cards for visual clarity", line=ln))
 
         # Explicit coordinate micro-slope & direction reversal (outside scope/plot)
         # Skip TikZ relative offsets ++(dx,dy) / +(dx,dy) and calc offsets +(dx,dy)
@@ -327,7 +327,7 @@ def lint_tex(filepath: Path) -> list[Issue]:
                             if dx > 0.05 and dy > 0.05 and not (dx > 2.0 and dy > 2.0):
                                 issues.append(Issue(
                                     "ERROR", "micro-slope",
-                                    f"微斜线: ({x1},{y1})->({x2},{y2}) dx={dx:.2f} dy={dy:.2f}，应共享 x 或 y",
+                                    f"Micro-slope segment: ({x1},{y1})->({x2},{y2}) dx={dx:.2f} dy={dy:.2f}; share x or y",
                                     line=ln,
                                 ))
                     if len(coords) >= 3 and ("arrow" in line.lower() or "stealth" in line.lower() or "->" in line):
@@ -337,10 +337,10 @@ def lint_tex(filepath: Path) -> list[Issue]:
                             mx, my = coords[j]
                             if abs(mx - px) < 0.05:
                                 if (py < ty and my > ty + 0.1) or (py > ty and my < ty - 0.1):
-                                    issues.append(Issue("ERROR", "direction", f"方向反转: 中间点 y={my} 超越目标 y={ty}", line=ln))
+                                    issues.append(Issue("ERROR", "direction", f"Direction reversal: intermediate y={my} overshoots target y={ty}", line=ln))
                             if abs(my - py) < 0.05:
                                 if (px < tx and mx > tx + 0.1) or (px > tx and mx < tx - 0.1):
-                                    issues.append(Issue("ERROR", "direction", f"方向反转: 中间点 x={mx} 超越目标 x={tx}", line=ln))
+                                    issues.append(Issue("ERROR", "direction", f"Direction reversal: intermediate x={mx} overshoots target x={tx}", line=ln))
 
         # Count raw macro absolute coordinates outside scopes/background
         if in_tikz and scope_depth == 0 and bg_depth == 0 and "\\foreach" not in line:
@@ -352,14 +352,14 @@ def lint_tex(filepath: Path) -> list[Issue]:
     if macro_abs_nodes >= 6:
         issues.append(Issue(
             "WARN", "absolute-coords",
-            f"检测到 {macro_abs_nodes} 处宏观绝对坐标 `\\node at (x,y)`，建议改用 positioning / matrix / fit 按构造布局",
+            f"Found {macro_abs_nodes} macro absolute coordinates `\\node at (x,y)`; prefer by-construction positioning / matrix / fit",
         ))
 
     # --- 2.3 Statement-level checks (handles multi-line \node / \draw) ---
     for ln, stmt in _join_logical_statements(raw_lines):
         # CJK node with rotate=
         if stmt.startswith("\\node") and "rotate=" in stmt and CJK_RE.search(stmt):
-            issues.append(Issue("ERROR", "cjk-rotate", "含中文的 \\node 使用了 rotate=，XeLaTeX 会渲染成不可读色块；中文必须水平排版", line=ln))
+            issues.append(Issue("ERROR", "cjk-rotate", "CJK \\node uses rotate=, which XeLaTeX renders as illegible blocks; keep CJK text horizontal", line=ln))
 
         # Raw numeric coordinates inside fit=... (crashes xelatex with extra } / PGF error)
         if "fit=" in stmt or "fit =" in stmt:
@@ -369,7 +369,7 @@ def lint_tex(filepath: Path) -> list[Issue]:
                 if mc:
                     issues.append(Issue(
                         "ERROR", "fit-raw-coord",
-                        f"fit= 含裸数字坐标 {mc.group(0)}...)；fit= 只能传命名节点/坐标，先定义 \\coordinate (p) at (x,y); 再 fit=(p)",
+                        f"fit= contains raw numeric coordinate {mc.group(0)}...); fit= only accepts named nodes/coordinates — define \\coordinate (p) at (x,y); first, then fit=(p)",
                         line=ln,
                     ))
 
@@ -387,7 +387,7 @@ def lint_tex(filepath: Path) -> list[Issue]:
             if not has_corner and stmt.count("--") == 1:
                 issues.append(Issue(
                     "ERROR", "straight-rounded-corners",
-                    "单段直线 `--` 禁止加 `rounded corners`，会产生端点鬼影弧；请去掉 rounded corners",
+                    "Never add rounded corners to a single-segment `--` path (creates ghost endpoint arcs); remove rounded corners",
                     line=ln,
                 ))
 
@@ -434,7 +434,7 @@ def lint_tex(filepath: Path) -> list[Issue]:
                 continue
             if (x1 - w1 / 2 - 0.15 < x2 + w2 / 2 and x1 + w1 / 2 + 0.15 > x2 - w2 / 2 and
                     y1 - h1 / 2 - 0.15 < y2 + h2 / 2 and y1 + h1 / 2 + 0.15 > y2 - h2 / 2):
-                issues.append(Issue("WARN", "collision", f"估算节点碰撞: '{n1}' 与 '{n2}' 过近"))
+                issues.append(Issue("WARN", "collision", f"Estimated node collision: '{n1}' and '{n2}' are too close"))
 
     return issues
 
@@ -779,17 +779,17 @@ def check_pdf(
         try:
             import fitz as pymupdf  # type: ignore
         except ImportError:
-            return [Issue("ERROR", "missing-pymupdf", "pymupdf 未安装，请执行: pip install pymupdf")], {}
+            return [Issue("ERROR", "missing-pymupdf", "pymupdf is not installed; run: pip install pymupdf")], {}
 
     issues: list[Issue] = []
     try:
         doc = pymupdf.open(str(pdf_path))
     except Exception as e:
-        return [Issue("ERROR", "compile-error", f"PDF 损坏无法打开: {e}")], {}
+        return [Issue("ERROR", "compile-error", f"Corrupted PDF cannot be opened: {e}")], {}
 
     if doc.page_count == 0:
         doc.close()
-        return [Issue("ERROR", "compile-error", "PDF 没有任何页面")], {}
+        return [Issue("ERROR", "compile-error", "PDF contains zero pages")], {}
 
     page = doc[0]
     page_w_pt, page_h_pt = float(page.rect.width), float(page.rect.height)
@@ -870,7 +870,7 @@ def check_pdf(
             if any(m in fl for m in SERIF_CJK_MARKERS):
                 issues.append(Issue(
                     "ERROR", "font-fallback-serif",
-                    f"检测到中文退化为衬线宋体 ({fn})，请使用模板跨平台无衬线字体栈（PingFang SC / Source Han Sans SC / Noto Sans CJK SC / Microsoft YaHei）",
+                    f"CJK text fell back to serif Songti/SimSun ({fn}); use the template static sans-serif stack (PingFang SC / Source Han Sans SC / Noto Sans CJK SC / Microsoft YaHei)",
                 ))
                 break
 
@@ -888,7 +888,7 @@ def check_pdf(
             if eff_body < min_print_pt * 0.72:
                 issues.append(Issue(
                     "WARN", "font-too-small-at-print",
-                    f"画布宽 {page_w_cm:.1f}cm 缩至 {print_width_cm:.1f}cm 印刷时，正文最小字号 {body_min}pt→{eff_body}pt (< {min_print_pt*0.72:.1f}pt)；建议缩画布或精简内容",
+                    f"At {print_width_cm:.1f}cm print width (canvas {page_w_cm:.1f}cm), min body font scales {body_min}pt->{eff_body}pt (< {min_print_pt*0.72:.1f}pt); shrink canvas or trim text",
                 ))
 
     # --- 3.2 Extract words (PyMuPDF native) ---
@@ -1079,7 +1079,7 @@ def check_pdf(
                 if a.label in math_accents or b.label in math_accents:
                     if min(a.width, b.width) < 10.0:
                         continue
-                # Same-block CJK/text + glued math accent string (e.g. "变化检测结果ˆ" vs "M")
+                # Same-block CJK/text + glued math accent string (e.g. "CJKtext^" vs "M")
                 if same_block and (_is_glued_accent_pair(a, b, ox) or _is_glued_accent_pair(b, a, ox)):
                     continue
                 # Tiny single-char math subscript/superscript horizontally nested inside parent math token
@@ -1128,7 +1128,7 @@ def check_pdf(
                         seen_text_pairs.add(key)
                         issues.append(Issue(
                             "ERROR", "text-overlap",
-                            f"文字重叠: \"{a.label}\" 与 \"{b.label}\" IoU={iou:.3f} (重叠 {ox:.1f}×{oy:.1f}pt @ {a.cx:.0f},{a.cy:.0f})",
+                            f"Text overlap: \"{a.label}\" vs \"{b.label}\" IoU={iou:.3f} (overlap {ox:.1f}x{oy:.1f}pt @ {a.cx:.0f},{a.cy:.0f})",
                         ))
 
     # --- 3.5 Check 2: text-overflow (ERROR / WARN) ---
@@ -1152,18 +1152,18 @@ def check_pdf(
         tol = 2.0
         overs = []
         if w.x0 < best.x0 - tol:
-            overs.append(("左", best.x0 - w.x0))
+            overs.append(("left", best.x0 - w.x0))
         if w.x1 > best.x1 + tol:
-            overs.append(("右", w.x1 - best.x1))
+            overs.append(("right", w.x1 - best.x1))
         if w.top < best.top - tol:
-            overs.append(("上", best.top - w.top))
+            overs.append(("top", best.top - w.top))
         if w.bottom > best.bottom + tol:
-            overs.append(("下", w.bottom - best.bottom))
+            overs.append(("bottom", w.bottom - best.bottom))
         if overs:
             max_ov = max(v for _, v in overs)
             lvl = "ERROR" if max_ov > 4.5 else "WARN"
-            desc = ", ".join(f"{side}溢出 {v:.1f}pt" for side, v in overs)
-            issues.append(Issue(lvl, "text-overflow", f"文字溢出容器: \"{w.label}\" {desc}"))
+            desc = ", ".join(f"{side} +{v:.1f}pt" for side, v in overs)
+            issues.append(Issue(lvl, "text-overflow", f"Text overflows container: \"{w.label}\" ({desc})"))
 
     # --- 3.6 Check 3: text-strikethrough (ERROR) ---
     for w in words:
@@ -1198,10 +1198,10 @@ def check_pdf(
                         continue
                     if _overlaps_math_span(w) and sy <= w.top + 3.5:
                         continue
-                tag = "虚线" if s.dashed else "线"
+                tag = "Dashed line" if s.dashed else "Line"
                 issues.append(Issue(
                     "ERROR", "text-strikethrough",
-                    f"{tag}穿删文字: \"{w.label}\" (水平{tag} y={sy:.0f} 贯穿文字中心)",
+                    f"{tag} strikes through text: \"{w.label}\" (horizontal at y={sy:.0f})",
                 ))
                 break
             elif is_v:
@@ -1213,10 +1213,10 @@ def check_pdf(
                     continue
                 if _seg_is_rect_edge(sx, sy0, sy1, all_rects, horizontal=False):
                     continue
-                tag = "虚线" if s.dashed else "线"
+                tag = "Dashed line" if s.dashed else "Line"
                 issues.append(Issue(
                     "ERROR", "text-strikethrough",
-                    f"{tag}穿删文字: \"{w.label}\" (垂直{tag} x={sx:.0f} 贯穿文字中心)",
+                    f"{tag} strikes through text: \"{w.label}\" (vertical at x={sx:.0f})",
                 ))
                 break
 
@@ -1321,7 +1321,7 @@ def check_pdf(
             tag = "dashed " if seg.dashed else ""
             raw_ltn.append((ri, Issue(
                 "ERROR", "line-through-node",
-                f"{tag}线穿节点: ({seg.x0:.0f},{seg.y0:.0f})->({seg.x1:.0f},{seg.y1:.0f}) 穿 rect[{rect.x0:.0f},{rect.top:.0f},{rect.x1:.0f},{rect.bottom:.0f}]",
+                f"{tag}line through node: ({seg.x0:.0f},{seg.y0:.0f})->({seg.x1:.0f},{seg.y1:.0f}) crosses rect[{rect.x0:.0f},{rect.top:.0f},{rect.x1:.0f},{rect.bottom:.0f}]",
                 candidate=True,
             )))
 
@@ -1358,7 +1358,7 @@ def check_pdf(
             ox, oy = _bbox_overlap(a, b)
             issues.append(Issue(
                 "ERROR", "node-overlap",
-                f"节点重叠: rect[{a.x0:.0f},{a.top:.0f},{a.x1:.0f},{a.bottom:.0f}] vs rect[{b.x0:.0f},{b.top:.0f},{b.x1:.0f},{b.bottom:.0f}] IoU={iou:.3f} ({ox:.1f}×{oy:.1f}pt)",
+                f"Node overlap: rect[{a.x0:.0f},{a.top:.0f},{a.x1:.0f},{a.bottom:.0f}] vs rect[{b.x0:.0f},{b.top:.0f},{b.x1:.0f},{b.bottom:.0f}] IoU={iou:.3f} ({ox:.1f}x{oy:.1f}pt)",
                 candidate=True,
             ))
 
@@ -1397,7 +1397,7 @@ def check_pdf(
                         lb = _rect_text_label(zb, words, is_zone_box=True)
                         issues.append(Issue(
                             "ERROR", "zone-overlap",
-                            f'分区框重叠: "{la}" 与 "{lb}" (重叠 {ox:.1f}×{oy:.1f}pt)；改用 positioning right=of / below=of 并预留 ≥0.7cm 分区走廊',
+                            f'Sibling zones overlap: "{la}" and "{lb}" (overlap {ox:.1f}x{oy:.1f}pt); use positioning right=of / below=of with >=0.7cm corridor',
                         ))
 
             for j, ch in enumerate(zrects):
@@ -1449,14 +1449,14 @@ def check_pdf(
                 overs = []
                 if ch.x0 < parent.x0 - tol:
                     if too_w or (p_much_bigger and (ch.cx > parent.x0 + 1.5 or (parent.top + 2.0 <= ch.top and ch.bottom <= parent.bottom - 2.0 and ch.x1 >= parent.x0 + 3.0))):
-                        overs.append(("左", parent.x0 - ch.x0))
+                        overs.append(("left", parent.x0 - ch.x0))
                 if ch.x1 > parent.x1 + tol:
                     if too_w or (p_much_bigger and (ch.cx < parent.x1 - 1.5 or (parent.top + 2.0 <= ch.top and ch.bottom <= parent.bottom - 2.0 and ch.x0 <= parent.x1 - 3.0))):
-                        overs.append(("右", ch.x1 - parent.x1))
+                        overs.append(("right", ch.x1 - parent.x1))
                 # Top edge: require center strictly inside top (>2.0pt) unless too_h, so top-edge zone_pills don't FP
                 if ch.top < parent.top - tol:
                     if too_h or (p_much_bigger and ch.cy > parent.top + 2.0):
-                        overs.append(("上", parent.top - ch.top))
+                        overs.append(("top", parent.top - ch.top))
                 # Bottom edge: catch child chips crossing card/zone bottom without requiring ch.height > parent.height,
                 # while ignoring tiny corner zone_pills of an adjacent lower zone grazing parent.bottom
                 if ch.bottom > parent.bottom + tol:
@@ -1470,23 +1470,23 @@ def check_pdf(
                         and ch.top <= parent.bottom - 3.0
                     )
                     if too_h or (p_much_bigger and not is_adj_corner_pill and (ch.cy < parent.bottom - 0.5 or bottom_straddle)):
-                        overs.append(("下", ch.bottom - parent.bottom))
+                        overs.append(("bottom", ch.bottom - parent.bottom))
 
                 if overs:
                     mx = max(v for _, v in overs)
                     lvl = "ERROR" if mx > err_pt else "WARN"
-                    desc = ", ".join(f"{s}溢出 {v:.1f}pt" for s, v in overs)
+                    desc = ", ".join(f"{s} +{v:.1f}pt" for s, v in overs)
                     ch_lbl = _rect_text_label(ch, words, is_zone_box=False)
                     parent_lbl = _rect_text_label(parent, words, is_zone_box=True, exclude_rect=ch)
                     is_adj_pill = (ch.height <= 22.0 and ch.cy > parent.cy)
                     hint = (
-                        "若为下方相邻 zone 标题胶囊，请加大上下 zone 间距 ≥0.7cm"
+                        "if this is an adjacent lower zone pill, increase vertical zone spacing >=0.7cm"
                         if is_adj_pill
-                        else "请将该子框纳入 fit= 或扩宽所属 zone"
+                        else "include this child node in fit= or widen its enclosing zone"
                     )
                     issues.append(Issue(
                         lvl, "node-outside-zone",
-                        f'子框 "{ch_lbl}" 超出所属 zone "{parent_lbl}" ({desc}；{hint})',
+                        f'Child node "{ch_lbl}" exceeds enclosing zone "{parent_lbl}" ({desc}; {hint})',
                     ))
 
     # --- 3.10 Check 7: line-crossing & accidental tilted connectors (WARN; relaxed under --geometry) ---
@@ -1505,7 +1505,7 @@ def check_pdf(
                 if long_segs[i].path_id != long_segs[j].path_id and _segments_intersect(long_segs[i], long_segs[j]):
                     crossings += 1
         if crossings > 0:
-            issues.append(Issue("WARN", "line-crossing", f"检测到 {crossings} 处非边框连线交叉，确认是否可避免"))
+            issues.append(Issue("WARN", "line-crossing", f"Detected {crossings} non-border line crossing(s); check if avoidable"))
 
         # Accidental slightly-tilted open connector arrows & steep non-orthogonal open arrow stubs
         # (skip closed polygons, Bezier curves, and local micro-plot / chart containers)
@@ -1537,7 +1537,7 @@ def check_pdf(
                     tilted_seen.add(key)
                     issues.append(Issue(
                         "WARN", "tilted-connector",
-                        f"疑似歪斜连线: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt，请对齐节点或改用正交 L/Z 路由",
+                        f"Suspected tilted connector: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt; align nodes or use orthogonal L/Z routing",
                     ))
 
         for s in segments:
@@ -1553,7 +1553,7 @@ def check_pdf(
                     tilted_seen.add(key)
                     issues.append(Issue(
                         "WARN", "tilted-connector",
-                        f"疑似斜向短接连线: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt，请对齐锚点或改用正交 |- / -| 路由",
+                        f"Suspected slanted short connector: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt; align anchors or use orthogonal |- / -| routing",
                     ))
 
     # Text colliding with box/zone border lines (catches labels sliced by vertical or horizontal borders,
@@ -1580,7 +1580,7 @@ def check_pdf(
                     border_clash_seen.add(w.label)
                     issues.append(Issue(
                         "WARN", "text-border-clash",
-                        f"文字撞竖线/边框: \"{w.label}\" 被 x={sx:.0f} 竖线切过，请挪移标签到空白区",
+                        f"Text clashes with vertical line/border: \"{w.label}\" cut by x={sx:.0f}; move label into clear space",
                     ))
                     break
             elif s.is_box_border and abs(s.y1 - s.y0) < 1.5 and s.length() >= max(28.0, w.width + 10.0):
@@ -1590,7 +1590,7 @@ def check_pdf(
                     border_clash_seen.add(w.label)
                     issues.append(Issue(
                         "WARN", "text-border-clash",
-                        f"文字撞横线/边框: \"{w.label}\" 被 y={sy:.0f} 水平边框切过，请挪移标签到空白区",
+                        f"Text clashes with horizontal border: \"{w.label}\" cut by y={sy:.0f}; move label into clear space",
                     ))
                     break
 
@@ -1615,7 +1615,7 @@ def check_pdf(
             if ratio > 0.92 and lb.x0 >= best.x0 - 2 and lb.x1 <= best.x1 + 2:
                 issues.append(Issue(
                     "WARN", "text-tight-box",
-                    f"文字过满撑框 ({ratio*100:.0f}%): \"{lb.label}\" 建议缩短文案、换行或微扩框宽",
+                    f"Text fills box tightly ({ratio*100:.0f}%): \"{lb.label}\"; shorten text, wrap lines, or widen box slightly",
                 ))
 
     meta = {
@@ -1648,7 +1648,7 @@ def render_pdf_to_png(pdf_path: Path, png_path: Path, dpi: int = 250) -> None:
 def compile_xelatex(tex_path: Path, timeout: int = 180) -> tuple[bool, list[Issue]]:
     issues: list[Issue] = []
     if not shutil.which("xelatex"):
-        return False, [Issue("ERROR", "compile-error", "未找到 xelatex，请安装 TeX Live 或 MiKTeX")]
+        return False, [Issue("ERROR", "compile-error", "xelatex not found; install TeX Live (macOS/Linux) or MiKTeX (Windows)")]
 
     workdir = tex_path.parent.resolve()
     pdf_path = workdir / f"{tex_path.stem}.pdf"
@@ -1675,7 +1675,7 @@ def compile_xelatex(tex_path: Path, timeout: int = 180) -> tuple[bool, list[Issu
     # Catch silent Windows MiKTeX dvipdfmx fatal (e.g. variable fonts) where xelatex still exits 0
     if "dvipdfmx:fatal" in combined.lower() or "no output pdf file written" in combined.lower():
         fatal_lines = [l.strip() for l in combined.splitlines() if "fatal" in l.lower() or "error" in l.lower()]
-        issues.append(Issue("ERROR", "compile-error", f"PDF 驱动失败: {'; '.join(fatal_lines[-3:])}"))
+        issues.append(Issue("ERROR", "compile-error", f"PDF driver fatal error: {'; '.join(fatal_lines[-3:])}"))
         return False, issues
 
     if proc.returncode != 0 or not pdf_path.exists() or pdf_path.stat().st_size < 100:
@@ -1704,13 +1704,13 @@ def compile_xelatex(tex_path: Path, timeout: int = 180) -> tuple[bool, list[Issu
             if len(err_entries) >= 3:
                 break
         detail = "; ".join(err_entries) if err_entries else f"exit={proc.returncode}"
-        issues.append(Issue("ERROR", "compile-error", f"xelatex 编译失败: {detail}", line=first_line))
+        issues.append(Issue("ERROR", "compile-error", f"xelatex compilation failed: {detail}", line=first_line))
         return False, issues
 
     missing = [l.strip() for l in log_text.splitlines() if "Missing character" in l]
     if missing:
         sample = "; ".join(missing[:3])
-        issues.append(Issue("ERROR", "missing-char", f"检测到 {len(missing)} 处缺字 (Missing character): {sample}"))
+        issues.append(Issue("ERROR", "missing-char", f"Detected {len(missing)} Missing character warning(s): {sample}"))
 
     return True, issues
 
@@ -2070,10 +2070,10 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
         tree = ET.parse(str(drawio_path))
     except ET.ParseError as e:
         ln = e.position[0] if getattr(e, "position", None) else 0
-        issues.append(Issue("ERROR", "drawio-xml-error", f"XML 解析失败: {e}", line=ln))
+        issues.append(Issue("ERROR", "drawio-xml-error", f"XML parse error: {e}", line=ln))
         return issues, {}
     except OSError as e:
-        issues.append(Issue("ERROR", "drawio-xml-error", f"无法读取文件: {e}"))
+        issues.append(Issue("ERROR", "drawio-xml-error", f"Cannot read file: {e}"))
         return issues, {}
 
     root_el = tree.getroot()
@@ -2089,7 +2089,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                 if m is None:
                     issues.append(Issue(
                         "ERROR", "drawio-empty-graph",
-                        f"页面 '{d_name}' 缺少未压缩的 <mxGraphModel>（请导出/保存为未压缩 XML）",
+                        f"Page '{d_name}' lacks uncompressed <mxGraphModel> (export/save as uncompressed XML)",
                     ))
                 else:
                     models.append((d_name, m))
@@ -2099,7 +2099,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
 
     if not models:
         if not issues:
-            issues.append(Issue("ERROR", "drawio-empty-graph", "未找到 <mxGraphModel> 节点，不是有效的 draw.io XML"))
+            issues.append(Issue("ERROR", "drawio-empty-graph", "No <mxGraphModel> found; not a valid draw.io XML file"))
         return issues, {}
 
     total_cells = 0
@@ -2116,7 +2116,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
         prefix = f"[{d_name}] " if (multi and d_name) else ""
         graph_root = model.find("root")
         if graph_root is None:
-            issues.append(Issue("ERROR", "drawio-empty-graph", f"{prefix}<mxGraphModel> 缺少 <root>"))
+            issues.append(Issue("ERROR", "drawio-empty-graph", f"{prefix}<mxGraphModel> is missing <root>"))
             continue
 
         # Collect cells in XML document order (supports both <mxCell> and <object>/<UserObject> wrappers)
@@ -2150,7 +2150,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                     })
 
         if not cell_records:
-            issues.append(Issue("ERROR", "drawio-empty-graph", f"{prefix}<root> 中没有 <mxCell> 元素"))
+            issues.append(Issue("ERROR", "drawio-empty-graph", f"{prefix}<root> contains no <mxCell> elements"))
             continue
 
         total_cells += len(cell_records)
@@ -2163,12 +2163,12 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
         for idx, rec in enumerate(cell_records):
             cid = rec["id"]
             if not cid:
-                issues.append(Issue("ERROR", "drawio-missing-id", f"{prefix}第 {idx} 个 mxCell 缺少 id 属性"))
+                issues.append(Issue("ERROR", "drawio-missing-id", f"{prefix}mxCell #{idx} is missing an id attribute"))
                 continue
             if cid in seen_ids:
                 if cid not in dup_ids:
                     dup_ids.add(cid)
-                    issues.append(Issue("ERROR", "drawio-duplicate-id", f"{prefix}重复的 mxCell id: '{cid}'"))
+                    issues.append(Issue("ERROR", "drawio-duplicate-id", f"{prefix}Duplicate mxCell id: '{cid}'"))
             else:
                 seen_ids.add(cid)
                 cell_map[cid] = rec
@@ -2180,7 +2180,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
             cid = rec["id"] or f"#{idx}"
             parent = rec["parent"]
             if cid != "0" and parent is not None and parent not in cell_map:
-                issues.append(Issue("ERROR", "drawio-broken-parent", f"{prefix}节点 '{cid}' 引用了不存在的 parent='{parent}'"))
+                issues.append(Issue("ERROR", "drawio-broken-parent", f"{prefix}Cell '{cid}' references non-existent parent='{parent}'"))
 
             if rec["edge"]:
                 edge_indices.append(idx)
@@ -2190,14 +2190,14 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                 has_tgt_pt = geom is not None and geom.find("mxPoint[@as='targetPoint']") is not None
                 if src is not None:
                     if src not in cell_map:
-                        issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}连线 '{cid}' 的 source='{src}' 不存在"))
+                        issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}Edge '{cid}' references non-existent source='{src}'"))
                 elif not has_src_pt:
-                    issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}连线 '{cid}' 缺少 source 引用或 sourcePoint"))
+                    issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}Edge '{cid}' is missing source reference or sourcePoint"))
                 if tgt is not None:
                     if tgt not in cell_map:
-                        issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}连线 '{cid}' 的 target='{tgt}' 不存在"))
+                        issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}Edge '{cid}' references non-existent target='{tgt}'"))
                 elif not has_tgt_pt:
-                    issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}连线 '{cid}' 缺少 target 引用或 targetPoint"))
+                    issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}Edge '{cid}' is missing target reference or targetPoint"))
 
         total_edges += len(edge_indices)
 
@@ -2320,7 +2320,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                 if vidx > first_edge:
                     issues.append(Issue(
                         "ERROR", "drawio-zorder",
-                        f"{prefix}Z-order 违例: 背景容器 '{vid}' (idx={vidx}) 位于连线之后 (first_edge={first_edge})，应移至连线之前",
+                        f"{prefix}Z-order violation: background container '{vid}' (idx={vidx}) appears after edges (first_edge={first_edge}); move before edges",
                     ))
             fg_ids_ordered = [vid for vid in verts if vid not in bg_ids and vid not in anchor_ids]
             fg_ids_ordered.sort(key=lambda k: verts[k]["idx"])
@@ -2329,7 +2329,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                 if vidx < last_edge:
                     issues.append(Issue(
                         "ERROR", "drawio-zorder",
-                        f"{prefix}Z-order 违例: 前景节点 '{vid}' (idx={vidx}) 位于连线之前 (last_edge={last_edge})，应移至连线之后",
+                        f"{prefix}Z-order violation: foreground vertex '{vid}' (idx={vidx}) appears before edges (last_edge={last_edge}); move after edges",
                     ))
 
         # 4. Sibling & foreground bounding-box overlaps
@@ -2348,7 +2348,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                         continue
                     issues.append(Issue(
                         "ERROR", "drawio-overlap",
-                        f"{prefix}背景容器重叠: '{a}' 与 '{b}' (重叠 {ox:.1f}×{oy:.1f}px)",
+                        f"{prefix}Background containers overlap: '{a}' and '{b}' (overlap {ox:.1f}x{oy:.1f}px)",
                     ))
 
         fg_list = sorted(vid for vid in verts if vid not in bg_ids and vid not in anchor_ids)
@@ -2369,7 +2369,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                         continue
                     issues.append(Issue(
                         "ERROR", "drawio-overlap",
-                        f"{prefix}前景/兄弟节点重叠: '{a}' 与 '{b}' (重叠 {ox:.1f}×{oy:.1f}px)",
+                        f"{prefix}Foreground/sibling vertices overlap: '{a}' and '{b}' (overlap {ox:.1f}x{oy:.1f}px)",
                     ))
 
         # 5. Child containment (parent-child vertices)
@@ -2380,7 +2380,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                 if cb[0] < pb[0] - tol or cb[1] < pb[1] - tol or cb[2] > pb[2] + tol or cb[3] > pb[3] + tol:
                     issues.append(Issue(
                         "ERROR", "drawio-child-overflow",
-                        f"{prefix}子节点溢出父容器: '{vid}' 超出父节点 '{pid}' 边界",
+                        f"{prefix}Child vertex overflows parent: '{vid}' exceeds bounds of parent '{pid}'",
                     ))
 
         # 6 & 7. Typography floor (drawio-tiny-font) & CJK vertical safety (drawio-bad-vertical)
@@ -2413,10 +2413,10 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                     if min_sz < 12.0:
                         reasons.append(f"fontSize={min_sz:g}px < 12px")
                     if canvas_w > 0 and ratio < 0.0095:
-                        reasons.append(f"字号/画布宽={min_sz:g}/{canvas_w:.0f}={ratio:.4f} < 0.0095")
+                        reasons.append(f"font/canvas_w={min_sz:g}/{canvas_w:.0f}={ratio:.4f} < 0.0095")
                     issues.append(Issue(
                         "WARN", "drawio-tiny-font",
-                        f"{prefix}字号过小: 节点 '{cid}' ({'; '.join(reasons)})，建议画布宽 ≤1280px 且全图正文 ≥12px",
+                        f"{prefix}Font too small: cell '{cid}' ({'; '.join(reasons)}); keep canvas width <=1280px and body font >=12px",
                     ))
 
             # 7. CJK bad vertical orientation check (horizontal=0 / rotation=-90 etc.)
@@ -2424,7 +2424,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                 if st.get("horizontal") == "0":
                     issues.append(Issue(
                         "ERROR", "drawio-bad-vertical",
-                        f"{prefix}中文竖排禁用 horizontal=0: 节点 '{cid}' 会导致中文逆时针横躺并自下而上；请改用 html=1; 配合逐字 <br> 正立排版",
+                        f"{prefix}Disallowed horizontal=0 on CJK cell '{cid}' (rotates CJK sideways bottom-to-top); use html=1; with per-character <br> for upright vertical text",
                     ))
                 if "rotation" in st:
                     try:
@@ -2433,7 +2433,7 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                         if 1.0 < norm_rot < 359.0:
                             issues.append(Issue(
                                 "ERROR", "drawio-bad-vertical",
-                                f"{prefix}中文节点禁用 rotation={st['rotation']}: 节点 '{cid}' 会导致中文横躺/倒立；竖排中文请改用 html=1; 配合逐字 <br> 正立排版",
+                                f"{prefix}Disallowed rotation={st['rotation']} on CJK cell '{cid}' (tilts/inverts CJK); use html=1; with per-character <br> for upright vertical text",
                             ))
                     except ValueError:
                         pass
@@ -2496,10 +2496,10 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
     root_el = tree.getroot()
     model = root_el if root_el.tag == "mxGraphModel" else root_el.find(".//mxGraphModel")
     if model is None:
-        raise ValueError("未找到未压缩的 <mxGraphModel> 节点")
+        raise ValueError("Uncompressed <mxGraphModel> element not found")
     graph_root = model.find("root")
     if graph_root is None:
-        raise ValueError("<mxGraphModel> 缺少 <root>")
+        raise ValueError("<mxGraphModel> is missing <root>")
 
     model_shadow = model.get("shadow") == "1"
 
@@ -3112,7 +3112,7 @@ def render_drawio_to_png(drawio_path: Path, png_path: Path, scale: int = 2) -> t
         try:
             html_doc, cw, ch = _drawio_to_html(drawio_path)
         except Exception as e:
-            return False, f"XML 转 HTML+SVG 失败: {e}"
+            return False, f"Failed to convert XML to HTML+SVG: {e}"
         with tempfile.TemporaryDirectory(prefix="figtool_drawio_") as td:
             html_file = Path(td) / "preview.html"
             html_file.write_text(html_doc, encoding="utf-8")
@@ -3137,9 +3137,9 @@ def render_drawio_to_png(drawio_path: Path, png_path: Path, scale: int = 2) -> t
                 if proc2.returncode == 0 and png_path.exists() and png_path.stat().st_size > 0:
                     return True, f"Rendered {cw * scale}×{ch * scale}px via {Path(browser).name}"
                 err_txt = (proc2.stderr or proc.stderr or "").strip()[:240]
-                return False, f"无头浏览器截图失败 ({Path(browser).name}): {err_txt}"
+                return False, f"Headless browser screenshot failed ({Path(browser).name}): {err_txt}"
             except Exception as e:
-                return False, f"调用无头浏览器失败: {e}"
+                return False, f"Failed to invoke headless browser: {e}"
 
     # Fallback: draw.io desktop CLI if installed
     dio_cli = shutil.which("drawio")
@@ -3154,11 +3154,11 @@ def render_drawio_to_png(drawio_path: Path, png_path: Path, scale: int = 2) -> t
             if proc.returncode == 0 and png_path.exists() and png_path.stat().st_size > 0:
                 return True, f"Rendered via draw.io CLI ({dio_cli})"
         except Exception as e:
-            return False, f"draw.io CLI 渲染失败: {e}"
+            return False, f"draw.io CLI render failed: {e}"
 
     return False, (
-        "未检测到本机 Microsoft Edge / Google Chrome 或 draw.io CLI，已跳过 PNG 渲染；"
-        "请安装 Edge/Chrome 或 draw.io CLI，或直接将 .drawio 文件拖入 https://app.diagrams.net 预览导出"
+        "Local Microsoft Edge / Google Chrome or draw.io CLI not found; skipped PNG render. "
+        "Install Edge/Chrome or draw.io CLI, or open the .drawio file at https://app.diagrams.net to export."
     )
 
 

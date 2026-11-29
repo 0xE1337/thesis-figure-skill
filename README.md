@@ -1,124 +1,126 @@
 # thesis-figure-skill
 
-**中文 | [English](README.en.md)**
+**English | [简体中文](README.zh-CN.md)**
 
-> 通用 AI Agent Skill：粘贴论文文案或上传参考截图，自动生成顶会/学位论文级配图（LaTeX/TikZ 为主，按需支持 draw.io XML）
+> Host-agnostic AI Agent Skill: Paste thesis prose or upload reference figures to generate publication-grade academic diagrams (LaTeX/TikZ primary, on-demand draw.io XML)
 
-兼容 **Claude Code / Antigravity / Codex / Cursor / GPT** 等主流带终端与看图能力的 AI Agent，原生支持 **Windows / macOS / Linux**，无需手写坐标即可稳定产出结构严谨、风格统一的学术矢量图。
+Works across **Claude Code, Antigravity, Codex, Cursor, and GPT** agents with native **Windows / macOS / Linux** support — producing clean, by-construction vector diagrams without manual coordinate guesswork.
 
-> 输入论文文案/截图 → 4 行图契约 → 按构造生成 TikZ → 单命令硬检与渲染 → 异常导向视觉微调 → 交付
+> Thesis prose/screenshot → 4-line Figure Contract → By-Construction TikZ → Single-command lint/compile/overlap check → Exception-only visual polish → Delivery
 
-## 效果展示
+## Gallery
 
-### 完整源码示例（图 + `.tex` / `.drawio` 全配套）
+### Full-Source Showcases (16/16 — 100% Ship with Compilable `.tex` or Editable `.drawio` Sources)
 
-| EvoMind 多智能体双环记忆博弈（中文原创 · 骨架 H）[`.tex`](examples/11_evomind_multiagent.tex) | GeoDiff-4D 几何扩散框架（英文原创）[`.tex`](examples/12_geodiff_4d.tex) | 车路协同 V2X 感知架构（模板复用）[`.tex`](examples/13_v2x_perception.tex) |
+All 16 showcases below include complete reproducible sources (**13 LaTeX/TikZ `.tex` + 3 native `.drawio`**: Forest Green `03`, Slate Dark Mode D `04`, Academic Blue `18`).
+
+| EvoMind Multi-Agent Debate (ZH Original · Skeleton H, [`.tex`](examples/11_evomind_multiagent.tex)) | GeoDiff-4D Geometry Diffusion (EN Original, [`.tex`](examples/12_geodiff_4d.tex)) | V2X Perception Architecture (Template Reuse, [`.tex`](examples/13_v2x_perception.tex)) |
 |:---:|:---:|:---:|
 | ![evomind_multiagent](examples/11_evomind_multiagent.png) | ![geodiff_4d](examples/12_geodiff_4d.png) | ![v2x_perception](examples/13_v2x_perception.png) |
 
-| EvoFold-Bind SE(3) 蛋白-配体协同扩散（英文 AI4Science 原创）[`.tex`](examples/14_evofold_bind.tex) | HetKV-Serve 异构长上下文 KV-Cache 系统（中文系统架构原创）[`.tex`](examples/15_hetkv_serve.tex) | FreqCD-Net 遥感变化检测双栏网络（中文骨架 A 复用）[`.tex`](examples/16_freqcd_net.tex) |
+| EvoFold-Bind SE(3) Protein-Ligand Co-Design (EN AI4Science Original, [`.tex`](examples/14_evofold_bind.tex)) | HetKV-Serve Heterogeneous KV-Cache System (ZH Systems Original, [`.tex`](examples/15_hetkv_serve.tex)) | FreqCD-Net Dual-Column Change Detection (ZH Skeleton A Reuse, [`.tex`](examples/16_freqcd_net.tex)) |
 |:---:|:---:|:---:|
 | ![evofold_bind](examples/14_evofold_bind.png) | ![hetkv_serve](examples/15_hetkv_serve.png) | ![freqcd_net](examples/16_freqcd_net.png) |
 
-| ZK-BridgePay 跨链零知识协议时序交互图（中文密码学时序原创）[`.tex`](examples/17_zk_bridgepay.tex) | MedVault-TEE 医疗数据要素三栏映射架构（中文三栏映射原创）[`.tex`](examples/19_medvault_tee.tex) | CurateLM 大规模语料清洗流水线（英文中等档位原创）[`.tex`](examples/20_curatelm_pipeline.tex) |
+| ZK-BridgePay Cross-Chain Protocol Sequence Diagram (ZH Crypto Original, [`.tex`](examples/17_zk_bridgepay.tex)) | MedVault-TEE Healthcare Data Three-Column Mapping (ZH Original, [`.tex`](examples/19_medvault_tee.tex)) | CurateLM Web-Scale Corpus Pipeline (EN Medium-Tier Original, [`.tex`](examples/20_curatelm_pipeline.tex)) |
 |:---:|:---:|:---:|
 | ![zk_bridgepay](examples/17_zk_bridgepay.png) | ![medvault_tee](examples/19_medvault_tee.png) | ![curatelm_pipeline](examples/20_curatelm_pipeline.png) |
 
-| 黎曼流形梯度下降与向量传输（极简 3D 纯数学几何原创）[`.tex`](examples/21_riemannian_manifold.tex) | AuthMesh 零信任微服务认证时序图（英文协议时序）[`.tex`](examples/22_authmesh_seq.tex) | ZKP 隐私保护群智感知方案对比图（中文对比架构）[`.tex`](examples/02_comparison.tex) |
+| Riemannian Gradient Descent & Vector Transport (Minimal 3D Math Original, [`.tex`](examples/21_riemannian_manifold.tex)) | AuthMesh Zero-Trust Protocol Sequence (EN Sequence, [`.tex`](examples/22_authmesh_seq.tex)) | ZKP Privacy-Preserving Crowdsensing Comparison (ZH Comparison, [`.tex`](examples/02_comparison.tex)) |
 |:---:|:---:|:---:|
 | ![riemannian_manifold](examples/21_riemannian_manifold.png) | ![authmesh_seq](examples/22_authmesh_seq.png) | ![comparison](examples/02_comparison.png) |
 
-| 城市低空无人机集群数字孪生技术路线图（竖版 draw.io Mode F）[`.drawio`](examples/18_low_altitude_roadmap.drawio) | 多引擎融合网络威胁检测架构（横版 draw.io Mode D）[`.drawio`](examples/04_sidebar_center.drawio) |
+| zkSNARK Pipeline + Elliptic Curve (Vivid Academic / Theory Card Theme, [`.tex`](examples/07_zksnark.tex)) | Multi-Engine Cyber Threat Detection Framework (Landscape Slate Dark draw.io Mode D, [`.drawio`](examples/04_sidebar_center.drawio)) |
 |:---:|:---:|
-| ![low_altitude_roadmap](examples/18_low_altitude_roadmap.png) | ![sidebar_center](examples/04_sidebar_center.png) |
+| ![zksnark](examples/07_zksnark.png) | ![sidebar_center](examples/04_sidebar_center.png) |
 
-### 更多经典示例
-
-| 分层路线图（draw.io） | zkSNARK 密码学流水线 + 椭圆曲线 |
+| Smart Agriculture IoT Layered Roadmap (Portrait Forest Green draw.io Mode F, [`.drawio`](examples/03_layered_roadmap.drawio)) | Urban Low-Altitude UAV Swarm Roadmap (Portrait Academic Blue draw.io Mode F, [`.drawio`](examples/18_low_altitude_roadmap.drawio)) |
 |:---:|:---:|
-| ![layered_roadmap](examples/03_layered_roadmap.png) | ![zksnark](examples/07_zksnark.png) |
+| ![layered_roadmap](examples/03_layered_roadmap.png) | ![low_altitude_roadmap](examples/18_low_altitude_roadmap.png) |
 
-> 版本更新记录见 [Releases](https://github.com/0xE1337/thesis-figure-skill/releases)
+> Version history available in [Releases](https://github.com/0xE1337/thesis-figure-skill/releases)
 
-## 安装
+## Installation
 
-### 方法一：命令行安装（推荐）
+### Method 1: CLI (Recommended)
 
 ```bash
 npx skills add 0xE1337/thesis-figure-skill
 ```
 
-### 方法二：上传 `.skill` 分发包
+### Method 2: `.skill` Archive
 
-下载仓库根目录的 [`thesis-figure-skill.skill`](thesis-figure-skill.skill) 自包含包，在支持 `.skill` 导入的客户端直接上传即可。
+Download the self-contained [`thesis-figure-skill.skill`](thesis-figure-skill.skill) bundle from the repo root and upload it in any client supporting `.skill` imports.
 
-### 方法三：手动安装
+### Method 3: Manual
 
-将 `skills/thesis-figure-skill/` 整个目录复制到对应 AI Agent 的 skills 目录下。
+Copy `skills/thesis-figure-skill/` into your AI agent's skills directory.
 
-## 使用方式
+## Usage
 
-### 3 种清晰模式
+### 3 Clear Modes
 
-| 模式 | 触发方式 | 说明 |
-|------|---------|------|
-| **模板复用** | "用模板画一张 X 图" / 从骨架 A–H 中选取 | 复用 8 套经回归测试验证的按构造骨架（含 A 双栏对称及 E/G/H 中文标杆），替换内容并按需调整拓扑。最稳最快 |
-| **原创设计** | "原创设计" / "独特版面" / "复刻这张截图" | 以 `tikz-template.tex` 为起点从零按构造布局，按需内嵌热力图/曲线/公式 |
-| **沉淀入库** | "把这张 `.tex` 存进模板库" | 自动编译校验并入库为新骨架，持续扩充模板资产 |
+| Mode | Trigger | Description |
+|------|---------|-------------|
+| **Template Reuse** | "use a template" / matches skeletons A–H | Copy one of 8 regression-tested by-construction skeletons (including A Dual-Column and E/G/H Chinese benchmarks), replace content, and adapt topology cleanly |
+| **Original Design** | "original layout", "design from scratch", "recreate this image" | Build from `tikz-template.tex` using by-construction idioms with embedded formulas and micro-charts |
+| **Save to Library** | "save this `.tex` as a new skeleton" | Validate, standardize, render preview, and register a new reusable skeleton |
 
-> 若输入意图未明确，Agent 会先预判骨架贴合度，仅用一次简短提问合并确认“模板复用 vs 原创设计”与“极简 / 中等 / 复杂”档位；已明示需求则直接开画。
+> If your intent is unspecified, the agent checks skeleton fit first and asks one brief question combining **Template Reuse vs Original Design** and complexity tier (**Minimal / Medium / Complex**); explicit requests start immediately. Diagram language automatically matches your prompt language (English or Chinese).
 
-在对话中直接输入论文段落或上传截图即可：
+Paste a paper excerpt or upload a reference screenshot directly in chat:
 
 ```text
-帮我根据以下论文内容画一张中文系统架构图（原创设计，复杂档）：
+Draw an architecture figure for the following method (original design, complex tier):
 
-本文提出一种基于知识图谱增强与双路冲突门控的医疗大模型问答框架...（粘贴论文段落）
+We propose a knowledge-graph-augmented medical LLM framework with dual-path conflict gating... (paste paper excerpt)
 ```
 
-## 内置标准 draw.io 经典配色
+## Built-In Authentic draw.io Classic Palette
 
-已内置于 `references/tikz-template.tex`（纯黑正文 `#000000`，默认无阴影，内嵌图表配 `#3B82F6`/`#8B5CF6`/`#6D28D9` 清澈数据色）：
+Predefined in `references/tikz-template.tex` (crisp `#000000` ink, shadow-free borders, paired with clear `#3B82F6`/`#8B5CF6`/`#6D28D9` embedded data-viz accents):
 
-| 语义 | 边框 `Line` | 卡片底 `Fill` | 分区底 `Bg` | 典型用途 |
-|------|------------|--------------|------------|---------|
-| 蓝 (`acaBlue`) | `#6C8EBF` | `#DAE8FC` | `#F5F9FF` | 通用模块、输入 |
-| 绿 (`acaGreen`) | `#82B366` | `#D5E8D4` | `#F4FAF4` | 核心输出、创新点、正向提升 |
-| 橙 (`acaOrange`) | `#D79B00` | `#FFE6CC` | `#FFFBF4` | 数据流、关键路由 |
-| 紫 (`acaPurple`) | `#9673A6` | `#E1D5E7` | `#F9F6FB` | 核心模块、决策层 |
-| 红 (`acaRed`) | `#B85450` | `#F8CECC` | `#FEF6F6` | 告警、损失、负向反馈 |
-| 黄 (`acaGold`) | `#D6B656` | `#FFF2CC` | `#FFFDF5` | 标注、阶段、辅助卡 |
-| 青 (`acaTeal`) | `#4D9E93` | `#D4F0EC` | `#F4FBFA` | 安全、验证、辅助特征 |
-| 灰 (`acaGrey`) | `#666666` | `#F5F5F5` | `#FAFAFA` | 存储、基础设施、基线 |
+| Role | Border (`Line`) | Card (`Fill`) | Zone (`Bg`) | Typical Usage |
+|------|-----------------|---------------|-------------|---------------|
+| Blue (`acaBlue`) | `#6C8EBF` | `#DAE8FC` | `#F5F9FF` | General modules, inputs |
+| Green (`acaGreen`) | `#82B366` | `#D5E8D4` | `#F4FAF4` | Outputs, contributions, gains |
+| Orange (`acaOrange`) | `#D79B00` | `#FFE6CC` | `#FFFBF4` | Data flow, gating, emphasis |
+| Purple (`acaPurple`) | `#9673A6` | `#E1D5E7` | `#F9F6FB` | Core module, decision layer |
+| Red (`acaRed`) | `#B85450` | `#F8CECC` | `#FEF6F6` | Warnings, loss, feedback loops |
+| Gold (`acaGold`) | `#D6B656` | `#FFF2CC` | `#FFFDF5` | Annotations, stages, helper cards |
+| Teal (`acaTeal`) | `#4D9E93` | `#D4F0EC` | `#F4FBFA` | Security, verification, auxiliary |
+| Grey (`acaGrey`) | `#666666` | `#F5F5F5` | `#FAFAFA` | Storage, infra, baselines |
 
-## 环境要求
+> **Optional Alternate Theme**: Need crisp pure-white cards with vivid jewel borders for cryptography, math, or theory papers? Switch to the **Vivid Academic / Theory Card** palette documented in [`references/tikz-colors.md`](skills/thesis-figure-skill/references/tikz-colors.md) (see [`examples/07_zksnark.tex`](examples/07_zksnark.tex)).
 
-只需两项核心依赖即可在 **Windows / macOS / Linux** 原生运行：
+## Requirements
 
-1. **TeX 发行版**（含 `xelatex` 与 `ctex`）：macOS 装 `mactex-no-gui`，Windows 装 MiKTeX / TeX Live，Linux 装 `texlive-xetex texlive-lang-chinese`
-2. **Python 3.9+ 与 PyMuPDF**：
+Only two prerequisites on **Windows, macOS, and Linux**:
+
+1. **TeX distribution** with `xelatex` & `ctex` (MiKTeX / TeX Live / MacTeX)
+2. **Python 3.9+ & PyMuPDF**:
    ```bash
    pip install pymupdf pillow
    ```
 
-验证环境与单命令编译质检：
+Verify environment, build a figure, or run the regression suite:
 
 ```bash
-# 探测本机 xelatex、PyMuPDF 与无衬线字体栈
+# Check xelatex, PyMuPDF, and installed sans-serif fonts
 python skills/thesis-figure-skill/scripts/figtool.py env
 
-# 一键静态检查 + XeLaTeX 编译 + 缺字/宋体检测 + 几何防重叠 + PNG 渲染
+# All-in-one static lint + XeLaTeX build + glyph/font check + PyMuPDF overlap check + PNG render
 python skills/thesis-figure-skill/scripts/figtool.py build figure.tex
 
-# 跨平台校验 draw.io XML（语法、ID、断链、Z-order、重叠、字号与竖排）并导出 2× 高清预览
+# Cross-platform draw.io XML validation (syntax, IDs, edges, Z-order, overlaps, font/vertical checks) + 2x PNG preview
 python skills/thesis-figure-skill/scripts/figtool.py drawio-check diagram.drawio --render preview.png
 
-# 运行维护者回归测试套件（覆盖 A–H 骨架 + 负向闸门）
+# Run maintainer regression harness (8 skeletons A-H + negative gates)
 python skills/thesis-figure-skill/references/eval/runner.py
 ```
 
-draw.io 格式的文件可直接在 [app.diagrams.net](https://app.diagrams.net) 打开编辑。
+draw.io XML files can be opened and edited directly at [app.diagrams.net](https://app.diagrams.net).
 
-## 许可证
+## License
 
 MIT License

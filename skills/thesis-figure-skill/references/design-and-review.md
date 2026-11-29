@@ -1,73 +1,75 @@
-# 顶会级审美设计、配色与视觉审查指南
+# Publication-Grade Design, Aesthetics & 5-Lens Visual Review
 
-> **核心目标**：做出让审稿人 **5 秒看懂且记住** 的 NeurIPS / ICML / Nature 级学术配图，彻底摆脱“单调方框 + 乱飞箭头 + 廉价阴影”的 AI 套路图。
+> **Core goal**: Produce NeurIPS / ICML / Nature-grade figures that reviewers **understand and remember in 5 seconds** — eliminating monotonous boxes, chaotic arrows, and cheap drop shadows.
 
 ---
 
-## 1. 动笔前的 4 行图契约（强制写进 `.tex` 顶部注释）
+## 1. Mandatory 4-Line Figure Contract (Top `.tex` Comment)
 
-动笔写任何 TikZ 代码前，先在 `.tex` 文件顶部写清 4 行契约（极简图写前 2 行即可）：
+Before writing any TikZ code, commit to a 4-line contract at the top of the `.tex` file (minimal figures need only the first 2 lines):
 
 ```latex
-% 核心结论：<一句话带动词：方法 X 通过机制 Z 解决/提升 Y，而不是"系统架构图">
-% 图原型与档位：<A双栏 / B横流 / C中心Hero / D三段侧栏 / E多模态 / F多阶段 / G联邦纵向 / 独立原创> | <极简 / 中等 / 复杂> | 目标印刷宽 15.5cm
-% 证据层级：Hero（5秒视觉锚点）=<核心创新模块>；支撑=<周围安静模块与最多1-2个定量微图>
-% 删除测试：<删掉哪块冗余装饰/重复总结条后仍不损核心结论？>
+% Core Claim: <One active-verb sentence: Method X solves/improves Y via mechanism Z — not "System Architecture">
+% Archetype & Tier: <A Dual-Col / B Horizontal / C Central Hero / D 3-Stage+Side / E Multimodal / F Multi-Phase / G Federated / H Multi-Agent / Original> | <Minimal / Medium / Complex> | Print width 15.5cm
+% Evidence Hierarchy: Hero (5s visual anchor) = <core innovation module>; Supporting = <quiet context modules + at most 1-2 quantitative micro-charts>
+% Deletion Test: <Which decorative strip or redundant summary block can be cut without losing the core claim?>
 ```
 
-### 复杂度按需分档（禁止过度堆砌）
+### Complexity Tiers (Never Over-Stuff)
 
-| 档位 | 适用场景 | 推荐构成 |
+| Tier | Best For | Recommended Structure |
 |---|---|---|
-| **极简** | 几何推导、单链流程、左右对比 | 5–12 节点，清晰主线 + 关键公式，**不硬塞 Hero 和面板** |
-| **中等** | 协议流程、系统架构、时序交互 | 12–25 节点，2–3 个柔和分区 + 1 处视觉高亮，0–1 个嵌入微图 |
-| **复杂** | 顶会主方法总览、多模态/联邦/大模型框架 | 25–40 节点，1 个展开内部结构与公式的 **Hero 模块** + 1–3 个**各答唯一问题**的定量微图/参数表 |
+| **Minimal** | Math derivations, single-chain flows, side-by-side comparisons | 5–12 nodes, clean spine + key equation; **do not force a Hero or side panels** |
+| **Medium** | Protocol flows, system architectures, sequence interactions | 12–25 nodes, 2–3 soft zones + 1 visual focal highlight, 0–1 embedded micro-chart |
+| **Complex** | Flagship method overviews, multimodal / federated / LLM frameworks | 25–40 nodes, 1 **Hero module** expanding internals & equations + 1–3 quantitative micro-charts/tables **each answering a unique question** |
 
 ---
 
-## 2. 顶会级美学设计法则
+## 2. Publication-Grade Aesthetic Laws
 
-1. **视觉主次（层级 ≥ 2 手段叠加）**：
-   - 通过 **面积（Hero ≥ 2× 辅助框）、描边粗细（Hero `1.3pt` vs 常规 `0.85pt`，与 `tikz-template.tex` 一致）、唯一强调色、留白呼吸感** 拉开主次；不要靠全局放大字号造层级。
-   - **禁止元术语泄露**：图中任何可见标题、副标题或分区胶囊中**严禁出现 `(Hero)`、`Supporting`、`核心（Hero）` 等设计器元标签**，一律直接写论文真实模块名。
-2. **原味 draw.io 经典色彩与高对比通透感**：
-   - 架构框图直接采用 `tikz-template.tex` 内置的**官方 draw.io 经典色值**（`#DAE8FC/#6C8EBF`、`#D5E8D4/#82B366`、`#FFE6CC/#D79B00`、`#E1D5E7/#9673A6`、`#F8CECC/#B85450`、`#FFF2CC/#D6B656`），既不调亮成刺眼网页霓虹色，也不调暗调灰；内嵌柱图/曲线/热力图采用清澈的 `#3B82F6`/`#8B5CF6`/`#6D28D9` 数据色，底部统计面板优先干净白底。
-   - **清晰高对比文字（杜绝“磨砂发灰”）**：框内文字一律纯黑 `inkMain`（`#000000`），辅助字 `#333333`；彩色标题/胶囊文字必须加深（`!65!black`）或用纯黑，**严禁把浅色边框色直接写在浅色底框上**。
-   - **同一实体全图同色**（主图、图例、曲线中同模块必须同色）；**红/绿优先留给负向/正向语义**；默认白底、无阴影（禁止 `drop shadow`）、无粗重深色实心标题条。
-3. **高信息密度 ≠ 信息重复（防冗余铁律）**：
-   - **盖住任意一个面板或微图，整图必须丢失一条无法从他处推回的信息**——上方已画 5 阶段流水线，底部绝不再画重复同样 5 阶段的“总结条”。
-   - 核心模块内部直接嵌入**关键数学公式**、**张量维度**或**迷你数据可视化**（热力图 / 收敛曲线 / 柱状对比 / 雷达图，占所在面板面积 55%–70%，尺寸 ≥ 4cm×3cm），不要只写“Attention”“FFN”光秃秃单词。
-   - 嵌入图表的数值、公式符号与文字描述必须**数学自洽**（概率和为 1、坐标满足方程、柱高严格正比于标注数值、同一字母不跨语义重载）。用户提供真实实验数据时严格照录；若为概念示意且用户未提供具体数字，可用自洽示例数值确保图表成图完整，并在交付说明中标注“示意数值，可直接替换为实测数据”。
-4. **视觉呼吸感与均衡**：
-   - 同行模块等高对齐，同列模块等宽对齐，分区内留白保持 20%–30%，不出现 > 3cm×2cm 的突兀死白空洞（细线不算填充）。
+1. **Visual Hierarchy (stack `>= 2` cues)**:
+   - Separate primary from secondary via **area (Hero `>= 2×` auxiliary box), stroke weight (Hero `1.3pt` vs regular `0.85pt`, matching `tikz-template.tex`), a single accent hue, and whitespace** — never globally inflate font sizes to fake hierarchy.
+   - **No meta-jargon leakage**: Never print designer meta-labels like `(Hero)`, `Supporting`, or `Core (Hero)` in any visible title, subtitle, or zone pill — always use authentic paper module names.
+2. **Authentic Classic draw.io Palette & High-Contrast Clarity**:
+   - Default to `tikz-template.tex`'s **official Classic draw.io palette** (`#DAE8FC/#6C8EBF`, `#D5E8D4/#82B366`, `#FFE6CC/#D79B00`, `#E1D5E7/#9673A6`, `#F8CECC/#B85450`, `#FFF2CC/#D6B656`) — neither harsh web neon nor muddy gray. Use crisp `#3B82F6` / `#8B5CF6` / `#6D28D9` accents for embedded bars/curves/heatmaps and clean white fills for metric panels. (For math/crypto/theory figures requesting vivid white cards + jewel borders, see **Theme 2** in `references/tikz-colors.md`.)
+   - **Crisp high-contrast ink (zero haze)**: Keep card body text pure black `inkMain` (`#000000`) and secondary notes `#333333`; darken colored headings/pills (`!65!black`) or use pure black — **never** put light border colors directly as text on tinted fills.
+   - **Entity consistency**: Keep the same entity in the same hue across diagram, legend, and curves; reserve red/green for negative/positive semantics; default white background, **zero `drop shadow`**, no heavy dark solid header bars.
+3. **High Information Density != Redundancy**:
+   - **Cover-test invariant**: Covering any panel or micro-chart must hide information that cannot be reconstructed elsewhere — never repeat a 5-stage top pipeline as a redundant 5-stage bottom summary bar.
+   - Embed **key equations**, **tensor shapes**, or **mini data plots** (heatmap / convergence curve / ablation bars / radar chart occupying 55%–70% of its panel and `>= 4cm×3cm`) inside core modules instead of bare labels like "Attention" or "FFN".
+   - Enforce **strict mathematical self-consistency** across panels (probabilities sum to 1, plotted coordinates satisfy equations, bar heights match printed values, no symbol overloaded across unrelated meanings). Use exact user data verbatim; if illustrating a concept without real numbers, use internally consistent example values and disclose *"illustrative values — replace with measured data"* in delivery notes.
+4. **Breathing Room & Balance**:
+   - Align sibling rows to equal height and sibling columns to equal width; maintain 20%–30% internal zone whitespace; avoid awkward dead voids `> 3cm×2cm` (thin wires do not count as fill).
 
-### 复刻参考图时的零步测量
+### Zero-Step Measurement for Reference Figure Replication
 
-当用户提供参考图要求复刻时，先读取图片实测：**画布宽高比、外围留白/边距比例、各分区占比、核心框扁宽比**（学术图多为 2:1–3:1 扁宽而非正方形）和嵌入图面积比；出图后运行：
+When replicating a reference image, inspect it first to measure **canvas aspect ratio, outer margins, zone proportions, core box aspect ratio** (academic cards are typically `2:1–3:1` wide, not square), and embedded chart area ratio. After rendering, run:
+
 ```bash
-python <SKILL_DIR>/scripts/figtool.py diff <ref.png> <out.png>          # 文本报告（结构 SSIM + 宽高比偏差）
-python <SKILL_DIR>/scripts/figtool.py diff <ref.png> <out.png> --json   # 机器可读 JSON（含 raw_pixel_ssim 与 ratio_diff_pct）
+python <SKILL_DIR>/scripts/figtool.py diff <ref.png> <out.png>          # Text report (structural SSIM + aspect ratio drift)
+python <SKILL_DIR>/scripts/figtool.py diff <ref.png> <out.png> --json   # JSON (includes raw_pixel_ssim & ratio_diff_pct)
 ```
-- `diff` 基于**轻度高斯平滑后的结构 SSIM**（消除矢量重绘换无衬线字体/去阴影/校正交后的 1–2px 边缘相位惩罚，并同步输出 `raw_pixel_ssim`）与 **3×3 分块得分**及**宽高比偏差校验**（偏差 `> 10%` 时给出告警）。
-- **退出码语义**：整体结构 SSIM `≥ 0.85` 返回 `0`，低于 `0.85` 返回 `1`（针对标注 `<-- CHECK` 的区块或宽高比偏差定向微调；切勿盲目为凑像素分而还原原图廉价阴影或斜线缺陷）。
+
+- `diff` computes **Gaussian-smoothed structural SSIM** (avoiding 1–2px phase penalties from crisp sans-serif upgrades, shadow removal, or orthogonal cleanup, while still reporting `raw_pixel_ssim`), **3×3 regional scores**, and **aspect-ratio drift** (warns above `10%`).
+- **Exit code**: overall structural SSIM `>= 0.85` returns `0`; below `0.85` returns `1`. Refine regions marked `<-- CHECK` or aspect-ratio drift — never re-introduce cheap shadows or slanted lines solely to inflate raw pixel scores.
 
 ---
 
-## 3. 异常导向视觉审查（在 `figtool.py build` 通过后执行）
+## 3. Exception-Driven Visual Review (After `figtool.py build` Clears `hard=0`)
 
-**前提**：先让 `figtool.py build` 清零所有 `hard_errors`（编译错误、缺字、退化宋体、微斜线、文字互叠、文字溢出、线穿文字、子框超区），再亲眼查看生成的 PNG。
+**Prerequisite**: Clear every `hard_errors` item in `figtool.py build` (compile errors, missing chars, serif fallback, micro-slopes, text overlap/overflow/strikethrough, zone overlap/overflow), then visually inspect the rendered PNG.
 
-用 **5 镜头** 快速扫图，**只输出发现的问题（无问题的项不写废话）**：
+Sweep the PNG through **5 Lenses** and **list only real defects (omit clean checks)**:
 
-1. **视觉第一印象与美学（5 秒测试）**：第一眼能否立刻锁定 Hero 和主数据流？有无大块死白、头重脚轻、杂乱色块或廉价装饰？
-2. **连线与箭头精度**：逐条沿主线用眼睛走一遍——所有箭头是否纯正交、方向直觉正确、短间距未“只剩箭头”、弯折未紧贴框边、无斜穿/绕大半圈？对照 `candidate_errors` 判定每条 `line-through-node` / `node-overlap` 是真缺陷还是热力图/矩阵已知误报。
-3. **文字与容器呼吸感**：中文是否全水平且清晰易读？有无标签紧贴边框/压线/截断？小字缩到目标印刷宽度后是否仍清晰？
-4. **语义与数据自洽**：核对所有模块与连线是否忠实于用户论文（尤其复用骨架时，排查残留旧标签和“被旧骨架拓扑绑架语义”的错连），重算图中所有公式与数值是否跨面板一致。
-5. **美感守恒（第 2+ 轮修改）**：本轮修补是否破坏了原本对齐、平行或对称性？
+1. **First Impression & Aesthetics (5-Second Test)**: Do the Hero and primary data flow pop immediately? Any dead voids, lopsided weight, muddy color patches, or cheap decoration?
+2. **Routing & Arrow Precision**: Trace every main edge visually — strictly orthogonal, intuitive direction, no stubby tip-only short arrows, bends well clear of borders, no diagonal cuts or needless detours? Audit every `candidate_errors` entry (`line-through-node` / `node-overlap`) to separate true defects from benign micro-chart overlaps.
+3. **Typography & Container Breathing Room**: Are all CJK labels horizontal and crisp? Any label hugging borders, grazing lines, or clipping? Does the smallest text remain legible at target print width?
+4. **Semantic & Mathematical Self-Consistency**: Verify every module and edge against the paper (when reusing skeletons, catch stale labels and topology hijacking), and double-check all equations and numbers across panels.
+5. **Aesthetic Conservation (Rounds 2+)**: Did the latest patch preserve existing alignment, parallelism, and symmetry?
 
-### 收敛与单点修补纪律
+### Convergence & Surgical Fix Discipline
 
-- **每轮只修一类缺陷**（如先清重叠，再调对齐），优先微调间距常数或 `text width`，避免盲目重写破坏已对齐结构。
-- 若同一缺陷连续 2 轮未修好 → 换布局/路由思路，不原地硬凑。
-- 全部真缺陷清零后，将最终 PNG 与 `.tex` 路径直接呈现给用户终审。
-- **可选独立复审**：仅当**复杂从零原创图**或用户明确要求顶会终稿级把关、且当前环境支持独立子 Agent 时，可额外派发 **1 个**空白上下文视觉挑刺子 Agent 看 PNG 复核语义与几何；若环境不支持，直接由自己按 5 镜头诚实把关并交给用户终审。
+- **Fix one defect class per round** (e.g., overlaps first, then alignment), preferring rhythm-constant or `text width` tweaks over wholesale rewrites.
+- If the same defect persists across **2 consecutive rounds**, switch layout or routing strategy instead of forcing micro-tweaks.
+- Once all real defects are zero, deliver the final PNG and `.tex` paths directly to the user.
+- **Optional independent review**: For complex original figures (or when camera-ready scrutiny is requested) in environments supporting subagents, dispatch **1** fresh-context visual reviewer to audit the PNG for semantic and geometric flaws; otherwise complete the 5-lens audit honestly yourself and deliver.
