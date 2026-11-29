@@ -11,6 +11,7 @@
 % \usepackage{stmaryrd}
 
 % --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+% Pure-English papers may omit ctex and use \usepackage{fontspec} instead if desired.
 \usepackage[UTF8,fontset=none]{ctex}
 \IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
   \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
@@ -119,6 +120,11 @@
     axis_arr/.style={
         -{Stealth[length=3pt 0.8, width'=0pt 0.55]},
         line width=0.55pt, color=inkMuted,
+    },
+    % Exact tip-to-point geometric vector arrow (for 3D/manifold figures & perpendicular feet)
+    vec_arrow/.style={
+        -{Stealth[length=4.8pt 1.3, width'=0pt 0.58]},
+        line width=1.1pt, shorten <=0pt, shorten >=0pt, color=inkSub,
     },
     biarrow/.style={
         {Stealth[length=4.5pt 1.2, width'=0pt 0.58]}-{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},

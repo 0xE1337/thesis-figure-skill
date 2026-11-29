@@ -33,22 +33,22 @@
         </mxCell>
 
         <!-- ==================== LAYER 2: SPINE CONNECTORS (EDGES) ==================== -->
-        <mxCell id="e_banner_t1" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="main_banner" target="t1_bg">
+        <mxCell id="e_banner_t1" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="main_banner" target="t1_bg">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_t1_t2" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t1_bg" target="t2_bg">
+        <mxCell id="e_t1_t2" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t1_bg" target="t2_bg">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_t2_t3" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t2_bg" target="t3_bg">
+        <mxCell id="e_t2_t3" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t2_bg" target="t3_bg">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_t3_bridge" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t3_bg" target="bridge_banner">
+        <mxCell id="e_t3_bridge" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t3_bg" target="bridge_banner">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_bridge_hero" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="bridge_banner" target="hero_bg">
+        <mxCell id="e_bridge_hero" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="bridge_banner" target="hero_bg">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
-        <mxCell id="e_hero_t5" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="hero_bg" target="t5_bg">
+        <mxCell id="e_hero_t5" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="hero_bg" target="t5_bg">
           <mxGeometry relative="1" as="geometry"/>
         </mxCell>
 
@@ -118,13 +118,13 @@
         <mxCell id="t3_f1" value="&lt;div style='margin-bottom:3px;font-size:15px;font-weight:700;color:#1E3A8A;'&gt;感知通信底座&lt;/div&gt;&lt;div style='line-height:1.42;font-size:13.5px;color:#334155;'&gt;北斗 RTK · 5G-A ISAC&lt;br/&gt;低空三维气象风场反演&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#3B82F6;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
           <mxGeometry x="103" y="418" width="252" height="88" as="geometry"/>
         </mxCell>
-        <mxCell id="t3_arr1" value="" style="shape=mxgraph.arrows2.arrow;dy=0.45;dx=14;notch=0;whiteSpace=wrap;html=1;fillColor=#3B82F6;strokeColor=none;shadow=0;" vertex="1" parent="1">
+        <mxCell id="t3_arr1" value="" style="shape=mxgraph.arrows2.arrow;dy=0.5;dx=14;notch=0;whiteSpace=wrap;html=1;fillColor=#3B82F6;strokeColor=none;shadow=0;" vertex="1" parent="1">
           <mxGeometry x="363" y="450" width="33" height="24" as="geometry"/>
         </mxCell>
         <mxCell id="t3_f2" value="&lt;div style='margin-bottom:3px;font-size:15px;font-weight:700;color:#1E3A8A;'&gt;数字孪生中枢&lt;/div&gt;&lt;div style='line-height:1.42;font-size:13.5px;color:#334155;'&gt;多层网格空域体素建模&lt;br/&gt;集群动力学虚实实时同步&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#3B82F6;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
           <mxGeometry x="404" y="418" width="252" height="88" as="geometry"/>
         </mxCell>
-        <mxCell id="t3_arr2" value="" style="shape=mxgraph.arrows2.arrow;dy=0.45;dx=14;notch=0;whiteSpace=wrap;html=1;fillColor=#3B82F6;strokeColor=none;shadow=0;" vertex="1" parent="1">
+        <mxCell id="t3_arr2" value="" style="shape=mxgraph.arrows2.arrow;dy=0.5;dx=14;notch=0;whiteSpace=wrap;html=1;fillColor=#3B82F6;strokeColor=none;shadow=0;" vertex="1" parent="1">
           <mxGeometry x="664" y="450" width="33" height="24" as="geometry"/>
         </mxCell>
         <mxCell id="t3_f3" value="&lt;div style='margin-bottom:3px;font-size:15px;font-weight:700;color:#1E3A8A;'&gt;协同管控决策&lt;/div&gt;&lt;div style='line-height:1.42;font-size:13.5px;color:#334155;'&gt;4D 冲突消解与节能寻优&lt;br/&gt;分级应急安全闭环仲裁&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#3B82F6;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">

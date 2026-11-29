@@ -1,0 +1,350 @@
+% 核心结论：方案 B 通过本地预处理、零知识证明生成与 FISCO BCOS 链上验证替代方案 A 的中心化明文处理流程，实现轨迹隐私保护、抗单点故障与奖励链上可审计。
+% 图原型与档位：A双栏对比流程 + 底部对比评估指标表（参考图复刻） | 复杂 | 目标印刷宽 15.5cm
+% 证据层级：Hero（5秒视觉锚点）= 右栏 ZKP 隐私保护全链路（零知识证明生成、FISCO BCOS 链上验证与 ERC-20 智能合约奖励）及去中心化过渡箭头；支撑 = 左栏传统中心化基线流程、正负红绿批注框与底部 5 维度对比评估指标表
+% 删除测试：删去原图廉价 drop shadow 与非正交斜箭后结构更清晰；底部评估表补充了流程图中未量化的计算开销（证明生成约 2.3s）等 5 维对照结论，不可删去。
+
+% =====================================================================
+% TikZ Unified Preamble & Canonical Styles (Single Source of Truth)
+% Cross-platform XeLaTeX portable (macOS / Windows / Linux / Overleaf)
+% Aesthetic: Authentic draw.io Classic Palette + crisp black text + zero shadows.
+% =====================================================================
+
+\documentclass[tikz,border=24pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}       % Crisp pure black box/body text
+\definecolor{inkSub}{HTML}{333333}        % Dark neutral arrows & subtitles
+\definecolor{inkMuted}{HTML}{555555}      % Clear axis ticks & secondary notes
+
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Darkened high-contrast semantic text & stroke colors (zero washed-out haze)
+\colorlet{redText}{acaRedLine!78!black}
+\colorlet{greenText}{acaGreenLine!58!black}
+\colorlet{orangeText}{acaOrangeLine!72!black}
+\colorlet{redStroke}{acaRedLine!90!black}
+\colorlet{greenStroke}{acaGreenLine!82!black}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Canonical Styles (Single Source of Truth) ---
+\tikzset{
+    every node/.style={font=\sffamily\small, text=inkMain},
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.90cm, inner xsep=5pt, inner ysep=5pt,
+        line width=0.9pt, text=inkMain,
+    },
+    blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+    green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
+    orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+    red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
+    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+    % Scheme header boxes
+    title_a/.style={
+        rectangle, rounded corners=6pt, line width=1.0pt,
+        fill=acaGreyFill, draw=acaGreyLine,
+        minimum width=4.70cm, minimum height=0.94cm,
+        inner xsep=10pt, inner ysep=5pt,
+        font=\sffamily\normalsize\bfseries, text=inkMain, align=center,
+    },
+    title_b/.style={
+        rectangle, rounded corners=6pt, line width=1.1pt,
+        fill=acaGreenFill, draw=acaGreenLine,
+        minimum width=4.70cm, minimum height=1.10cm,
+        inner xsep=10pt, inner ysep=5pt,
+        font=\sffamily\normalsize\bfseries, text=greenText, align=center,
+    },
+    % Sub-mechanism purple cards
+    sub_box/.style={
+        rectangle, rounded corners=4pt, line width=0.8pt,
+        fill=acaPurpleFill, draw=acaPurpleLine,
+        minimum height=0.88cm, inner xsep=3.5pt, inner ysep=4pt,
+        font=\sffamily\footnotesize, text=inkMain, align=center,
+    },
+    % Positive / negative callout boxes
+    neg_callout/.style={
+        rectangle, rounded corners=4pt, line width=0.85pt,
+        fill=acaRedBg, draw=acaRedLine,
+        minimum height=0.84cm, inner xsep=5pt, inner ysep=4pt,
+        font=\sffamily\footnotesize, text=inkMain, align=center,
+    },
+    pos_callout/.style={
+        rectangle, rounded corners=4pt, line width=0.85pt,
+        fill=acaGreenBg, draw=acaGreenLine,
+        minimum height=0.84cm, inner xsep=5pt, inner ysep=4pt,
+        font=\sffamily\footnotesize, text=inkMain, align=center,
+    },
+    % Subtle column backdrops (no drop shadow)
+    col_bg_a/.style={
+        rectangle, rounded corners=8pt, draw=none,
+        fill=acaRedBg!50!white, inner xsep=6pt, inner ysep=6pt,
+    },
+    col_bg_b/.style={
+        rectangle, rounded corners=8pt, draw=none,
+        fill=acaGreenBg!50!white, inner xsep=6pt, inner ysep=6pt,
+    },
+    % Table styles
+    tbl_banner/.style={
+        rectangle, rounded corners=5pt, line width=0.9pt,
+        fill=acaPurpleBg, draw=acaPurpleLine,
+        minimum height=0.78cm, inner xsep=10pt, inner ysep=4pt,
+        font=\sffamily\normalsize\bfseries, text=inkMain, align=center,
+    },
+    tbl_cell/.style={
+        rectangle, rounded corners=3.5pt, line width=0.75pt,
+        minimum height=0.68cm, inner xsep=6pt, inner ysep=3pt,
+        font=\sffamily\small, text=inkMain, align=center,
+    },
+    tbl_dim_hdr/.style={tbl_cell, fill=acaGreyFill, draw=acaGreyLine, font=\sffamily\small\bfseries, minimum height=0.74cm},
+    tbl_a_hdr/.style={tbl_cell, fill=acaRedBg, draw=acaRedLine, font=\sffamily\small\bfseries, minimum height=0.74cm},
+    tbl_b_hdr/.style={tbl_cell, fill=acaGreenBg, draw=acaGreenLine, font=\sffamily\small\bfseries, minimum height=0.74cm},
+    tbl_dim/.style={tbl_cell, fill=acaGreyBg, draw=acaGreyLine!85},
+    tbl_a_bad/.style={tbl_cell, fill=white, draw=acaGreyLine!70, text=redText},
+    tbl_a_ok/.style={tbl_cell, fill=white, draw=acaGreyLine!70, text=greenText},
+    tbl_b_ok/.style={tbl_cell, fill=white, draw=acaGreyLine!70, text=greenText},
+    tbl_b_warn/.style={tbl_cell, fill=white, draw=acaGreyLine!70, text=orangeText},
+    % Canonical arrows: tip scales automatically with line width
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+    },
+    arrow short/.style={
+        -{Stealth[length=3.8pt 1.1, width'=0pt 0.58, sep=0pt 0.3]},
+        line width=0.88pt, shorten >=1.5pt, shorten <=0.8pt, color=inkSub,
+    },
+    fan_trunk/.style={line width=0.90pt, color=inkSub},
+    fan_stub/.style={
+        -{Stealth[length=4.5pt 1.2, width'=0pt 0.6, sep=0pt 0.3]},
+        line width=0.90pt, shorten >=1.5pt, shorten <=0pt, color=inkSub,
+    },
+    tag/.style={font=\sffamily\footnotesize, text=inkSub, inner sep=2pt},
+    mark_bad/.style={font=\sffamily\normalsize\bfseries, text=acaRedLine, inner sep=1pt},
+    mark_ok/.style={font=\sffamily\normalsize\bfseries, text=acaGreenLine!85!black, inner sep=1pt},
+}
+
+\begin{document}
+\begin{tikzpicture}
+  % ---- Rhythm constants (Single Source of Truth) ----
+  \newlength{\mainW}     \setlength{\mainW}{3.20cm}
+  \newlength{\wideW}     \setlength{\wideW}{3.55cm}
+  \newlength{\heroW}     \setlength{\heroW}{3.85cm}
+  \newlength{\calloutW}  \setlength{\calloutW}{2.55cm}
+  \newlength{\subTriW}   \setlength{\subTriW}{1.85cm}
+  \newlength{\subPairW}  \setlength{\subPairW}{2.28cm}
+  \newlength{\tblDimW}   \setlength{\tblDimW}{3.50cm}
+  \newlength{\tblValW}   \setlength{\tblValW}{5.05cm}
+  \newlength{\bannerW}   \setlength{\bannerW}{16.80cm}
+
+  \def\colSpan{11.15cm}  % Center-to-center distance between Col A and Col B main chains
+  \def\gapA{0.78cm}      % Vertical gap: L1->L2
+  \def\gapB{1.06cm}      % Vertical gap: L2->L3
+  \def\gapC{0.92cm}      % Vertical gap: L3->L4 & L6->L7 (extra room for crisp R3 fan-out)
+  \def\gapS{0.62cm}      % Compact vertical gap: L4->L5 & L5->L6
+  \def\calloutGapL{0.50cm}
+  \def\calloutGapR{0.48cm}
+
+  % ===================================================================
+  % LEFT COLUMN: 方案 A (传统群智感知)
+  % ===================================================================
+  \node[blue_node, minimum width=\mainW] (L1) at (0,0) {感知用户 $\mathcal{U}_i$};
+  \node[title_a, above=0.46cm of L1] (TitleA) {方案 A：传统群智感知};
+  \node[tag, text=redText, font=\sffamily\footnotesize\bfseries, left=0.26cm of L1] (L_margin) {明文轨迹};
+
+  \node[orange_node, minimum width=\mainW, below=\gapA of L1] (L2) {上传原始 GPS 数据};
+  \node[red_node, minimum width=\mainW, line width=1.1pt, below=\gapB of L2] (L3) {\textbf{中心化服务器}};
+  \node[grey_node, minimum width=\mainW, below=\gapC of L3] (L4) {质量检验};
+  \node[grey_node, minimum width=\mainW, below=\gapS of L4] (L5) {中心化存储};
+  \node[grey_node, minimum width=\mainW, below=\gapS of L5] (L6) {奖励计算};
+  \node[blue_node, minimum width=\mainW, below=\gapC of L6] (L7) {中心化转账};
+
+  % Negative callouts (Scheme A)
+  \node[neg_callout, text width=\calloutW, align=center, right=\calloutGapL of L2] (L2_note)
+    {用户位置、行为\\轨迹\textbf{完全暴露}};
+  \node[neg_callout, text width=\calloutW, align=center, right=\calloutGapL of L3] (L3_note)
+    {\textbf{单点故障}\\数据泄露风险};
+  \node[neg_callout, text width=\calloutW, align=center, right=\calloutGapL of L7] (L7_note)
+    {奖励分配\textbf{不透明}\\无法审计};
+
+  % Status marks (Scheme A — vivid red ×)
+  \node[mark_bad] at ($(L2.north west)+(-0.34, 0.14)$) {$\times$};
+  \node[mark_bad] at ($(L3.north west)+(-0.34, 0.14)$) {$\times$};
+  \node[mark_bad] at ($(L7.north west)+(-0.34, 0.14)$) {$\times$};
+
+  % Vertical arrows (Scheme A)
+  \draw[arrow short] (L1.south) -- (L2.north) node[midway, right=3pt, tag] {明文 GPS};
+  \draw[arrow short, color=redStroke] (L2.south) -- (L3.north) node[midway, right=3pt, tag, text=redText] {原始数据};
+  \draw[arrow short] (L3.south) -- (L4.north);
+  \draw[arrow short] (L4.south) -- (L5.north);
+  \draw[arrow short] (L5.south) -- (L6.north);
+  \draw[arrow short] (L6.south) -- (L7.north);
+
+  % Callout connectors (Scheme A — densely dashed)
+  \draw[arrow short, densely dashed, color=redStroke] (L2.east) -- (L2_note.west);
+  \draw[arrow short, densely dashed, color=redStroke] (L3.east) -- (L3_note.west);
+  \draw[arrow short, densely dashed, color=redStroke] (L7.east) -- (L7_note.west);
+
+  % ===================================================================
+  % RIGHT COLUMN: 方案 B (基于 ZKP 的隐私保护群智感知)
+  % ===================================================================
+  \coordinate (R_col) at ($(L1.center)+(\colSpan, 0)$);
+
+  \node[blue_node, minimum width=\mainW] (R1) at (R_col) {感知用户 $\mathcal{U}_i$};
+  \node[title_b, above=0.38cm of R1] (TitleB) {方案 B：基于 ZKP 的\\隐私保护群智感知};
+  \node[tag, text=greenText, font=\sffamily\footnotesize\bfseries, right=0.28cm of R1] (R_margin) {隐私保护};
+
+  \node[green_node, minimum width=\mainW] (R2) at (R1 |- L2) {本地预处理};
+  \node[green_node, minimum width=\wideW, line width=1.1pt] (R3) at (R1 |- L3) {零知识证明生成};
+
+  % 3 ZKP sub-mechanism cards (strictly equal height, single-line formula, generous top fan gap)
+  \node[sub_box, text width=\subTriW, align=center, below=0.78cm of R3] (R3b) {布尔约束\\$b_i(1\!-\!b_i)=0$};
+  \node[sub_box, text width=\subTriW, align=center, left=0.12cm of R3b] (R3a) {Circom\\电路};
+  \node[sub_box, text width=\subTriW, align=center, right=0.12cm of R3b] (R3c) {Groth16\\生成 $\pi$};
+
+  % Edge forwarding & On-chain verification (horizontally aligned with L5 & L6)
+  \node[orange_node, minimum width=\mainW] (R4) at (R1 |- L5) {边缘节点转发};
+  \node[green_node, minimum width=\heroW, line width=1.3pt] (R5) at (R1 |- L6) {\textbf{FISCO BCOS 链上验证}};
+
+  % 2 Verification sub-cards (anchor=north, generous 0.74cm fan gap)
+  \coordinate (R5_sub_top) at ($(R5.south)+(0, -0.74cm)$);
+  \node[sub_box, text width=\subPairW, align=center, anchor=north] (R5a) at ($(R5_sub_top)+(-2.02cm, 0)$)
+    {配对验证\\$e(A, B) \stackrel{?}{=} \dots$};
+  \node[sub_box, text width=\subPairW, align=center, anchor=north] (R5b) at ($(R5_sub_top)+(2.02cm, 0)$)
+    {Merkle Root\\配对检查};
+
+  % Smart contract reward (clean 0.76cm gap below R5a/R5b)
+  \coordinate (R6_top) at ($(R5.south |- R5a.south)+(0, -0.76cm)$);
+  \node[green_node, minimum width=\wideW, line width=1.15pt, anchor=north] (R6) at (R6_top)
+    {ERC-20 智能合约奖励};
+
+  % Positive callouts (Scheme B)
+  \node[pos_callout, text width=\calloutW, align=center, right=\calloutGapR of R2] (R2_note)
+    {轨迹数据\textbf{不出端}\\本地计算距离向量};
+  \node[pos_callout, text width=\calloutW, align=center, right=\calloutGapR of R6] (R6_note)
+    {奖励分配\textbf{链上可审计}\\公开透明};
+
+  % Status marks (Scheme B — vivid green ✓, cleanly clear of orthogonal rails)
+  \node[mark_ok] at ($(R2.north west)+(-0.32, 0.14)$) {$\checkmark$};
+  \node[mark_ok] at ($(R5.north west)+(-0.32, 0.14)$) {$\checkmark$};
+  \node[mark_ok] at ($(R6.west)+(-0.36, 0)$) {$\checkmark$};
+
+  % Vertical arrows (Scheme B)
+  \draw[arrow short] (R1.south) -- (R2.north) node[midway, right=3pt, tag] {轨迹点};
+  \draw[arrow short, color=greenStroke] (R2.south) -- (R3.north) node[midway, right=3pt, tag, text=greenText] {距离值};
+
+  % Pure orthogonal 1->3 fan-out from R3 to R3a/R3b/R3c (crisp 4.5pt fan_stub tips)
+  \coordinate (sp_zkp) at ($(R3.south)!0.42!(R3b.north)$);
+  \draw[fan_trunk] (R3.south) -- (sp_zkp);
+  \draw[fan_trunk] (sp_zkp -| R3a.north) -- (sp_zkp -| R3c.north);
+  \foreach \t in {R3a, R3b, R3c} {
+    \draw[fan_stub] (sp_zkp -| \t.north) -- (\t.north);
+  }
+
+  % Pure orthogonal stepped route from R3c (Groth16) to R4 with rounded corners=4pt & straight vertical entry
+  \coordinate (m_zkp) at ($(R3b.south)!0.30!(R4.north)$);
+  \draw[fan_stub, color=greenStroke, rounded corners=4pt]
+    (R3c.south) -- (R3c.south |- m_zkp) -- (m_zkp) -- (R4.north);
+  \node[tag, text=greenText, anchor=east] at ($(m_zkp)+(-0.22, -0.14)$) {$\pi$ + 公共输入};
+
+  % R4 -> R5
+  \draw[arrow short] (R4.south) -- (R5.north) node[midway, right=3pt, tag] {转发验证请求};
+
+  % Pure orthogonal 1->2 fan-out from R5 to R5a/R5b (strictly vertical trunk + crisp 4.5pt tips)
+  \coordinate (sp_ver) at ($(R5.south)!0.42!(R5.south |- R5a.north)$);
+  \draw[fan_trunk] (R5.south) -- (sp_ver);
+  \draw[fan_trunk] (sp_ver -| R5a.north) -- (sp_ver -| R5b.north);
+  \foreach \t in {R5a, R5b} {
+    \draw[fan_stub] (sp_ver -| \t.north) -- (\t.north);
+  }
+
+  % Pure orthogonal 2->1 merge from R5a & R5b to R6 with rounded corners=4pt on elbows
+  \coordinate (m_ver) at ($(R5.south |- R5a.south)!0.42!(R6.north)$);
+  \draw[fan_trunk, color=greenStroke, rounded corners=4pt]
+    (R5a.south) -- (R5a.south |- m_ver) -- (R5b.south |- m_ver) -- (R5b.south);
+  \draw[fan_stub, color=greenStroke] (m_ver) -- (R6.north);
+  \node[tag, text=greenText, above=2pt] at (m_ver) {验证通过};
+
+  % Callout connectors (Scheme B — unified densely dashed style matching Scheme A)
+  \draw[arrow short, densely dashed, color=greenStroke] (R2.east) -- (R2_note.west);
+  \draw[arrow short, densely dashed, color=greenStroke] (R6.east) -- (R6_note.west);
+
+  % ===================================================================
+  % BACKGROUND SUBTLE COLUMN PANELS (drawn behind all nodes)
+  % ===================================================================
+  \begin{pgfonlayer}{background}
+    \node[col_bg_a, fit=(TitleA)(L_margin)(L1)(L7)(L2_note)(L7_note)] (BgA) {};
+    \node[col_bg_b, fit=(TitleB)(R_margin)(R1)(R3a)(R3c)(R5a)(R5b)(R6)(R2_note)(R6_note)] (BgB) {};
+  \end{pgfonlayer}
+
+  % ===================================================================
+  % MIDDLE ELEMENTS: VS Badge & Decentralization Transition Arrow
+  % ===================================================================
+  \coordinate (CenterCorridorX) at ($(BgA.east)!0.5!(BgB.west)$);
+  \coordinate (VS_y) at ($(TitleA.center)!0.5!(TitleB.center)$);
+  \node[
+    circle, fill=acaOrangeFill, draw=acaOrangeLine, line width=1.15pt,
+    minimum size=1.18cm, inner sep=0pt,
+    font=\sffamily\large\bfseries, text=orangeText
+  ] (VS) at (CenterCorridorX |- VS_y) {VS};
+
+  % Horizontal green dashed transition arrow (aligned horizontally with L6 & R5)
+  \coordinate (DecentStart) at ($(L2_note.west |- L6.east)+(0.65, 0)$);
+  \draw[arrow, densely dashed, color=greenStroke] (DecentStart) -- (R5.west);
+  \node[tag, text=greenText, font=\sffamily\small, anchor=south]
+    at ($(CenterCorridorX |- R5.west)+(0.15, 0.14)$) {去中心化};
+
+  % ===================================================================
+  % BOTTOM SECTION: 对比评估指标表 (Centered on overall canvas midpoint)
+  % ===================================================================
+  \coordinate (CanvasMidX) at ($(BgA.west)!0.5!(BgB.east)$);
+  \coordinate (BottomRefY) at ($(BgB.south)+(0, -0.74cm)$);
+
+  \node[tbl_banner, minimum width=\bannerW, anchor=north] (TblBanner)
+    at (CanvasMidX |- BottomRefY) {对比评估指标};
+
+  \matrix[
+    matrix of nodes,
+    below=0.20cm of TblBanner,
+    row sep=1.2pt,
+    column sep=6pt,
+    inner sep=0pt,
+    column 1/.style={nodes={minimum width=\tblDimW}},
+    column 2/.style={nodes={minimum width=\tblValW}},
+    column 3/.style={nodes={minimum width=\tblValW}},
+  ] (CmpTbl) {
+    |[tbl_dim_hdr]| 评估维度 & |[tbl_a_hdr]| 方案 A：传统群智感知 & |[tbl_b_hdr]| 方案 B：ZKP 隐私保护 \\
+    |[tbl_dim]| 隐私保护 & |[tbl_a_bad]| $\times$ 明文传输，无保护 & |[tbl_b_ok]| $\checkmark$ 零知识证明，完全隐私 \\
+    |[tbl_dim]| 数据可信 & |[tbl_a_bad]| $\times$ 依赖服务器信任 & |[tbl_b_ok]| $\checkmark$ 密码学可验证 \\
+    |[tbl_dim]| 奖励透明 & |[tbl_a_bad]| $\times$ 中心化分配，不可审计 & |[tbl_b_ok]| $\checkmark$ 智能合约，链上可审计 \\
+    |[tbl_dim]| 抗单点故障 & |[tbl_a_bad]| $\times$ 服务器宕机则系统瘫痪 & |[tbl_b_ok]| $\checkmark$ 联盟链多节点共识 \\
+    |[tbl_dim]| 计算开销 & |[tbl_a_ok]| $\checkmark$ 无额外密码学开销 & |[tbl_b_warn]| $\triangle$ 证明生成约 2.3s（可接受） \\
+  };
+
+\end{tikzpicture}
+\end{document}

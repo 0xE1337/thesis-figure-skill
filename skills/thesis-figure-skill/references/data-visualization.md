@@ -53,7 +53,7 @@ bar-chart / heatmap / scatter / confusion-matrix / metrics-card 等嵌入数据�
 | x 轴标题 vs x 轴刻度值重叠 | "Iterations (×10³)" 和 "400" 挤在一起 | 标题加 `below=5pt` 或 `yshift=-6pt` |
 | y 轴标题 vs y 轴刻度值重叠 | "Loss" 和 "0.5" 重叠，或中文旋转变形 | **优先水平置于 y 轴顶端上方**（`anchor=south`，中英文均安全；**严禁对含中文节点加 `rotate=90`**） |
 | 迷你图表 x 轴标签 vs 框外文字 | 框内 "Epoch" 和框外 "Local SGD" 重叠 | scope 整体上移 0.3cm，或框高度加大 |
-| **柱端数值被全高网格线穿删** | 条形/柱状图直标数值处有浅色竖/横网格线穿过，触发 `ERROR:text-strikethrough` | **带柱端直标数值的柱图/条形图避免绘制穿过标注区的全高网格线**；仅保留轴刻度或让辅助线避开文字区 |
+| **柱端数值被全高网格线穿线** | 条形/柱状图直标数值处有浅色竖/横网格线穿过，触发 `ERROR:text-strikethrough` | **带柱端直标数值的柱图/条形图避免绘制穿过标注区的全高网格线**；仅保留轴刻度或让辅助线避开文字区 |
 | **方形 marker 单位混算塌缩原点** | `\fill (\px-2.2pt,\py-2.2pt) rectangle (\px+2.2pt,\py+2.2pt)` 中无单位 `\px` 与 `pt` 混算被降级为 `pt`，导致所有方块缩成一团落回 `(0,0)` | 统一改用节点绘制方形 marker：`\node[rectangle, fill=vizRose, draw=white, line width=0.5pt, minimum size=4.4pt, inner sep=0pt] at (\px,\py) {};` |
 
 **生成代码时的强制动作**：每画一个坐标轴，立刻给轴标题留出偏移——默认：x 轴标题 `node[below=5pt, font=\footnotesize]`，y 轴标题水平放于轴顶端 `node[above=2pt, font=\footnotesize]`。
@@ -183,7 +183,9 @@ scope shift x = box_center_x - viz_width / 2
 ## 热力图矩阵（Heatmap / Attention Weights）
 
 ```latex
-% N×N 热力图（对角线强调模式，全部使用 tikz-template.tex 内置 mask*/viz* 色阶）
+% N×N 热力图（对角线强调模式，使用全字母宏名 + tikz-template.tex 内置 mask*/viz* 色阶）
+\pgfmathsetmacro{\hmX}{0.0}
+\pgfmathsetmacro{\hmY}{0.0}
 \foreach \row in {0,...,7} {
   \foreach \col in {0,...,7} {
     \pgfmathsetmacro{\dist}{abs(\row-\col)}
@@ -194,10 +196,10 @@ scope shift x = box_center_x - viz_width / 2
     \ifnum\score=2 \def\cellcol{vizPurple!55!white}\fi
     \ifnum\score=3 \def\cellcol{vizPurple!25!white}\fi
     \ifnum\score=4 \def\cellcol{maskLo}\fi            % 远离对角线：最浅紫 (#EDE9FE)
-    \fill[\cellcol] ({x0+\col*0.38},{y0+\row*0.35})
-      rectangle ({x0+\col*0.38+0.36},{y0+\row*0.35+0.33});
-    \draw[white, very thin] ({x0+\col*0.38},{y0+\row*0.35})
-      rectangle ({x0+\col*0.38+0.36},{y0+\row*0.35+0.33});
+    \fill[\cellcol] ({\hmX+\col*0.38},{\hmY+\row*0.35})
+      rectangle ({\hmX+\col*0.38+0.36},{\hmY+\row*0.35+0.33});
+    \draw[white, very thin] ({\hmX+\col*0.38},{\hmY+\row*0.35})
+      rectangle ({\hmX+\col*0.38+0.36},{\hmY+\row*0.35+0.33});
   }
 }
 ```
@@ -212,22 +214,27 @@ scope shift x = box_center_x - viz_width / 2
 ## 前后对比小图（Before/After Mini-plots）
 
 ```latex
-% 外框（使用 tikz-template.tex 的 aca* 色板）
-\fill[acaBlueBg, rounded corners=6pt, draw=acaBlueLine, line width=0.85pt]
-  (x0, y0) rectangle (x1, y1);
-\node[font=\small\bfseries, text=inkMain] at (center) {SAB Effect Comparison};
+% 局部坐标 scope（外框 8.4×3.4cm，复制即可直接编译）
+\begin{scope}
+  \pgfmathsetmacro{\waveY}{1.28}
 
-% Before（嘈杂波形）
-\fill[white, rounded corners=3pt, draw=acaGreyLine!50] (bx0,by0) rectangle (bx1,by1);
-\node[font=\footnotesize\bfseries, text=inkMain] at (bcenter) {Before SAB};
-\draw[vizBlue, thick, smooth, samples=70, domain=a:b]
-  plot (\x, {y + 0.4*sin((\x)*380) + 0.2*sin((\x)*850) + 0.12*sin((\x)*1400)});
+  % 外框（使用 tikz-template.tex 的 aca* 色板）
+  \fill[acaBlueBg, rounded corners=6pt, draw=acaBlueLine, line width=0.85pt]
+    (0,0) rectangle (8.4,3.4);
+  \node[font=\small\bfseries, text=inkMain] at (4.2,3.02) {SAB Effect Comparison};
 
-% After（平滑波形）
-\fill[white, rounded corners=3pt, draw=acaGreyLine!50] (ax0,ay0) rectangle (ax1,ay1);
-\node[font=\footnotesize\bfseries, text=inkMain] at (acenter) {After SAB};
-\draw[vizPurple, thick, smooth, samples=70, domain=a:b]
-  plot (\x, {y + 0.4*sin((\x)*380)});  % 只保留基频，去掉高频噪声
+  % Before（嘈杂波形）
+  \fill[white, rounded corners=3pt, draw=acaGreyLine!50] (0.35,0.32) rectangle (4.00,2.62);
+  \node[font=\footnotesize\bfseries, text=inkMain] at (2.175,2.34) {Before SAB};
+  \draw[vizBlue, thick, smooth, samples=70, domain=0.55:3.80]
+    plot (\x, {\waveY + 0.40*sin((\x-0.55)*380) + 0.20*sin((\x-0.55)*850) + 0.12*sin((\x-0.55)*1400)});
+
+  % After（平滑波形）
+  \fill[white, rounded corners=3pt, draw=acaGreyLine!50] (4.40,0.32) rectangle (8.05,2.62);
+  \node[font=\footnotesize\bfseries, text=inkMain] at (6.225,2.34) {After SAB};
+  \draw[vizPurple, thick, smooth, samples=70, domain=4.60:7.85]
+    plot (\x, {\waveY + 0.40*sin((\x-4.60)*380)});  % 只保留基频，去掉高频噪声
+\end{scope}
 ```
 
 **要点**：
@@ -238,10 +245,11 @@ scope shift x = box_center_x - viz_width / 2
 ## 半透明滤波器叠加（Filter Overlay）
 
 ```latex
+% 叠在上方频谱柱状图坐标轴（x∈[0.90, 3.15], 基线 y=0.5）上的半透明响应包络
 \fill[vizPurple, opacity=0.18]
-  (x_start,y_base) -- (x_start,y_peak)
-  .. controls (x_mid1,y_ctrl1) and (x_mid2,y_ctrl2) ..
-  (x_end,y_low) -- (x_end,y_base) -- cycle;
+  (0.90,0.5) -- (0.90,3.4)
+  .. controls (1.60,3.3) and (2.20,1.6) ..
+  (3.15,0.9) -- (3.15,0.5) -- cycle;
 ```
 
 用贝塞尔控制点画出钟形/衰减形状的半透明覆盖层，叠在柱状图上方表示"滤波器频率响应"。

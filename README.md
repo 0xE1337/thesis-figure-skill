@@ -20,19 +20,23 @@
 |:---:|:---:|:---:|
 | ![evofold_bind](examples/14_evofold_bind.png) | ![hetkv_serve](examples/15_hetkv_serve.png) | ![freqcd_net](examples/16_freqcd_net.png) |
 
-| ZK-BridgePay 跨链零知识协议时序交互图（中文密码学时序原创）[`.tex`](examples/17_zk_bridgepay.tex) | 城市低空无人机集群数字孪生技术路线图（draw.io 原生 XML）[`.drawio`](examples/18_low_altitude_roadmap.drawio) |
+| ZK-BridgePay 跨链零知识协议时序交互图（中文密码学时序原创）[`.tex`](examples/17_zk_bridgepay.tex) | MedVault-TEE 医疗数据要素三栏映射架构（中文三栏映射原创）[`.tex`](examples/19_medvault_tee.tex) | CurateLM 大规模语料清洗流水线（英文中等档位原创）[`.tex`](examples/20_curatelm_pipeline.tex) |
+|:---:|:---:|:---:|
+| ![zk_bridgepay](examples/17_zk_bridgepay.png) | ![medvault_tee](examples/19_medvault_tee.png) | ![curatelm_pipeline](examples/20_curatelm_pipeline.png) |
+
+| 黎曼流形梯度下降与向量传输（极简 3D 纯数学几何原创）[`.tex`](examples/21_riemannian_manifold.tex) | ZKP 隐私保护群智感知方案对比图（参考图高质量复刻）[`.tex`](examples/02_comparison.tex) |
 |:---:|:---:|
-| ![zk_bridgepay](examples/17_zk_bridgepay.png) | ![low_altitude_roadmap](examples/18_low_altitude_roadmap.png) |
+| ![riemannian_manifold](examples/21_riemannian_manifold.png) | ![comparison](examples/02_comparison.png) |
+
+| 城市低空无人机集群数字孪生技术路线图（竖版 draw.io Mode F）[`.drawio`](examples/18_low_altitude_roadmap.drawio) | 多引擎融合网络威胁检测架构（横版 draw.io Mode D）[`.drawio`](examples/04_sidebar_center.drawio) |
+|:---:|:---:|
+| ![low_altitude_roadmap](examples/18_low_altitude_roadmap.png) | ![sidebar_center](examples/04_sidebar_center.png) |
 
 ### 更多经典示例
 
-| 分层路线图（draw.io） | 侧栏+中心嵌套图（draw.io） |
+| 分层路线图（draw.io） | zkSNARK 密码学流水线 + 椭圆曲线 |
 |:---:|:---:|
-| ![layered_roadmap](examples/03_layered_roadmap.png) | ![sidebar_center](examples/04_sidebar_center.png) |
-
-| 对比方案图 | zkSNARK 密码学流水线 + 椭圆曲线 |
-|:---:|:---:|
-| ![comparison](examples/02_comparison.png) | ![zksnark](examples/07_zksnark.png) |
+| ![layered_roadmap](examples/03_layered_roadmap.png) | ![zksnark](examples/07_zksnark.png) |
 
 > 版本更新记录见 [Releases](https://github.com/0xE1337/thesis-figure-skill/releases)
 

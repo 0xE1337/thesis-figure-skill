@@ -1,0 +1,332 @@
+% =====================================================================
+% 核心结论：Riemannian gradient descent projects the ambient Euclidean gradient orthogonally onto T_{x_k}M, steps along -\eta grad f(x_k), retracts back to x_{k+1} on M, and transports tangent vectors \xi_k from T_{x_k}M to T_{x_{k+1}}M along M.
+% 图原型与档位：独立原创（纯数学几何示意图） | 极简（Minimal） | 目标印刷宽 11.0cm
+% 证据层级：主几何画布（曲面流形 M、切平面、正交投影、收缩映射与向量平移）；支撑=底部紧凑更新公式条
+% 删除测试：无 Hero 卡片、无冗余分区框、无底部指标面板，删除任一几何对象或公式均会丢失核心数学语义
+% =====================================================================
+
+\documentclass[tikz,border=18pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Clear data-visualization palette
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizTeal}{HTML}{14B8A6}
+\definecolor{vizAmber}{HTML}{F59E0B}
+\definecolor{vizRose}{HTML}{EF4444}
+
+% Semantic darkened accents for crisp vector ink on light backgrounds
+\colorlet{eucCol}{acaRedLine!85!black}
+\colorlet{riemCol}{vizBlue!80!black}
+\colorlet{stepCol}{acaGreenLine!70!black}
+\colorlet{transCol}{acaPurpleLine!75!black}
+\colorlet{surfTextCol}{acaBlueLine!65!black}
+\colorlet{planeBorderCol}{acaGoldLine!85!black}
+\colorlet{planeTextCol}{acaGoldLine!55!black}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Canonical Styles (Single Source of Truth) ---
+\tikzset{
+    every node/.style={font=\sffamily\footnotesize, text=inkMain},
+    formula_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        inner sep=8pt, line width=0.8pt,
+        fill=acaGreyBg, draw=acaGreyLine!75,
+        font=\sffamily\footnotesize, text=inkMain,
+    },
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+    },
+    arrow thick/.style={arrow, line width=1.4pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.8pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    },
+    axis_arr/.style={
+        -{Stealth[length=3pt 0.8, width'=0pt 0.55]},
+        line width=0.55pt, color=inkMuted,
+    },
+    leader/.style={
+        densely dotted, line width=0.55pt, color=inkMuted,
+        shorten >=2pt, shorten <=2pt,
+    },
+    math_lbl/.style={font=\sffamily\footnotesize, inner sep=1.5pt},
+    pt_dot/.style={circle, fill=inkMain, inner sep=1.6pt, outer sep=0pt},
+}
+
+\begin{document}
+\begin{tikzpicture}[
+    declare function={
+        % Smooth concave dome manifold M: z(u,v) = -a*u^2 - b*v^2
+        surfz(\u,\v) = -0.13*\u*\u - 0.15*\v*\v;
+        surfu(\u,\v) = -0.26*\u;
+        surfv(\u,\v) = -0.30*\v;
+        % Analytical tangent plane height at (u0,v0) offset by (du,dv)
+        tpz(\u,\v,\du,\dv) = surfz(\u,\v) + surfu(\u,\v)*\du + surfv(\u,\v)*\dv;
+        % Exact unit surface normal components at (u,v): n = (-zu, -zv, 1) / norm
+        normlen(\u,\v) = sqrt(surfu(\u,\v)*surfu(\u,\v) + surfv(\u,\v)*surfv(\u,\v) + 1);
+        normx(\u,\v) = -surfu(\u,\v) / normlen(\u,\v);
+        normy(\u,\v) = -surfv(\u,\v) / normlen(\u,\v);
+        normz(\u,\v) = 1 / normlen(\u,\v);
+    }
+]
+
+% ---- Centralized Geometry & Rhythm Constants ----
+\def\uMin{-3.45} \def\uMax{3.65}
+\def\vMin{-2.15} \def\vMax{2.15}
+
+\def\uZero{-1.45} \def\vZero{0.45}
+\def\uOne{2.00}   \def\vOne{-0.45}
+
+\def\dU{3.45}     % uOne - uZero
+\def\dV{-0.90}    % vOne - vZero
+
+\def\stepScale{0.56}
+\def\gradScale{-0.62}
+\def\normAlpha{1.55}
+\def\raSize{0.23}
+
+% Parallel-transported vector local (du,dv) coefficients at t=0, t=0.68, t=1
+% (Isometric transport along gamma(t) preserving angle theta=72 deg and norm L=1.48)
+\def\xiZeroDu{0.0393}  \def\xiZeroDv{-1.4641}
+\def\xiMidDu{0.0789}   \def\xiMidDv{-1.4751}
+\def\xiOneDu{0.0349}   \def\xiOneDv{-1.4638}
+
+\def\titleGap{0.36}
+\def\eqGap{0.40}
+
+% =====================================================================
+% Main 3D Geometric Manifold Canvas + Labels in Unified Bounding Box
+% =====================================================================
+\begin{scope}[local bounding box=fig_body]
+
+    % ---- 3D Local Basis Projection Scope (Geometry Only) ----
+    \begin{scope}[
+        x={(1.00cm,0.04cm)},
+        y={(-0.42cm,0.50cm)},
+        z={(0cm,1.02cm)}
+    ]
+        % 1. Smooth 2D Manifold Surface M in R^3 (draw.io pastel blue tint)
+        \shade[top color=acaBlueBg, bottom color=acaBlueFill!90, opacity=0.92]
+            plot[domain=\uMin:\uMax, samples=44] (\x, \vMin, {surfz(\x,\vMin)}) --
+            plot[domain=\vMin:\vMax, samples=28] (\uMax, \x, {surfz(\uMax,\x)}) --
+            plot[domain=\uMax:\uMin, samples=44] (\x, \vMax, {surfz(\x,\vMax)}) --
+            plot[domain=\vMax:\vMin, samples=28] (\uMin, \x, {surfz(\uMin,\x)}) -- cycle;
+
+        % Clean parametric contour curves on M
+        \foreach \vLine in {-1.45, -0.75, 0.0, 0.75, 1.45} {
+            \draw[acaBlueLine!42, line width=0.45pt]
+                plot[domain=\uMin:\uMax, samples=44] (\x, \vLine, {surfz(\x,\vLine)});
+        }
+        \foreach \uLine in {-2.6, -1.7, -0.8, 0.1, 1.0, 1.9, 2.8} {
+            \draw[acaBlueLine!42, line width=0.45pt]
+                plot[domain=\vMin:\vMax, samples=30] (\uLine, \x, {surfz(\uLine,\x)});
+        }
+
+        % Crisp outer boundary of manifold M
+        \draw[acaBlueLine, line width=0.95pt]
+            plot[domain=\uMin:\uMax, samples=44] (\x, \vMin, {surfz(\x,\vMin)}) --
+            plot[domain=\vMin:\vMax, samples=28] (\uMax, \x, {surfz(\uMax,\x)}) --
+            plot[domain=\uMax:\uMin, samples=44] (\x, \vMax, {surfz(\x,\vMax)}) --
+            plot[domain=\vMax:\vMin, samples=28] (\uMin, \x, {surfz(\uMin,\x)}) -- cycle;
+
+        % Anchor for manifold label in clean lower-left region
+        \coordinate (mLblPos) at (-2.25, -1.62, {surfz(-2.25,-1.62)});
+
+        % 2. Key 3D Coordinates on M and Geodesic Curve gamma(t)
+        \coordinate (xk)  at (\uZero, \vZero, {surfz(\uZero,\vZero)});
+        \coordinate (xk1) at (\uOne,  \vOne,  {surfz(\uOne,\vOne)});
+
+        \draw[surfTextCol, line width=1.15pt]
+            plot[domain=0:1, samples=45]
+            ({\uZero + \x*\dU}, {\vZero + \x*\dV}, {surfz(\uZero + \x*\dU, \vZero + \x*\dV)});
+
+        % Intermediate transported vector along exposed geodesic segment (t=0.68)
+        \def\tMid{0.68}
+        \pgfmathsetmacro{\uMid}{\uZero + \tMid*\dU}
+        \pgfmathsetmacro{\vMid}{\vZero + \tMid*\dV}
+        \coordinate (gmid)    at (\uMid, \vMid, {surfz(\uMid,\vMid)});
+        \coordinate (gmidTip) at ({\uMid + \xiMidDu}, {\vMid + \xiMidDv}, {tpz(\uMid,\vMid,\xiMidDu,\xiMidDv)});
+        \draw[arrow short, color=transCol!55, line width=0.85pt, densely dashed, shorten <=0pt, shorten >=0pt]
+            (gmid) -- (gmidTip);
+        \fill[transCol!65] (gmid) circle (1.1pt);
+
+        % 3. Translucent Tangent Plane T_{x_k} M (Exact Partial Derivatives)
+        \def\taUmin{-1.78} \def\taUmax{2.02}
+        \def\taVmin{-1.75} \def\taVmax{1.48}
+        \coordinate (TaBL) at ({\uZero+\taUmin}, {\vZero+\taVmin}, {tpz(\uZero,\vZero,\taUmin,\taVmin)});
+        \coordinate (TaBR) at ({\uZero+\taUmax}, {\vZero+\taVmin}, {tpz(\uZero,\vZero,\taUmax,\taVmin)});
+        \coordinate (TaTR) at ({\uZero+\taUmax}, {\vZero+\taVmax}, {tpz(\uZero,\vZero,\taUmax,\taVmax)});
+        \coordinate (TaTL) at ({\uZero+\taUmin}, {\vZero+\taVmax}, {tpz(\uZero,\vZero,\taUmin,\taVmax)});
+
+        \filldraw[fill=acaGoldFill, fill opacity=0.54, draw=planeBorderCol, line width=0.8pt]
+            (TaBL) -- (TaBR) -- (TaTR) -- (TaTL) -- cycle;
+
+        % 4. Translucent Tangent Plane T_{x_{k+1}} M (Sleek & Disjoint)
+        \def\tbUmin{-0.40} \def\tbUmax{0.68}
+        \def\tbVmin{-1.78} \def\tbVmax{0.70}
+        \coordinate (TbBL) at ({\uOne+\tbUmin}, {\vOne+\tbVmin}, {tpz(\uOne,\vOne,\tbUmin,\tbVmin)});
+        \coordinate (TbBR) at ({\uOne+\tbUmax}, {\vOne+\tbVmin}, {tpz(\uOne,\vOne,\tbUmax,\tbVmin)});
+        \coordinate (TbTR) at ({\uOne+\tbUmax}, {\vOne+\tbVmax}, {tpz(\uOne,\vOne,\tbUmax,\tbVmax)});
+        \coordinate (TbTL) at ({\uOne+\tbUmin}, {\vOne+\tbVmax}, {tpz(\uOne,\vOne,\tbUmin,\tbVmax)});
+
+        \filldraw[fill=acaGoldFill, fill opacity=0.54, draw=planeBorderCol, line width=0.8pt]
+            (TbBL) -- (TbBR) -- (TbTR) -- (TbTL) -- cycle;
+
+        % 5. Exact Tangent & Ambient Vectors at x_k
+        \pgfmathsetmacro{\stepDu}{\stepScale*\dU}
+        \pgfmathsetmacro{\stepDv}{\stepScale*\dV}
+        \coordinate (pStep) at ({\uZero+\stepDu}, {\vZero+\stepDv}, {tpz(\uZero,\vZero,\stepDu,\stepDv)});
+
+        \pgfmathsetmacro{\gradDu}{\gradScale*\stepDu}
+        \pgfmathsetmacro{\gradDv}{\gradScale*\stepDv}
+        \coordinate (gRiem) at ({\uZero+\gradDu}, {\vZero+\gradDv}, {tpz(\uZero,\vZero,\gradDu,\gradDv)});
+
+        \pgfmathsetmacro{\eucX}{\uZero + \gradDu + \normAlpha*normx(\uZero,\vZero)}
+        \pgfmathsetmacro{\eucY}{\vZero + \gradDv + \normAlpha*normy(\uZero,\vZero)}
+        \pgfmathsetmacro{\eucZ}{tpz(\uZero,\vZero,\gradDu,\gradDv) + \normAlpha*normz(\uZero,\vZero)}
+        \coordinate (gEuc) at (\eucX, \eucY, \eucZ);
+
+        % Exact 3D unit vector from gRiem toward x_k (for perspective right-angle mark)
+        \pgfmathsetmacro{\gDz}{surfu(\uZero,\vZero)*\gradDu + surfv(\uZero,\vZero)*\gradDv}
+        \pgfmathsetmacro{\gLen}{sqrt(\gradDu*\gradDu + \gradDv*\gradDv + \gDz*\gDz)}
+        \pgfmathsetmacro{\uTanX}{-\gradDu / \gLen}
+        \pgfmathsetmacro{\uTanY}{-\gradDv / \gLen}
+        \pgfmathsetmacro{\uTanZ}{-\gDz / \gLen}
+
+        \coordinate (raA) at ({\uZero + \gradDu + \raSize*\uTanX},
+                              {\vZero + \gradDv + \raSize*\uTanY},
+                              {tpz(\uZero,\vZero,\gradDu,\gradDv) + \raSize*\uTanZ});
+        \coordinate (raB) at ({\uZero + \gradDu + \raSize*\uTanX + \raSize*normx(\uZero,\vZero)},
+                              {\vZero + \gradDv + \raSize*\uTanY + \raSize*normy(\uZero,\vZero)},
+                              {tpz(\uZero,\vZero,\gradDu,\gradDv) + \raSize*\uTanZ + \raSize*normz(\uZero,\vZero)});
+        \coordinate (raC) at ({\uZero + \gradDu + \raSize*normx(\uZero,\vZero)},
+                              {\vZero + \gradDv + \raSize*normy(\uZero,\vZero)},
+                              {tpz(\uZero,\vZero,\gradDu,\gradDv) + \raSize*normz(\uZero,\vZero)});
+
+        % Flush 3D right-angle symbol & orthogonal normal projection drop
+        \draw[inkMuted, line width=0.65pt] (raA) -- (raB) -- (raC);
+        \draw[eucCol!75, densely dashed, line width=0.85pt] (gEuc) -- (gRiem);
+
+        % Vector arrows: exact tip-to-point alignment (shorten=0pt)
+        \draw[arrow thick, color=eucCol, shorten <=0pt, shorten >=0pt]  (xk) -- (gEuc);
+        \draw[arrow thick, color=riemCol, shorten <=0pt, shorten >=0pt] (xk) -- (gRiem);
+        \draw[arrow thick, color=stepCol, shorten <=0pt, shorten >=0pt] (xk) -- (pStep);
+
+        % Curved Retraction Arrow: Retr_{x_k}(-\eta grad f(x_k)) = x_{k+1}
+        \draw[arrow, densely dashed, line width=1.15pt, color=stepCol, shorten <=1.5pt, shorten >=3pt]
+            (pStep) to[out=-12, in=108] (xk1);
+
+        % Tangent vector \xi_k in T_{x_k} M and transported vector in T_{x_{k+1}} M
+        \coordinate (pXiZero) at ({\uZero + \xiZeroDu}, {\vZero + \xiZeroDv}, {tpz(\uZero,\vZero,\xiZeroDu,\xiZeroDv)});
+        \coordinate (pXiOne)  at ({\uOne  + \xiOneDu},  {\vOne  + \xiOneDv},  {tpz(\uOne,\vOne,\xiOneDu,\xiOneDv)});
+
+        \draw[arrow short, line width=1.15pt, color=transCol, shorten <=0pt, shorten >=0pt] (xk)  -- (pXiZero);
+        \draw[arrow short, line width=1.15pt, color=transCol, shorten <=0pt, shorten >=0pt] (xk1) -- (pXiOne);
+
+        % Crisp point markers on top of vectors
+        \node[pt_dot] (dotXk)  at (xk)  {};
+        \node[pt_dot] (dotXk1) at (xk1) {};
+        \fill[stepCol] (pStep) circle (1.3pt);
+    \end{scope}
+
+    % =================================================================
+    % 6. High-Contrast Math Labels (Pure 2D Upright Canvas Coordinates)
+    % =================================================================
+    % Manifold label
+    \node[math_lbl, font=\sffamily\small, text=surfTextCol]
+        at (mLblPos) {$\mathcal{M} \subset \mathbb{R}^3$};
+
+    % Tangent plane labels strictly outside planes in pure white space
+    \node[math_lbl, text=planeTextCol, anchor=south]
+        at ($(TaTR)+(0.0cm, 0.08cm)$) {$T_{x_k}\mathcal{M}$};
+    \coordinate (tbEdgeMid) at ($(TbTR)!0.26!(TbBR)$);
+    \node[math_lbl, text=planeTextCol, anchor=west] (lblTb)
+        at ($(TbBR |- tbEdgeMid)+(0.14cm, 0.0cm)$) {$T_{x_{k+1}}\mathcal{M}$};
+    \draw[leader, color=planeBorderCol!85] (lblTb.west) -- (tbEdgeMid);
+
+    % Ambient gradient & normal component
+    \node[math_lbl, text=eucCol, anchor=south west]
+        at ($(xk)!0.58!(gEuc)+(0.12cm, 0.12cm)$) {$\nabla f(x_k)$};
+    \node[math_lbl, text=inkSub, anchor=east]
+        at ($(gRiem)!0.56!(gEuc)+(-0.14cm, 0.0cm)$) {$(\nabla f(x_k))^\perp$};
+
+    % Riemannian gradient cleanly inside lower-left gold region of T_{x_k} M
+    \node[math_lbl, text=riemCol, anchor=north]
+        at ($(xk)!0.66!(gRiem)+(0.08cm, -0.18cm)$) {$\mathrm{grad}\,f(x_k)$};
+
+    % Negative descent step cleanly inside upper gold region of T_{x_k} M
+    \node[math_lbl, text=stepCol, anchor=south]
+        at ($(xk)!0.48!(pStep)+(0.02cm, 0.24cm)$) {$-\eta\,\mathrm{grad}\,f(x_k)$};
+
+    % Retraction arc label in wide-open upper-right white space
+    \node[math_lbl, text=stepCol, anchor=south west]
+        at ($(pStep)!0.38!(xk1)+(0.36cm, 0.34cm)$) {$\mathrm{Retr}_{x_k}\!\left(-\eta\,\mathrm{grad}\,f(x_k)\right)$};
+
+    % Points x_k (above dot in open wedge) and x_{k+1} (above-right)
+    \node[math_lbl, text=inkMain, anchor=south]
+        at ($(xk)+(0.0cm, 0.14cm)$) {$x_k$};
+    \node[math_lbl, text=inkMain, anchor=south west]
+        at ($(xk1)+(0.08cm, 0.10cm)$) {$x_{k+1}$};
+
+    % Tangent vector \xi_k (cleanly inside T_{x_k} M) and transported vector (cleanly in right white space)
+    \node[math_lbl, text=transCol, anchor=east]
+        at ($(xk)!0.76!(pXiZero)+(-0.12cm, -0.04cm)$) {$\xi_k$};
+    \node[math_lbl, text=transCol, anchor=west] (lblTrans)
+        at ($(TbBR |- pXiOne)+(0.34cm, 0.0cm)$) {$\mathcal{T}_{x_k \to x_{k+1}}(\xi_k)$};
+    \draw[leader, color=transCol!75] (lblTrans.west) -- ($(pXiOne)+(0.06cm, 0.0cm)$);
+
+    % Compact 2-line vector transport curve label in spacious open blue manifold belly
+    \node[math_lbl, font=\sffamily\footnotesize, text=surfTextCol, align=center, anchor=north east]
+        at ($(gmidTip)+(-0.62cm, 0.15cm)$) {vector transport\\[-1pt]along $\gamma(t)$};
+
+\end{scope}
+
+% =====================================================================
+% Compact Top Title & Bottom Formula Strip (Pure By-Construction)
+% =====================================================================
+\node[font=\sffamily\small\bfseries, text=inkMain, align=center, anchor=south] (fig_title)
+    at ($(fig_body.north)+(0,\titleGap)$)
+    {Riemannian Gradient Descent and Vector Transport on a Smooth Manifold $\mathcal{M}$};
+
+\node[formula_box, anchor=north, inner xsep=10pt, inner ysep=6pt] (eq_strip)
+    at ($(fig_body.south)+(0,-\eqGap)$)
+    {$x_{k+1} = \mathrm{Retr}_{x_k}\!\left(-\eta\,\mathrm{grad}\,f(x_k)\right), \qquad \mathrm{grad}\,f(x_k) = \mathrm{Proj}_{T_{x_k}\mathcal{M}}\!\left(\nabla f(x_k)\right)$};
+
+\end{tikzpicture}
+\end{document}

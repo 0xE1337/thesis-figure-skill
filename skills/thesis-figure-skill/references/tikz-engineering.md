@@ -14,7 +14,7 @@
 3. **连线只挂节点锚点**：用 `(A.east) -- (B.west)`、`(A.south) |- (B.west)` 或 `($(A.south)+(0,-0.6)$)`，绝不重抄边界数字坐标。
 4. **容器用 `fit`，标签用 `text width`**：
    - 分区框放 `\begin{pgfonlayer}{background}` 用 `fit=(n1)(n2)...` 自动包裹内容；多层等宽分区时，先放一对零尺寸水平基准点 `(L_ref)`/`(R_ref)` 并入每层 `fit`。
-   - 长标签用 `text width=...cm, align=center` 让超长文字自动换行，避免 `minimum width` 被撑爆顶穿邻框。
+   - 长标签用 `text width=...cm, align=center` 让超长文字自动换行，避免 `minimum width` 被撑爆顶穿邻框。**注意**：`text width=X` 的实际渲染框宽会额外叠加 **`2×inner xsep`**（`base_box` 默认 `inner xsep=8pt` ≈ 额外 `+0.56cm`），可能撑宽外层 `fit` 容器；且 `text width=` 会**重置/覆盖 `base_box` 预设的 `align=center`**，凡写 `text width=...` 必须在**其后**显式补写 `align=center`（或 `align=flush left/right`）！
 5. **标题与居中用 `calc` 中点**：
    ```latex
    \coordinate (mid) at ($(left_node.north west)!0.5!(right_node.north east)$);
@@ -29,8 +29,9 @@
 
 | 场景 | 必用样式 | 关键规则 |
 |---|---|---|
-| 常规连线（间距 ≥ 1.2cm） | `arrow` / `arrow thick` / `arrow thin` | 只按主次调线宽（1.45 / 0.95 / 0.65pt），tip 自动缩放 |
+| 常规连线（间距 ≥ 1.2cm） | `arrow` / `arrow thick` / `arrow thin` | 只按主次调线宽（`1.4 / 0.95 / 0.65pt`，与 `tikz-template.tex` 一致），tip 自动缩放 |
 | 短箭头（框间距 < 1.2cm） | **`arrow short`** | 紧凑 3.2pt tip，杜绝“只有箭头没有杆” |
+| 数学 / 3D 几何矢量 | **`vec_arrow`** | `shorten <=0pt, shorten >=0pt`，箭尖与垂足/直角符零缝隙贴合 |
 | 双向/对称关系 | `biarrow` | 严禁用单向箭画双向，严禁用双头箭画 1-to-N 广播 |
 | 反馈 / 残差跳连 | `residual` | 走所有 zone 外侧 ≥ 1.0cm 独立 rail，不与 zone 虚线框重合 |
 | 注释引线 | `leader` | 非紧邻（> 0.3cm）的说明文字或步骤编号必须有 leader 引向目标 |
@@ -68,8 +69,8 @@
   - **严禁退回宋体（SimSun）**：`figtool.py` 会自动拦截。
 - **语言一致**：默认跟随用户输入语言（中文论文全中文 UI 标签 + 标准英文术语/公式；英文论文全英文），不随意加括号中英双写。
 - **印刷字号与撑框上限**：
-  - 先定目标印刷宽 `W_print`（学位论文正文 15–16cm，双栏单栏 ~8cm，整页横图 ~22cm）。
-  - 印刷等效最小正文 ≥ 7pt（英文 ≥ 6.5pt）；**画布宽 > 20cm 且目标印刷 15.5cm 时，框内正文宜从 `\footnotesize` 起步、框标题用 `\small\bfseries`**，减少 `\scriptsize`/`\tiny` 防止缩印后偏小。画布定好后嫌字小应**缩画布或删冗余**，禁止全局盲目放大字号。
+  - 先定目标印刷宽 `W_print`（中文学位论文正文 `15–16cm`，英文单栏 / 极简图 `8.5–11cm`，NeurIPS / ACL 双栏通栏 `14–17cm`，整页横图 `~22cm`）。
+  - 印刷等效最小正文建议 ≥ 6.5–7pt（`figtool.py build --verbose` 会输出剔除数学下标后的 `min_print_equiv_pt`，并拦截过小正文）；**画布宽 > 20cm 且目标印刷 15.5cm 时，框内正文宜从 `\footnotesize` 起步、框标题用 `\small\bfseries`**，减少 `\scriptsize`/`\tiny` 防止缩印后偏小。画布定好后嫌字小应**缩画布或删冗余**，禁止全局盲目放大字号。
   - 节点内单行文字渲染宽度 ≤ 框内宽 **80%–85%**，超出则缩短文案、换行或微扩框宽。
 
 ---
@@ -88,4 +89,4 @@
 | 宏名含数字+字母（`\v1x`） | 被解析为 `1*x` | 改全字母驼峰（`\vOneX`） |
 | 含 `⟦ ⟧`（`\llbracket`） | Undefined control sequence | 引入 `\usepackage{stmaryrd}` |
 | 含中文长 y 轴标题（≥4 字） | 旋转后与刻度重叠 | 水平放在 y 轴顶端上方（`anchor=south`） |
-| `align=left/right` 写在 `text width=` 之前 | `text width=` 会把对齐重置为两端对齐，中文退化为丑陋拉宽间距 | 必须将 `align=flush left` / `align=flush right`（或 `align=left/right`）写在 `text width=...` **之后** |
+| `text width=X` 撑宽框且覆盖 `align=center` | 实际框宽 = `X + 2×inner xsep`（约 `+0.4–0.56cm`）撑宽 `fit` 容器；且 `text width=` 会覆盖 `base_box` 预设的 `align=center` 导致中文退化为两端对齐拉宽间距 | 预算框宽时扣除 `2×inner xsep`，并将 `align=center` / `align=flush left/right` 写在 `text width=...` **之后** |

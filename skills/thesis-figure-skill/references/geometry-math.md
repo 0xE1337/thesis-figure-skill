@@ -1,31 +1,48 @@
 # 几何/数学示意图专项规则
 
-> **何时加载**：用户提及"原理图""示意图""坐标系""数学可视化"，或文案描述几何关系与公式的结合时加载。
+> **何时加载**：用户提及“原理图”“示意图”“坐标系”“流形 / 几何推导”“数学可视化”，或文案描述几何关系与公式的结合时加载。
 
-## 几何/数学示意图专项规则
-
-几何/数学示意图用于展示算法原理、密码学构造、数学关系的可视化，常见于理论性较强的论文章节。
-
-### 适用场景
-
-用户提及"原理图""示意图""坐标系""数学可视化"，或文案描述的是几何关系（椭圆曲线、流形/向量空间、能量面、树结构）与公式的结合。
+几何/数学示意图用于展示算法原理、微分几何/优化流形、密码学构造与数学关系的可视化，常见于理论性较强的论文章节。
 
 ### 布局核心原则
 
-**多区域组合图（纯按构造相对定位，禁止手算宏观分区坐标）**：
-- 仅在各子微图/坐标系内部使用 `\begin{scope}[shift={(panel.center)}]` 局部坐标；宏观区域（左图、右图、底部公式区）一律按构造相对定位：
+**多区域组合图 vs 极简单画布图（按复杂度档位分流）**：
+- **极简（Minimal）单画布纯数学几何图**（如单一流形 $\mathcal{M}\subset\mathbb{R}^3$、单组坐标系推导 + 底部紧凑 `formula_box` 更新公式条）：**豁免 `zone_box` / `zone_pill` 与 Hero 卡片**，保持纯粹高雅的白底几何画布，绝不强行套分区框与胶囊。
+- **多区域组合图（纯按构造相对定位，禁止手算宏观分区坐标）**：
+  - 仅在各子微图/坐标系内部使用 `\begin{scope}[shift={(panel.center)}]` 局部坐标；宏观区域（左图、右图、底部公式区）一律按构造相对定位：
+    ```latex
+    % 左区域：先绘制左图节点并用 fit 包裹成 left_zone
+    % 右区域：基于 left_zone 相对偏移（不写死 x∈[0,7] / x∈[8,18]）
+    \begin{scope}[shift={($(left_zone.east)+(1.0,0)$)}]
+      % 右侧树结构 / 几何图局部坐标
+    \end{scope}
+    % 底部公式区：基于左右两区底边 calc 中点居中展开
+    \node[formula_box, anchor=north] (main_eq)
+      at ($($(left_zone.south)!0.5!(right_zone.south)$)+(0,-0.8)$) {$...$};
+    ```
+  - 相邻区域之间留 `0.8–1.2cm` 间隙，用模板内置浅底色区分（`acaBlueBg` / `acaPurpleBg` / `acaGreenBg`）。
+  - **仅多分区组合图**的区域标题使用带底色描边的圆角胶囊（`zone_pill`）置于区域顶部，不用无框裸文字。
+
+**3D 局部基向量 `scope` 与标注分离铁律（最高频踩坑点）**：
+- 绘制 3D 曲面/切平面/空间向量时，常使用 `\begin{scope}[x={(1.0cm,0.04cm)}, y={(-0.42cm,0.50cm)}, z={(0cm,1.02cm)}]` 投影局部基向量。**在此 3D `scope` 内部写无单位偏移 `+(0.1,-0.1)` 会按倾斜基向量换算，极易导致标注大面积漂移、撞线或压边！**
+- **铁律**：在 3D `scope` 内**只画几何体并定义命名 `\coordinate` 锚点**（如 `(xk)`、`(gEuc)`、`(TaTR)`），关闭 3D `scope` 后，在外部纯 2D 纸面坐标系中统一用带单位 `cm` 偏移放置全部数学标注：
   ```latex
-  % 左区域：先绘制左图节点并用 fit 包裹成 left_zone
-  % 右区域：基于 left_zone 相对偏移（不写死 x∈[0,7] / x∈[8,18]）
-  \begin{scope}[shift={($(left_zone.east)+(1.0,0)$)}]
-    % 右侧树结构 / 几何图局部坐标
+  \begin{scope}[x={(1.00cm,0.04cm)}, y={(-0.42cm,0.50cm)}, z={(0cm,1.02cm)}]
+    \coordinate (xk)   at (-1.45, 0.45, -0.30);
+    \coordinate (gEuc) at (-1.85, 0.72,  1.25);
+    \draw[vec_arrow, color=acaRedLine!85!black] (xk) -- (gEuc);
   \end{scope}
-  % 底部公式区：基于左右两区底边 calc 中点居中展开
-  \node[formula_box, anchor=north] (main_eq)
-    at ($($(left_zone.south)!0.5!(right_zone.south)$)+(0,-0.8)$) {$...$};
+  % 全部数学文字标注放 3D scope 外侧（纯 2D 纸面 cm 偏移，零倾斜漂移）
+  \node[font=\sffamily\footnotesize, text=acaRedLine!85!black, anchor=south west]
+    at ($(xk)!0.58!(gEuc)+(0.12cm, 0.12cm)$) {$\nabla f(x_k)$};
   ```
-- 相邻区域之间留 `0.8–1.2cm` 间隙，用模板内置浅底色区分（`acaBlueBg` / `acaPurpleBg` / `acaGreenBg`）。
-- 区域标题用带底色描边的圆角胶囊（`zone_pill`）置于区域顶部，不用无框裸文字。
+
+**数学矢量箭头精度（`vec_arrow` 与零 `shorten` 铁律）**：
+- 常规流程图样式 `arrow` / `arrow thick` 自带 `shorten >=2pt, shorten <=1pt`（用于留出框边呼吸感），但直接拿来画数学矢量会导致**箭尖与正交投影垂足/3D 直角符号脱节 2pt**。
+- 绘制几何矢量、切向量、梯度或投影向量时，统一使用 `tikz-template.tex` 内置的 **`vec_arrow`**（已设 `shorten <=0pt, shorten >=0pt`），或在自定义线宽向量上显式加 `shorten <=0pt, shorten >=0pt`，确保起点精准落于点心、箭尖与垂足/直角符无缝贴合。
+
+**`figtool.py` 几何模式质检（`--geometry`）**：
+- 含真实 3D 斜向矢量、曲面透视网格的纯几何图，请使用 **`python <SKILL_DIR>/scripts/figtool.py build <file.tex> --geometry --print-width 11.0`**（英文单栏/极简图宽常用 `8.5–11cm`），该选项放宽面向流程图的 `tilted-connector` 与 `line-crossing` 警告，同时保留全部重叠/溢出硬检。
 
 **坐标系绘制**：
 - 轴线统一使用 `tikz-template.tex` 的 canonical `axis_arr`（禁止手写 `Stealth[scale=...]`），辅助网格用 `acaGreyLine!15, thin`。
@@ -69,9 +86,10 @@
 ### 自检清单（几何图专用）
 
 - [ ] 宏观面板与公式区全部按构造相对定位（无手写宏观绝对坐标），仅微图内部 `scope` 使用局部坐标
-- [ ] 曲线 `domain` 严格受控，不穿出本区域框
-- [ ] 画布边距默认沿用 `tikz-template.tex` 的 **`border=18pt`**（仅当外侧标注贴边时微增至 `22–25pt`）
+- [ ] 若含 3D 局部基向量 `scope`：3D `scope` 内仅画几何体与定义 `\coordinate`，全部文字/数学标注置于外部纯 2D `cm` 坐标系中
+- [ ] 极简（Minimal）单画布纯数学图豁免 `zone_box`/`zone_pill` 与 Hero 卡片；多分区组合图按区配 `zone_pill`
+- [ ] 数学矢量箭头使用 `vec_arrow`（或显式 `shorten <=0pt, shorten >=0pt`），箭尖与正交投影垂足/直角符无缝贴合
+- [ ] 曲线 `domain` 严格受控，不穿出本区域框；画布边距默认沿用 `border=18pt`（外侧标注贴边时微增至 `22–25pt`）
 - [ ] 跨区域连接线为纯正交折线 + `rounded corners=5pt`（单段直线不加 `rounded corners`），无斜向长虚线
-- [ ] 坐标轴与公式框分别使用模板内置 `axis_arr` 与 `formula_box`
-- [ ] 高亮路径与普通连线有明显视觉层级差异（线宽 + 颜色 + 错开锚点）
-- [ ] 点标注、矢量箭头与曲线轨迹彼此分离无遮挡，图例不盖住任何数据或公式
+- [ ] 坐标轴与公式框分别使用模板内置 `axis_arr` 与 `formula_box`；高亮路径与普通连线有明显视觉层级差异（线宽 + 颜色 + 错开锚点）
+- [ ] 点标注、矢量箭头与曲线轨迹彼此分离无遮挡，图例不盖住任何数据或公式；3D 几何图编译时传入 `--geometry` 过滤流程图误警

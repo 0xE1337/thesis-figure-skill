@@ -1,0 +1,396 @@
+% =====================================================================
+% Core Conclusion: CurateLM progressively filters 18.5 TB raw CommonCrawl snapshots through 5 deduplication, quality, safety, and mixing stages to yield a 1.2 TB (6.5%) high-signal pretraining corpus.
+% Archetype & Tier: Independent Original Horizontal Pipeline + 2 Quantitative Panels | Medium Tier (16 nodes) | Target Print Width 15.5cm
+% Visual Hierarchy: Focal Highlight = Stage 3 (Model-Based Quality & Perplexity Scoring, steepest -60.3% step cut); Supporting = Stages 1-2 & 4-5 in 2 soft zones + aligned Retention Funnel & Domain-Mix panels
+% Deletion Test: Removing Top Pipeline loses filtering algorithms/thresholds; removing Retention Panel loses proportional TB/percentage shrinkage scale; removing Domain-Mix Panel loses final 42/24/20/14% token composition.
+% =====================================================================
+
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}       % Crisp pure black box/body text
+\definecolor{inkSub}{HTML}{333333}        % Dark neutral arrows & subtitles
+\definecolor{inkMuted}{HTML}{555555}      % Clear axis ticks & secondary notes
+
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Clear data-visualization palette (cool/crisp contrast for embedded plots)
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizTeal}{HTML}{14B8A6}
+\definecolor{vizAmber}{HTML}{F59E0B}
+\definecolor{vizRose}{HTML}{EF4444}
+\definecolor{heatLo}{HTML}{DBEAFE}
+\definecolor{heatMid}{HTML}{93C5FD}
+\definecolor{heatHi}{HTML}{3B82F6}
+\definecolor{maskLo}{HTML}{EDE9FE}
+\definecolor{maskHi}{HTML}{6D28D9}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% Prevent ugly hyphenation inside short diagram node labels
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+% --- Canonical Styles (Single Source of Truth) ---
+\tikzset{
+    every node/.style={font=\sffamily\footnotesize, text=inkMain},
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.85cm, inner xsep=4pt, inner ysep=5pt,
+        line width=0.85pt, text=inkMain,
+    },
+    hero_box/.style={
+        base_box, rounded corners=5pt, line width=1.4pt,
+        fill=acaPurpleFill, draw=acaPurpleLine,
+    },
+    blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+    green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
+    orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+    corpus_cyl/.style={
+        cylinder, shape border rotate=90, aspect=0.18,
+        align=center, inner xsep=4pt, inner ysep=5pt,
+        line width=0.85pt, fill=acaGreyFill, draw=acaGreyLine, text=inkMain,
+    },
+    zone_box/.style={
+        rectangle, rounded corners=6pt, line width=0.8pt,
+        inner xsep=6pt, inner ysep=4pt,
+    },
+    zone_pill/.style={
+        rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
+        font=\sffamily\footnotesize\bfseries, line width=0.75pt, text=inkMain,
+    },
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+    },
+    arrow thick/.style={arrow, line width=1.4pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.85pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    },
+    axis_arr/.style={
+        -{Stealth[length=3pt 0.8, width'=0pt 0.55]},
+        line width=0.55pt, color=inkMuted,
+    },
+    leader/.style={
+        densely dotted, line width=0.55pt, color=inkMuted,
+        shorten >=2pt, shorten <=2pt,
+    },
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=0.8cm and 0.6cm]
+
+% =====================================================================
+% 1. Rhythm Constants (Single Source of Truth)
+% =====================================================================
+\def\rawW{2.55cm}
+\def\sOneW{3.30cm}
+\def\sTwoW{2.84cm}
+\def\sThreeW{3.18cm}
+\def\sFourW{3.08cm}
+\def\sFiveW{3.24cm}
+
+\def\gapEdge{0.58cm}
+\def\gapIn{0.38cm}
+\def\gapZone{0.72cm}
+
+\def\stageH{2.50cm}
+\def\heroH{2.88cm}
+
+\def\mixGap{0.60cm}
+\def\panelH{4.92cm}
+\def\rowGap{1.10cm}
+
+% =====================================================================
+% 2. Top Row: Raw CommonCrawl -> 5 Progressive Filtering Stages
+% =====================================================================
+\node[corpus_cyl, minimum width=\rawW, minimum height=\stageH, text width=2.24cm, align=center]
+  (raw) at (0,0) {%
+    {\small\bfseries Raw\\CommonCrawl}\\[4pt]
+    {\footnotesize Web Snapshots}\\[4pt]
+    {\footnotesize\bfseries 18.5 TB (100\%)}%
+  };
+
+\node[blue_node, minimum width=\sOneW, minimum height=\stageH, text width=3.14cm, align=center,
+      right=\gapEdge of raw] (s1) {%
+    {\small\bfseries 1. URL \& Heuristic\\Cleaning}\\[4pt]
+    {\footnotesize Boilerplate, toxic domains\\\& short/malformed docs}\\[4pt]
+    {\footnotesize\bfseries\color{acaBlueLine!65!black} $-$7.1 TB $\rightarrow$ 11.4 TB}%
+  };
+
+\node[blue_node, minimum width=\sTwoW, minimum height=\stageH, text width=2.62cm, align=center,
+      right=\gapIn of s1] (s2) {%
+    {\small\bfseries 2. MinHash-LSH\\Fuzzy Dedup}\\[4pt]
+    {\footnotesize Jaccard $\ge 0.80$ doc\\\& paragraph dedup}\\[4pt]
+    {\footnotesize\bfseries\color{acaBlueLine!65!black} $-$5.6 TB $\rightarrow$ 5.8 TB}%
+  };
+
+\node[hero_box, minimum width=\sThreeW, minimum height=\heroH, text width=2.96cm, align=center,
+      right=\gapZone of s2] (s3) {%
+    {\small\bfseries 3. Model Quality\\\& PPL Scoring}\\[4pt]
+    {\footnotesize fastText edu classifier\\+ KenLM PPL threshold}\\[4pt]
+    {\footnotesize\bfseries\color{acaPurpleLine!65!black} $-$3.5 TB $\rightarrow$ 2.3 TB}\\[3pt]
+    {\footnotesize\color{inkSub} (Steepest cut: $-$60.3\%)}%
+  };
+
+\node[orange_node, minimum width=\sFourW, minimum height=\stageH, text width=2.90cm, align=center,
+      right=\gapIn of s3] (s4) {%
+    {\small\bfseries 4. Contamination\\\& PII Scrubbing}\\[4pt]
+    {\footnotesize Benchmark 13-gram +\\regex/NER PII masking}\\[4pt]
+    {\footnotesize\bfseries\color{acaOrangeLine!65!black} $-$0.4 TB $\rightarrow$ 1.9 TB}%
+  };
+
+\node[green_node, minimum width=\sFiveW, minimum height=\stageH, text width=3.06cm, align=center,
+      right=\gapEdge of s4] (s5) {%
+    {\small\bfseries 5. Re-Weighting \&\\Curriculum Packing}\\[4pt]
+    {\footnotesize Upsample STEM, code\\\& academic domains}\\[4pt]
+    {\footnotesize\bfseries\color{acaGreenLine!65!black} $-$0.7 TB $\rightarrow$ 1.2 TB}%
+  };
+
+% Horizontal collinear pipeline arrows (gap < 1.2cm => canonical arrow short)
+\draw[arrow short, color=inkMain] (raw.east |- s1.west) -- (s1.west);
+\draw[arrow short, color=inkMain] (s1.east) -- (s2.west);
+\draw[arrow short, color=inkMain] (s2.east) -- (s3.west);
+\draw[arrow short, color=inkMain] (s3.east) -- (s4.west);
+\draw[arrow short, color=inkMain] (s4.east) -- (s5.west);
+
+% =====================================================================
+% 3. Soft Background Zones (2 Balanced Semantic Zones, Equal Height)
+% =====================================================================
+\coordinate (zTopRef) at ($(s3.north)+(0,0.48)$);
+\coordinate (zBotRef) at ($(s3.south)+(0,-0.18)$);
+
+\begin{pgfonlayer}{background}
+  \node[zone_box, fill=acaBlueBg, draw=acaBlueLine,
+        fit=(s1)(s2)(s1.west |- zTopRef)(s2.east |- zBotRef)] (z1) {};
+  \node[zone_box, fill=acaPurpleBg, draw=acaPurpleLine,
+        fit=(s3)(s4)(s3.west |- zTopRef)(s4.east |- zBotRef)] (z2) {};
+\end{pgfonlayer}
+
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine, anchor=center]
+  at (z1.north) {I. Surface Cleaning \& Deduplication};
+\node[zone_pill, fill=acaPurpleFill, draw=acaPurpleLine, anchor=center]
+  at (z2.north) {II. Semantic Quality \& Safety Filtering};
+
+% Figure Title (calc midpoint across full top span)
+\coordinate (titleMid) at ($(raw.west |- z1.north)!0.5!(s5.east |- z1.north)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+  at ($(titleMid)+(0,0.48)$)
+  {CurateLM: Multi-Stage Web-Scale Corpus Deduplication \& Quality Filtering Pipeline};
+
+% =====================================================================
+% 4. Bottom Row: Exact Flush Alignment with raw.west .. s5.east via calc let
+% =====================================================================
+\path let \p1 = (raw.west), \p2 = (s5.east),
+          \n1 = {\x2 - \x1},
+          \n2 = {0.595*\n1 - 0.5*\mixGap},
+          \n3 = {0.405*\n1 - 0.5*\mixGap}
+      in
+      node[base_box, fill=white, draw=acaBlueLine, line width=0.85pt, rounded corners=5pt,
+           minimum width=\n2, minimum height=\panelH, anchor=north west]
+        (panelRet) at ($(raw.west |- z1.south)+(0,-\rowGap)$) {}
+      node[base_box, fill=white, draw=acaGreenLine, line width=0.95pt, rounded corners=5pt,
+           minimum width=\n3, minimum height=\panelH, right=\mixGap of panelRet]
+        (panelMix) {};
+
+% Sleek Quality-Lift Directional Strip in the Corridor above panelRet (zero overlap, clear arrow shaft)
+\coordinate (qL) at ($(panelRet.north west)+(0.08,0.56)$);
+\coordinate (qR) at ($(panelRet.north east)+(-0.08,0.56)$);
+\fill[acaBlueBg, draw=acaBlueLine!65, line width=0.65pt, rounded corners=3pt]
+  ($(qL)+(0,-0.24)$) rectangle ($(qR)+(0,0.24)$);
+\node[font=\sffamily\footnotesize\bfseries, text=inkSub, anchor=west]
+  (qStart) at ($(qL)+(0.18,0)$) {Raw Web};
+\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!70!black, anchor=east]
+  (qEnd) at ($(qR)+(-0.18,0)$) {Curated Corpus};
+\draw[arrow, color=acaPurpleLine!75!black]
+  ($(qStart.east)+(0.15,0)$) -- ($(qEnd.west)+(-0.15,0)$)
+  node[midway, fill=acaBlueBg, inner xsep=5pt, inner ysep=1pt,
+       font=\sffamily\footnotesize\bfseries, text=inkMain]
+  {Progressive Quality Lift};
+
+% Main vertical output arrow from Stage 5 straight into Final Corpus Domain-Mix Panel
+\draw[arrow thick, color=acaGreenLine!75!black]
+  (s5.south) -- (s5.south |- panelMix.north)
+  node[midway, left=4pt, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!65!black]
+  {Final 1.2 TB (6.5\%)};
+
+% =====================================================================
+% 5. Embedded Visual 1: Zero-Baseline Corpus Retention Funnel Bar Chart
+% panelRet actual width ~= 11.95 cm (x in [-5.97, +5.97]), height = 4.95 cm (y in [-2.475, +2.475])
+% =====================================================================
+\begin{scope}[shift={(panelRet.center)}]
+  \node[font=\sffamily\small\bfseries, text=inkMain, anchor=west]
+    at (-5.58, 2.08) {Corpus Volume Retention \& Shrinkage Funnel (TB, \% of Raw)};
+
+  % Axes (strict zero baseline at y = -1.42; no full-height gridlines over bar labels)
+  \def\yBase{-1.42}
+  \def\tbScale{0.125} % 20 TB -> 2.50 cm (top at y = +1.08)
+  \draw[axis_arr] (-4.68, \yBase) -- (-4.68, 1.32);
+  \node[font=\sffamily\footnotesize\bfseries, text=inkSub, anchor=south]
+    at (-5.00, 1.18) {TB};
+  \draw[axis_arr] (-4.68, \yBase) -- (5.32, \yBase);
+
+  % Y-axis ticks (0, 5, 10, 15, 20 TB)
+  \foreach \val in {0, 5, 10, 15, 20} {
+    \pgfmathsetmacro{\yt}{\yBase + \val*\tbScale}
+    \draw[inkMuted, line width=0.5pt] (-4.76, \yt) -- (-4.68, \yt);
+    \node[font=\sffamily\footnotesize, text=inkMuted, anchor=east]
+      at (-4.80, \yt) {\val};
+  }
+
+  % Translucent funnel ribbons between bars (visually encodes progressive shrinkage, zero line-through-node noise)
+  % Bar centers: -3.78, -2.14, -0.50, +1.14, +2.78, +4.42; half-width = 0.44
+  \pgfmathsetmacro{\yRaw}{\yBase + 18.5*\tbScale}
+  \pgfmathsetmacro{\yOne}{\yBase + 11.4*\tbScale}
+  \pgfmathsetmacro{\yTwo}{\yBase +  5.8*\tbScale}
+  \pgfmathsetmacro{\yThr}{\yBase +  2.3*\tbScale}
+  \pgfmathsetmacro{\yFou}{\yBase +  1.9*\tbScale}
+  \pgfmathsetmacro{\yFiv}{\yBase +  1.2*\tbScale}
+
+  \fill[acaBlueFill, opacity=0.65]   (-3.34,\yBase) -- (-3.34,\yRaw) -- (-2.58,\yOne) -- (-2.58,\yBase) -- cycle;
+  \fill[acaBlueFill, opacity=0.65]   (-1.70,\yBase) -- (-1.70,\yOne) -- (-0.94,\yTwo) -- (-0.94,\yBase) -- cycle;
+  \fill[acaPurpleFill, opacity=0.65] (-0.06,\yBase) -- (-0.06,\yTwo) -- ( 0.70,\yThr) -- ( 0.70,\yBase) -- cycle;
+  \fill[acaOrangeFill, opacity=0.65] ( 1.58,\yBase) -- ( 1.58,\yThr) -- ( 2.34,\yFou) -- ( 2.34,\yBase) -- cycle;
+  \fill[acaGreenFill, opacity=0.70]  ( 3.22,\yBase) -- ( 3.22,\yFou) -- ( 3.98,\yFiv) -- ( 3.98,\yBase) -- cycle;
+
+  % Zero-baseline vertical bars (colors match stages 1-to-1)
+  \fill[acaGreyLine!65, draw=acaGreyLine, line width=0.65pt]
+    (-4.22,\yBase) rectangle (-3.34,\yRaw);
+  \fill[vizBlue!75, draw=acaBlueLine!90!black, line width=0.65pt]
+    (-2.58,\yBase) rectangle (-1.70,\yOne);
+  \fill[vizBlue, draw=acaBlueLine!80!black, line width=0.65pt]
+    (-0.94,\yBase) rectangle (-0.06,\yTwo);
+  \fill[vizPurple, draw=acaPurpleLine!80!black, line width=0.8pt]
+    ( 0.70,\yBase) rectangle ( 1.58,\yThr);
+  \fill[vizAmber, draw=acaOrangeLine!80!black, line width=0.65pt]
+    ( 2.34,\yBase) rectangle ( 3.22,\yFou);
+  \fill[vizGreen, draw=acaGreenLine!80!black, line width=0.65pt]
+    ( 3.98,\yBase) rectangle ( 4.86,\yFiv);
+
+  % Bar value labels (strictly above each bar, zero strikethrough)
+  \node[font=\sffamily\footnotesize, align=center, anchor=south, inner sep=1.5pt]
+    at (-3.78, {\yRaw + 0.05}) {\textbf{18.5 TB}\\100\%};
+  \node[font=\sffamily\footnotesize, align=center, anchor=south, inner sep=1.5pt]
+    at (-2.14, {\yOne + 0.05}) {\textbf{11.4 TB}\\61.6\%};
+  \node[font=\sffamily\footnotesize, align=center, anchor=south, inner sep=1.5pt]
+    at (-0.50, {\yTwo + 0.05}) {\textbf{5.8 TB}\\31.4\%};
+  \node[font=\sffamily\footnotesize, align=center, anchor=south, inner sep=1.5pt]
+    at ( 1.14, {\yThr + 0.05}) {\textbf{2.3 TB}\\12.4\%};
+  \node[font=\sffamily\footnotesize, align=center, anchor=south, inner sep=1.5pt]
+    at ( 2.78, {\yFou + 0.05}) {\textbf{1.9 TB}\\10.3\%};
+  \node[font=\sffamily\footnotesize, align=center, anchor=south, inner sep=1.5pt]
+    at ( 4.42, {\yFiv + 0.05}) {\textbf{1.2 TB}\\6.5\%};
+
+  % X-axis stage labels (2 clean lines, generous bottom padding)
+  \node[font=\sffamily\footnotesize, align=center, anchor=north, inner sep=1.5pt]
+    at (-3.78, {\yBase - 0.08}) {\textbf{Raw}\\Web};
+  \node[font=\sffamily\footnotesize, align=center, anchor=north, inner sep=1.5pt]
+    at (-2.14, {\yBase - 0.08}) {\textbf{S1}\\Clean};
+  \node[font=\sffamily\footnotesize, align=center, anchor=north, inner sep=1.5pt]
+    at (-0.50, {\yBase - 0.08}) {\textbf{S2}\\Dedup};
+  \node[font=\sffamily\footnotesize, align=center, anchor=north, inner sep=1.5pt]
+    at ( 1.14, {\yBase - 0.08}) {\textbf{S3}\\Quality};
+  \node[font=\sffamily\footnotesize, align=center, anchor=north, inner sep=1.5pt]
+    at ( 2.78, {\yBase - 0.08}) {\textbf{S4}\\Safety};
+  \node[font=\sffamily\footnotesize, align=center, anchor=north, inner sep=1.5pt]
+    at ( 4.42, {\yBase - 0.08}) {\textbf{S5}\\Pack};
+
+  % Clean summary callout occupying natural open upper-right quadrant (above S3-S5)
+  \node[rectangle, rounded corners=4pt, fill=acaPurpleBg, draw=acaPurpleLine!80,
+        line width=0.75pt, inner xsep=8pt, inner ysep=6pt,
+        text width=4.45cm, align=left, font=\sffamily\footnotesize, text=inkMain]
+    at (2.86, 0.72) {%
+      {\bfseries Net Retention: 6.5\% (15.4$\times$ cut)}\\[2.5pt]
+      $\bullet$ 93.5\% raw web filtered (17.3 TB)\\[1.5pt]
+      $\bullet$ Sharpest step: {\bfseries\color{acaPurpleLine!65!black} S3 ($-$60.3\%)}%
+    };
+\end{scope}
+
+% =====================================================================
+% 6. Embedded Visual 2: Final Corpus Domain-Mix Composition Panel
+% Stacked bar: width = 7.30 cm, x in [-3.65, +3.65] (exact proportional shares: 42/24/20/14%)
+% =====================================================================
+\begin{scope}[shift={(panelMix.center)}]
+  \node[font=\sffamily\small\bfseries, text=inkMain, anchor=west]
+    at (-3.65, 2.08) {Final Corpus Domain Mix (1.2 TB)};
+
+  % 100% Stacked Horizontal Bar (total width = 7.30 cm, y in [+1.02, +1.60])
+  % Web 42%:        3.066 cm -> [-3.650, -0.584]
+  % Code 24%:       1.752 cm -> [-0.584, +1.168]
+  % Acad/Math 20%:  1.460 cm -> [+1.168, +2.628]
+  % Books/Wiki 14%: 1.022 cm -> [+2.628, +3.650]
+  \fill[vizBlue]            (-3.650, 1.02) rectangle (-0.584, 1.60);
+  \fill[vizPurple]          (-0.584, 1.02) rectangle ( 1.168, 1.60);
+  \fill[vizGreen!80!black]  ( 1.168, 1.02) rectangle ( 2.628, 1.60);
+  \fill[vizAmber]           ( 2.628, 1.02) rectangle ( 3.650, 1.60);
+
+  % Crisp white segment dividers + outer frame
+  \draw[white, line width=1.1pt] (-0.584, 1.02) -- (-0.584, 1.60);
+  \draw[white, line width=1.1pt] ( 1.168, 1.02) -- ( 1.168, 1.60);
+  \draw[white, line width=1.1pt] ( 2.628, 1.02) -- ( 2.628, 1.60);
+  \draw[inkSub, line width=0.6pt] (-3.650, 1.02) rectangle (3.650, 1.60);
+
+  % Segment percentage labels (high contrast)
+  \node[font=\sffamily\footnotesize\bfseries, text=white]   at (-2.117, 1.31) {42\%};
+  \node[font=\sffamily\footnotesize\bfseries, text=white]   at ( 0.292, 1.31) {24\%};
+  \node[font=\sffamily\footnotesize\bfseries, text=white]   at ( 1.898, 1.31) {20\%};
+  \node[font=\sffamily\footnotesize\bfseries, text=inkMain] at ( 3.139, 1.31) {14\%};
+
+  % 4-Row Breakdown with Mini Zero-Baseline Bars (max 50% = 1.65 cm => 1% = 0.033 cm)
+  % Bar starts at x = -0.15; 42% -> +1.236; text right-aligned at x = +3.65 (starts ~+1.85)
+  \foreach \yrow/\col/\dname/\pct/\tb/\bw in {
+    0.46/vizBlue/{Web}/42\%/0.50 TB/1.386,
+   -0.08/vizPurple/{Code}/24\%/0.29 TB/0.792,
+   -0.62/vizGreen!80!black/{Academic / Math}/20\%/0.24 TB/0.660,
+   -1.16/vizAmber/{Books / Wiki}/14\%/0.17 TB/0.462%
+  } {
+    \fill[\col, rounded corners=1.5pt] (-3.65, {\yrow - 0.13}) rectangle (-3.37, {\yrow + 0.13});
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=west]
+      at (-3.26, \yrow) {\dname};
+    % Mini zero-baseline track + proportional fill
+    \fill[acaGreyFill, rounded corners=1.5pt] (-0.15, {\yrow - 0.11}) rectangle (1.50, {\yrow + 0.11});
+    \fill[\col, rounded corners=1.5pt] (-0.15, {\yrow - 0.11}) rectangle ({-0.15 + \bw}, {\yrow + 0.11});
+    \node[font=\sffamily\footnotesize, text=inkMain, anchor=east]
+      at (3.65, \yrow) {\textbf{\pct}\;(\tb)};
+  }
+
+  % Bottom Curriculum Summary Strip (bottom = -2.14, padding to -2.46 = 0.32 cm OK)
+  \node[rectangle, rounded corners=3pt, fill=acaGreenBg, draw=acaGreenLine!75,
+        line width=0.7pt, minimum width=7.30cm, minimum height=0.56cm,
+        font=\sffamily\footnotesize, text=inkSub, align=center]
+    at (0, -1.86) {Upsampled STEM/code/academic $\rightarrow$ curriculum packed};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -170,12 +170,16 @@ def cmd_env(args: argparse.Namespace) -> int:
         except Exception:
             return False
 
+    browser = _find_headless_browser()
+    drawio_cli = shutil.which("drawio")
     info = {
         "os": platform.system(),
         "python": platform.python_version(),
         "xelatex": shutil.which("xelatex"),
         "pdftoppm": shutil.which("pdftoppm"),
-        "drawio": shutil.which("drawio"),
+        "drawio": drawio_cli,
+        "browser": browser,
+        "drawio_render_ready": bool(browser or drawio_cli),
         "pymupdf": has_mod("pymupdf") or has_mod("fitz"),
         "pillow": has_mod("PIL"),
         "fonts": detect_os_fonts(),
@@ -189,6 +193,9 @@ def cmd_env(args: argparse.Namespace) -> int:
         print(f"xelatex:  {'OK ' + str(info['xelatex']) if info['xelatex'] else 'MISSING (install TeX Live / MiKTeX)'}")
         print(f"pymupdf:  {'OK' if info['pymupdf'] else 'MISSING (pip install pymupdf)'}")
         print(f"pillow:   {'OK' if info['pillow'] else 'optional (for diff)'}")
+        print(f"browser:  {'OK ' + str(browser) if browser else 'MISSING (optional; needed for drawio-check --render)'}")
+        if drawio_cli:
+            print(f"drawio:   OK {drawio_cli}")
         print(f"CJK sans: {', '.join(info['fonts']['cjk_sans']) or '(none detected)'}")
         print(f"Latin:    {', '.join(info['fonts']['latin_sans']) or '(none detected)'}")
     return 0 if ok else 2
@@ -549,10 +556,94 @@ def _segments_intersect(a: Segment, b: Segment) -> bool:
     return ((d1 > 0 and d2 < 0) or (d1 < 0 and d2 > 0)) and ((d3 > 0 and d4 < 0) or (d3 < 0 and d4 > 0))
 
 
+def _is_axis_aligned_rect_path(
+    items: list[Any],
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+) -> tuple[bool, str]:
+    """Return (is_rect_like, label) for a non-`re` PDF drawing path.
+
+    Accepts genuine axis-aligned rectangles, rounded rectangles (straight H/V edges
+    matching AABB bounds with corner Bezier arcs), stadium/pill capsules, and clean
+    4-arc circles/ellipses. Rejects tilted parallelograms, 3D tangent planes, radar
+    polygons, triangles, trapezoids, and curved manifold surfaces so their empty AABB
+    corners never cause false-positive text-overflow or line-through-node hits.
+    """
+    w, h = x1 - x0, y1 - y0
+    if w <= 0 or h <= 0:
+        return False, ""
+
+    l_items = [it for it in items if it[0] == "l"]
+    c_items = [it for it in items if it[0] == "c"]
+    tol_edge = 2.0
+
+    if l_items:
+        total_l = 0.0
+        oblique_l = 0.0
+        top_cov = bot_cov = left_cov = right_cov = 0.0
+        for it in l_items:
+            p1, p2 = it[1], it[2]
+            dx, dy = abs(p2.x - p1.x), abs(p2.y - p1.y)
+            seg_len = math.hypot(dx, dy)
+            if seg_len < 0.5:
+                continue
+            total_l += seg_len
+            if dy <= min(1.5, max(0.5, 0.03 * seg_len)):
+                my = (p1.y + p2.y) / 2.0
+                if abs(my - y0) <= tol_edge:
+                    top_cov += dx
+                elif abs(my - y1) <= tol_edge:
+                    bot_cov += dx
+            elif dx <= min(1.5, max(0.5, 0.03 * seg_len)):
+                mx = (p1.x + p2.x) / 2.0
+                if abs(mx - x0) <= tol_edge:
+                    left_cov += dy
+                elif abs(mx - x1) <= tol_edge:
+                    right_cov += dy
+            else:
+                oblique_l += seg_len
+
+        if total_l > 0.5:
+            if oblique_l > max(2.0, 0.05 * total_l):
+                return False, ""
+            edge_cov = top_cov + bot_cov + left_cov + right_cov
+            if edge_cov < 0.88 * total_l:
+                return False, ""
+            has_tb = (top_cov >= 0.15 * w and bot_cov >= 0.15 * w)
+            has_lr = (left_cov >= 0.15 * h and right_cov >= 0.15 * h)
+            if has_tb and has_lr:
+                return True, "path-rect"
+            # Stadium / pill capsule: straight top+bottom with semicircular curved left+right (or vice versa)
+            if c_items:
+                c_xs = [p.x for it in c_items for p in it[1:]]
+                c_ys = [p.y for it in c_items for p in it[1:]]
+                if has_tb and c_xs and (min(c_xs) <= x0 + tol_edge) and (max(c_xs) >= x1 - tol_edge):
+                    return True, "path-rect"
+                if has_lr and c_ys and (min(c_ys) <= y0 + tol_edge) and (max(c_ys) >= y1 - tol_edge):
+                    return True, "path-rect"
+            return False, ""
+
+    # Pure curve path (no line segments): only accept clean 4-arc circles / ellipses
+    if c_items and len(c_items) == 4:
+        end_pts = [(it[1].x, it[1].y) for it in c_items] + [(it[-1].x, it[-1].y) for it in c_items]
+        cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        touches_l = any(abs(px - x0) <= tol_edge and abs(py - cy) <= h * 0.25 for px, py in end_pts)
+        touches_r = any(abs(px - x1) <= tol_edge and abs(py - cy) <= h * 0.25 for px, py in end_pts)
+        touches_t = any(abs(py - y0) <= tol_edge and abs(px - cx) <= w * 0.25 for px, py in end_pts)
+        touches_b = any(abs(py - y1) <= tol_edge and abs(px - cx) <= w * 0.25 for px, py in end_pts)
+        if touches_l and touches_r and touches_t and touches_b:
+            return True, "curve-path"
+
+    return False, ""
+
+
 def check_pdf(
     pdf_path: Path,
     print_width_cm: float = 15.5,
     min_print_pt: float = 6.0,
+    geometry: bool = False,
 ) -> tuple[list[Issue], dict[str, Any]]:
     """Run all geometric, typography, and font-hygiene checks via PyMuPDF."""
     try:
@@ -584,6 +675,7 @@ def check_pdf(
     latin_sizes: Counter[float] = Counter()
     body_sizes_counter: Counter[float] = Counter()
     math_span_boxes: list[BBox] = []
+    span_records: list[tuple[float, str, bool, int, BBox | None]] = []
     has_cjk_text = False
     line_boxes: list[BBox] = []
 
@@ -604,19 +696,40 @@ def check_pdf(
                 sz = round(float(s.get("size", 0.0)), 1)
                 font_name = str(s.get("font", ""))
                 is_math = _is_math_font(font_name)
-                if is_math and "bbox" in s:
+                sbox: BBox | None = None
+                if "bbox" in s:
                     sx0, sy0, sx1, sy1 = s["bbox"]
-                    math_span_boxes.append(BBox(float(sx0), float(sy0), float(sx1), float(sy1)))
+                    sbox = BBox(float(sx0), float(sy0), float(sx1), float(sy1))
+                    if is_math:
+                        math_span_boxes.append(sbox)
                 cjk_cnt = len(CJK_RE.findall(txt))
-                if cjk_cnt:
-                    has_cjk_text = True
-                    cjk_sizes[sz] += cjk_cnt
-                    body_sizes_counter[sz] += cjk_cnt
-                else:
-                    latin_sizes[sz] += len(txt)
-                    # Exclude CMMI/CMSY/CMR etc. <=6.5pt math sub/superscript glyphs from body font size check
-                    if not (is_math and sz <= 6.5):
-                        body_sizes_counter[sz] += len(txt)
+                span_records.append((sz, txt, is_math, cjk_cnt, sbox))
+
+    def _near_math_span(box: BBox | None, pad_x: float = 3.5, pad_y: float = 2.5) -> bool:
+        if box is None:
+            return False
+        for ms in math_span_boxes:
+            if (
+                box.x0 <= ms.x1 + pad_x
+                and box.x1 >= ms.x0 - pad_x
+                and box.top <= ms.bottom + pad_y
+                and box.bottom >= ms.top - pad_y
+            ):
+                return True
+        return False
+
+    for sz, txt, is_math, cjk_cnt, sbox in span_records:
+        # Exclude <=6.5pt math glyphs AND \text{}/\mathrm{} subscripts overlapping or tightly adjacent to math spans
+        is_small_math_sub = sz <= 6.5 and (is_math or _near_math_span(sbox))
+        if cjk_cnt:
+            has_cjk_text = True
+            cjk_sizes[sz] += cjk_cnt
+            if not is_small_math_sub:
+                body_sizes_counter[sz] += cjk_cnt
+        else:
+            latin_sizes[sz] += len(txt)
+            if not is_small_math_sub:
+                body_sizes_counter[sz] += len(txt)
 
     if has_cjk_text:
         for fn in embedded_fonts:
@@ -725,12 +838,14 @@ def check_pdf(
             w, h = x1 - x0, y1 - y0
             is_page_bg = (w > page_w_pt * 0.96 and h > page_h_pt * 0.96)
             if w >= 4 and h >= 4 and not is_page_bg:
-                bb = BBox(float(x0), float(y0), float(x1), float(y1), label=("path-rect" if has_l else "curve-path"))
-                if fill is not None:
-                    rects_filled.append(bb)
-                    rects_filled_pids.append(pid)
-                elif stroke is not None and d.get("closePath"):
-                    rects_stroke.append(bb)
+                is_rect_like, rect_label = _is_axis_aligned_rect_path(d.get("items", []), float(x0), float(y0), float(x1), float(y1))
+                if is_rect_like:
+                    bb = BBox(float(x0), float(y0), float(x1), float(y1), label=rect_label)
+                    if fill is not None:
+                        rects_filled.append(bb)
+                        rects_filled_pids.append(pid)
+                    elif stroke is not None and d.get("closePath"):
+                        rects_stroke.append(bb)
 
     doc.close()
 
@@ -1138,38 +1253,39 @@ def check_pdf(
                         f"子框超出所属 zone: rect[{ch.x0:.0f},{ch.top:.0f},{ch.x1:.0f},{ch.bottom:.0f}] {desc}",
                     ))
 
-    # --- 3.10 Check 7: line-crossing & accidental tilted connectors (WARN) ---
-    long_segs = [
-        s for s in segments
-        if s.length() >= 18.0
-        and not (
-            (abs(s.y1 - s.y0) < 2.0 and _seg_is_rect_edge((s.y0 + s.y1) / 2, min(s.x0, s.x1), max(s.x0, s.x1), all_rects, True))
-            or (abs(s.x1 - s.x0) < 2.0 and _seg_is_rect_edge((s.x0 + s.x1) / 2, min(s.y0, s.y1), max(s.y0, s.y1), all_rects, False))
-        )
-    ]
-    crossings = 0
-    for i in range(len(long_segs)):
-        for j in range(i + 1, len(long_segs)):
-            if long_segs[i].path_id != long_segs[j].path_id and _segments_intersect(long_segs[i], long_segs[j]):
-                crossings += 1
-    if crossings > 0:
-        issues.append(Issue("WARN", "line-crossing", f"检测到 {crossings} 处非边框连线交叉，确认是否可避免"))
+    # --- 3.10 Check 7: line-crossing & accidental tilted connectors (WARN; relaxed under --geometry) ---
+    if not geometry:
+        long_segs = [
+            s for s in segments
+            if s.length() >= 18.0
+            and not (
+                (abs(s.y1 - s.y0) < 2.0 and _seg_is_rect_edge((s.y0 + s.y1) / 2, min(s.x0, s.x1), max(s.x0, s.x1), all_rects, True))
+                or (abs(s.x1 - s.x0) < 2.0 and _seg_is_rect_edge((s.x0 + s.x1) / 2, min(s.y0, s.y1), max(s.y0, s.y1), all_rects, False))
+            )
+        ]
+        crossings = 0
+        for i in range(len(long_segs)):
+            for j in range(i + 1, len(long_segs)):
+                if long_segs[i].path_id != long_segs[j].path_id and _segments_intersect(long_segs[i], long_segs[j]):
+                    crossings += 1
+        if crossings > 0:
+            issues.append(Issue("WARN", "line-crossing", f"检测到 {crossings} 处非边框连线交叉，确认是否可避免"))
 
-    # Accidental slightly-tilted open connector arrows (skip closed polygons & Bezier curves like cylinder arcs)
-    tilted_seen: set[tuple[int, int]] = set()
-    for s in long_segs:
-        if s.closed or s.is_curve or s.length() < 22.0:
-            continue
-        dx, dy = abs(s.x1 - s.x0), abs(s.y1 - s.y0)
-        lo, hi = min(dx, dy), max(dx, dy)
-        if lo >= 2.5 and hi > 0 and (lo / hi) < 0.25:
-            key = (round((s.x0 + s.x1) / 20), round((s.y0 + s.y1) / 20))
-            if key not in tilted_seen:
-                tilted_seen.add(key)
-                issues.append(Issue(
-                    "WARN", "tilted-connector",
-                    f"疑似歪斜连线: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt，请对齐节点或改用正交 L/Z 路由",
-                ))
+        # Accidental slightly-tilted open connector arrows (skip closed polygons & Bezier curves like cylinder arcs)
+        tilted_seen: set[tuple[int, int]] = set()
+        for s in long_segs:
+            if s.closed or s.is_curve or s.length() < 22.0:
+                continue
+            dx, dy = abs(s.x1 - s.x0), abs(s.y1 - s.y0)
+            lo, hi = min(dx, dy), max(dx, dy)
+            if lo >= 2.5 and hi > 0 and (lo / hi) < 0.25:
+                key = (round((s.x0 + s.x1) / 20), round((s.y0 + s.y1) / 20))
+                if key not in tilted_seen:
+                    tilted_seen.add(key)
+                    issues.append(Issue(
+                        "WARN", "tilted-connector",
+                        f"疑似歪斜连线: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt，请对齐节点或改用正交 L/Z 路由",
+                    ))
 
     # Text colliding with box/zone border lines (catches labels sliced by vertical or horizontal borders,
     # while respecting opaque fill=white label boxes painted over earlier lines via cover_pid)
@@ -1230,10 +1346,12 @@ def check_pdf(
     meta = {
         "width_cm": round(page_w_cm, 2),
         "height_cm": round(page_h_cm, 2),
+        "print_width_cm": round(print_width_cm, 2),
         "embedded_fonts": embedded_fonts,
         "cjk_font_sizes_pt": dict(sorted(cjk_sizes.items(), reverse=True)),
         "latin_font_sizes_pt": dict(sorted(latin_sizes.items(), reverse=True)),
         "effective_min_print_pt": eff_min_pt,
+        "min_print_equiv_pt": eff_min_pt,
     }
     return issues, meta
 
@@ -1322,6 +1440,38 @@ def compile_xelatex(tex_path: Path, timeout: int = 180) -> tuple[bool, list[Issu
     return True, issues
 
 
+_SUBSET_PREFIX_RE = re.compile(r"^[A-Z]{6}\+")
+_CJK_FONT_HINTS = (
+    "pingfang", "sourcehansans", "notosanscjk", "yahei", "msyh",
+    "harmonyos", "fandol", "simhei", "simsun", "songti", "heiti",
+    "cjk", "hansans", "han", "kaiti", "fangsong", "mingliu",
+)
+
+
+def _format_embedded_fonts(fonts: list[str], verbose: bool = False, limit: int = 6) -> str:
+    """Strip 6-char subset prefixes, deduplicate, prioritize CJK/sans over math fonts."""
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for fn in fonts:
+        base = _SUBSET_PREFIX_RE.sub("", fn).strip()
+        if base and base not in seen:
+            seen.add(base)
+            cleaned.append(base)
+
+    def _font_rank(name: str) -> tuple[int, str]:
+        nl = name.lower()
+        if any(h in nl for h in _CJK_FONT_HINTS):
+            return (0, nl)
+        if not _is_math_font(name):
+            return (1, nl)
+        return (2, nl)
+
+    cleaned.sort(key=_font_rank)
+    if verbose or len(cleaned) <= limit:
+        return ", ".join(cleaned)
+    return f"{', '.join(cleaned[:limit])} (+{len(cleaned) - limit} more)"
+
+
 def _format_report(
     file_label: str,
     issues: list[Issue],
@@ -1363,7 +1513,11 @@ def _format_report(
         if png_path:
             print(f"  PNG: {png_path}")
         if meta.get("embedded_fonts"):
-            print(f"  Fonts: {', '.join(meta['embedded_fonts'][:6])}")
+            print(f"  Fonts: {_format_embedded_fonts(meta['embedded_fonts'], verbose=verbose)}")
+        if verbose and meta.get("min_print_equiv_pt") is not None:
+            pw = meta.get("print_width_cm")
+            pw_str = f" (at {pw:g}cm print width)" if pw else ""
+            print(f"  min_print_equiv_pt: {meta['min_print_equiv_pt']}pt{pw_str}")
         for i in hard_errors:
             loc = f"L{i.line} " if i.line else ""
             print(f"  [ERROR:{i.category}] {loc}{i.message}")
@@ -1400,7 +1554,12 @@ def cmd_check(args: argparse.Namespace) -> int:
     if not pdf.exists():
         print(f"ERROR: file not found: {pdf}", file=sys.stderr)
         return 2
-    issues, meta = check_pdf(pdf, print_width_cm=args.print_width, min_print_pt=args.min_print_pt)
+    issues, meta = check_pdf(
+        pdf,
+        print_width_cm=args.print_width,
+        min_print_pt=args.min_print_pt,
+        geometry=getattr(args, "geometry", False),
+    )
     return _format_report(str(pdf), issues, meta, None, args.json, verbose=args.verbose)
 
 
@@ -1419,7 +1578,12 @@ def cmd_build(args: argparse.Namespace) -> int:
     pdf_path = tex.with_suffix(".pdf")
 
     if ok and pdf_path.exists():
-        pdf_issues, meta = check_pdf(pdf_path, print_width_cm=args.print_width, min_print_pt=args.min_print_pt)
+        pdf_issues, meta = check_pdf(
+            pdf_path,
+            print_width_cm=args.print_width,
+            min_print_pt=args.min_print_pt,
+            geometry=getattr(args, "geometry", False),
+        )
         all_issues.extend(pdf_issues)
         if not args.no_render:
             png_out = Path(args.out).resolve() if args.out else tex.with_suffix(".png")
@@ -1455,23 +1619,42 @@ def _block_ssim(a_vals: list[float], b_vals: list[float]) -> float:
     return ((2 * ma * mb + c1) * (2 * cov + c2)) / denom if denom else 1.0
 
 
+def _image_pixels(im: Any) -> list[float]:
+    if hasattr(im, "get_flattened_data"):
+        return list(im.get_flattened_data())
+    return list(im.getdata())
+
+
 def cmd_diff(args: argparse.Namespace) -> int:
     try:
-        from PIL import Image
+        from PIL import Image, ImageFilter
     except ImportError:
         print("ERROR: diff requires Pillow (pip install pillow)", file=sys.stderr)
         return 2
 
     ref = Image.open(args.ref).convert("L")
     out = Image.open(args.out).convert("L")
+
+    ref_ratio = round(ref.width / ref.height, 4) if ref.height > 0 else 0.0
+    out_ratio = round(out.width / out.height, 4) if out.height > 0 else 0.0
+    ratio_diff_pct = round(abs(out_ratio - ref_ratio) / ref_ratio * 100.0, 2) if ref_ratio > 0 else 0.0
+    aspect_warn = ratio_diff_pct > 10.0
+
     # Downsample to max 600px wide for fast pure-Python block SSIM
     w = min(600, ref.width)
     h = max(3, int(ref.height * (w / ref.width)))
     ref_s = ref.resize((w, h))
     out_s = out.resize((w, h))
 
-    rp = list(ref_s.getdata())
-    op = list(out_s.getdata())
+    raw_ssim = _block_ssim(_image_pixels(ref_s), _image_pixels(out_s))
+
+    # Structural SSIM on lightly Gaussian-smoothed images (radius=3) so clean vector remakes
+    # with modern sans-serif typography, shadow removal, or 2px orthogonal shifts score accurately.
+    blur = ImageFilter.GaussianBlur(radius=3)
+    ref_b = ref_s.filter(blur)
+    out_b = out_s.filter(blur)
+    rp = _image_pixels(ref_b)
+    op = _image_pixels(out_b)
     overall = _block_ssim(rp, op)
 
     labels = [
@@ -1492,11 +1675,24 @@ def cmd_diff(args: argparse.Namespace) -> int:
             regions[labels[gy * 3 + gx]] = round(_block_ssim(ra, oa), 4)
 
     low = {k: v for k, v in regions.items() if v < 0.85}
-    res = {"overall_ssim": round(overall, 4), "regions": regions, "low_regions": low}
+    res: dict[str, Any] = {
+        "overall_ssim": round(overall, 4),
+        "raw_pixel_ssim": round(raw_ssim, 4),
+        "ref_ratio": ref_ratio,
+        "out_ratio": out_ratio,
+        "ratio_diff_pct": ratio_diff_pct,
+        "aspect_ratio_warning": aspect_warn,
+        "regions": regions,
+        "low_regions": low,
+    }
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        print(f"Overall SSIM: {res['overall_ssim']:.4f}")
+        print(f"Overall SSIM: {res['overall_ssim']:.4f} (structural, blur r=3)")
+        if getattr(args, "verbose", False):
+            print(f"Raw pixel SSIM: {res['raw_pixel_ssim']:.4f}")
+        ar_flag = "  [WARN: aspect ratio differs > 10%]" if aspect_warn else ""
+        print(f"Aspect ratio: ref={ref_ratio:.4f} vs out={out_ratio:.4f} (diff={ratio_diff_pct:.2f}%){ar_flag}")
         for k, v in regions.items():
             flag = "  <-- CHECK" if v < 0.85 else ""
             print(f"  {k:11s}: {v:.4f}{flag}")
@@ -1767,7 +1963,21 @@ def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
                 ax += verts[p]["x"]
                 ay += verts[p]["y"]
                 p = verts[p]["parent"]
-            return (ax, ay, ax + v["w"], ay + v["h"])
+            w, h = v["w"], v["h"]
+            rot_raw = v["style"].get("rotation")
+            if rot_raw is not None:
+                try:
+                    rot_deg = float(rot_raw)
+                    if abs(rot_deg % 360.0) > 0.01:
+                        rad = math.radians(rot_deg)
+                        cos_a, sin_a = abs(math.cos(rad)), abs(math.sin(rad))
+                        rw = w * cos_a + h * sin_a
+                        rh = w * sin_a + h * cos_a
+                        cx, cy = ax + w / 2.0, ay + h / 2.0
+                        return (cx - rw / 2.0, cy - rh / 2.0, cx + rw / 2.0, cy + rh / 2.0)
+                except ValueError:
+                    pass
+            return (ax, ay, ax + w, ay + h)
 
         def _is_ancestor(anc: str, node: str) -> bool:
             p = verts[node]["parent"]
@@ -2101,8 +2311,8 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
     canvas_h = int(math.ceil(ph if ph >= max_y - 20.0 and ph > 0 else max(max_y, 300.0)))
 
     defs_parts: list[str] = [
-        '<filter id="dio-shadow" x="-8%" y="-8%" width="120%" height="124%">'
-        '<feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.10"/>'
+        '<filter id="dio-shadow" x="-12%" y="-12%" width="128%" height="132%">'
+        '<feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.16"/>'
         '</filter>'
     ]
     marker_cache: dict[tuple[str, str, bool, float, float], str] = {}
@@ -2162,6 +2372,8 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
         base = "'PingFang SC', 'Source Han Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif"
         ff = st.get("fontFamily")
         if ff and isinstance(ff, str) and ff.lower() not in ("default", "none"):
+            if ff.lower() in ("helvetica", "helvetica neue"):
+                return f"'Helvetica Neue', Helvetica, Arial, {base}"
             q = f"'{ff}'" if (" " in ff and "'" not in ff) else ff
             return f"{q}, {base}"
         return base
@@ -2190,6 +2402,12 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
             align = "center"
         valign = st.get("verticalAlign", "middle")
         justify = {"top": "flex-start", "middle": "center", "bottom": "flex-end"}.get(valign, "center")
+        vert_label = st.get("horizontal") == "0"
+        box_x, box_y, box_w, box_h = ax, ay, w, h
+        if vert_label:
+            cx, cy = ax + w / 2.0, ay + h / 2.0
+            box_w, box_h = h, w
+            box_x, box_y = cx - box_w / 2.0, cy - box_h / 2.0
         try:
             sp = float(st.get("spacing", 2))
         except ValueError:
@@ -2197,8 +2415,8 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
         try:
             pt = sp + float(st.get("spacingTop", 0))
             pb = sp + float(st.get("spacingBottom", 0))
-            pl = max(sp + float(st.get("spacingLeft", 0)), 4.0 if w >= 40 else 1.0)
-            pr = max(sp + float(st.get("spacingRight", 0)), 4.0 if w >= 40 else 1.0)
+            pl = max(sp + float(st.get("spacingLeft", 0)), 4.0 if box_w >= 40 else 1.0)
+            pr = max(sp + float(st.get("spacingRight", 0)), 4.0 if box_w >= 40 else 1.0)
         except ValueError:
             pt = pb = 2.0
             pl = pr = 4.0
@@ -2213,11 +2431,15 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
             f"font-style:{fs};text-decoration:{td};color:{font_color};"
             f"line-height:1.4;word-break:break-word;overflow-wrap:break-word;"
         )
-        return (
-            f'<foreignObject x="{ax:.2f}" y="{ay:.2f}" width="{w:.2f}" height="{h:.2f}" overflow="visible">'
+        fo = (
+            f'<foreignObject x="{box_x:.2f}" y="{box_y:.2f}" width="{box_w:.2f}" height="{box_h:.2f}" overflow="visible">'
             f'<div xmlns="http://www.w3.org/1999/xhtml" class="dio-lbl" style="{style_css}">'
             f'<div>{inner_html}</div></div></foreignObject>'
         )
+        if vert_label:
+            cx, cy = ax + w / 2.0, ay + h / 2.0
+            return f'<g transform="rotate(-90 {cx:.2f} {cy:.2f})">{fo}</g>'
+        return fo
 
     def _anchor_point(
         box: tuple[float, float, float, float],
@@ -2258,9 +2480,19 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
             return bx + bw + perim_spacing, cy, "right"
         return bx - perim_spacing, cy, "left"
 
-    def _edge_path_d(pts: list[tuple[float, float]], rounded: bool) -> str:
+    def _edge_path_d(pts: list[tuple[float, float]], rounded: bool, curved: bool = False) -> str:
         if len(pts) < 2:
             return ""
+        if curved and len(pts) >= 3:
+            # Native mxGraph mxConnector.paintCurvedLine quadratic spline through midpoints
+            cmds = [f"M {pts[0][0]:.2f},{pts[0][1]:.2f}"]
+            for i in range(1, len(pts) - 2):
+                p1, p2 = pts[i], pts[i + 1]
+                mx, my = (p1[0] + p2[0]) / 2.0, (p1[1] + p2[1]) / 2.0
+                cmds.append(f"Q {p1[0]:.2f},{p1[1]:.2f} {mx:.2f},{my:.2f}")
+            p_pen, p_end = pts[-2], pts[-1]
+            cmds.append(f"Q {p_pen[0]:.2f},{p_pen[1]:.2f} {p_end[0]:.2f},{p_end[1]:.2f}")
+            return " ".join(cmds)
         if not rounded or len(pts) == 2:
             cmds = [f"M {pts[0][0]:.2f},{pts[0][1]:.2f}"]
             cmds.extend(f"L {x:.2f},{y:.2f}" for x, y in pts[1:])
@@ -2373,13 +2605,19 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
             elif shape == "mxgraph.arrows2.arrow":
                 try:
                     dy_f = float(st.get("dy", 0.6))
-                    dx_px = min(float(st.get("dx", 20)), w)
+                    dx_px = float(st.get("dx", 20))
                     notch = float(st.get("notch", 0))
                 except ValueError:
-                    dy_f, dx_px, notch = 0.6, min(20.0, w), 0.0
-                yt = ay + h * (1.0 - dy_f) / 2.0
-                yb = ay + h * (1.0 + dy_f) / 2.0
-                xh = max(ax, ax + w - dx_px)
+                    dy_f, dx_px, notch = 0.6, 20.0, 0.0
+                # Native mxArrows2.js Arrow2Shape semantics: dy is the combined wing inset fraction
+                # (y0 = h * dy * 0.5 on top and bottom -> shaft height = h * (1 - dy)).
+                dy_f = max(0.0, min(1.0, dy_f))
+                dx_px = max(0.0, min(w, dx_px))
+                notch = max(0.0, min(w, notch))
+                y0 = h * dy_f * 0.5
+                yt = ay + y0
+                yb = ay + h - y0
+                xh = ax + w - dx_px
                 poly_pts = [
                     (ax, yt), (xh, yt), (xh, ay), (ax + w, ay + h / 2.0),
                     (xh, ay + h), (xh, yb), (ax, yb),
@@ -2455,11 +2693,11 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
             src_ref_y = waypoints[-1][1] if waypoints else (src_pt[1] if src_pt else src_box[1] + src_box[3] / 2.0)
 
             if src_box is not None:
-                sx, sy, s_side = _anchor_point(src_box, tgt_ref_x, tgt_ref_y, "exitX", "exitY", "exitDx", "exitDy", sp_pad, st)
+                sx, sy, s_side = _anchor_point(src_box, tgt_ref_x, tgt_ref_y, "exitX", "exitY", "exitDx", "exitDy", 0.0, st)
             else:
                 sx, sy, s_side = src_pt[0], src_pt[1], "center"
             if tgt_box is not None:
-                tx, ty, t_side = _anchor_point(tgt_box, src_ref_x, src_ref_y, "entryX", "entryY", "entryDx", "entryDy", tp_pad, st)
+                tx, ty, t_side = _anchor_point(tgt_box, src_ref_x, src_ref_y, "entryX", "entryY", "entryDx", "entryDy", 0.0, st)
             else:
                 tx, ty, t_side = tgt_pt[0], tgt_pt[1], "center"
 
@@ -2474,6 +2712,36 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
                     mid_x = (sx + tx) / 2.0
                     pts.extend([(mid_x, sy), (mid_x, ty)])
             pts.append((tx, ty))
+
+            # Respect sourcePerimeterSpacing / targetPerimeterSpacing uniformly on straight & orthogonal edges
+            # by retracting start/end points inward along the outgoing/incoming segment direction.
+            if len(pts) >= 2 and (sp_pad > 0 or tp_pad > 0):
+                if len(pts) == 2:
+                    vx, vy = pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]
+                    seg_l = math.hypot(vx, vy)
+                    if seg_l > 2.0:
+                        ux, uy = vx / seg_l, vy / seg_l
+                        req = max(0.0, sp_pad) + max(0.0, tp_pad)
+                        scale_pad = min(1.0, (seg_l - 2.0) / req) if req > 0 else 0.0
+                        if sp_pad > 0:
+                            d0 = sp_pad * scale_pad
+                            pts[0] = (pts[0][0] + ux * d0, pts[0][1] + uy * d0)
+                        if tp_pad > 0:
+                            d1 = tp_pad * scale_pad
+                            pts[-1] = (pts[-1][0] - ux * d1, pts[-1][1] - uy * d1)
+                else:
+                    if sp_pad > 0:
+                        vx, vy = pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]
+                        seg_l = math.hypot(vx, vy)
+                        if seg_l > 2.0:
+                            d0 = min(sp_pad, seg_l - 1.0)
+                            pts[0] = (pts[0][0] + (vx / seg_l) * d0, pts[0][1] + (vy / seg_l) * d0)
+                    if tp_pad > 0:
+                        vx, vy = pts[-1][0] - pts[-2][0], pts[-1][1] - pts[-2][1]
+                        seg_l = math.hypot(vx, vy)
+                        if seg_l > 2.0:
+                            d1 = min(tp_pad, seg_l - 1.0)
+                            pts[-1] = (pts[-1][0] - (vx / seg_l) * d1, pts[-1][1] - (vy / seg_l) * d1)
 
             stroke = st.get("strokeColor", "#334155")
             if stroke in ("default", "none", True):
@@ -2521,7 +2789,7 @@ def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
                 if seg_l > start_trim + 1.0:
                     draw_pts[0] = (p_first[0] + (vx / seg_l) * start_trim, p_first[1] + (vy / seg_l) * start_trim)
 
-            d_path = _edge_path_d(draw_pts, rounded=(st.get("rounded") == "1"))
+            d_path = _edge_path_d(draw_pts, rounded=(st.get("rounded") == "1"), curved=(st.get("curved") == "1"))
             linecap = "butt" if (end_trim > 0 or start_trim > 0) else "round"
             edge_svg = (
                 f'<path d="{d_path}" fill="none" stroke="{stroke}" stroke-width="{sw:g}" '
@@ -2662,6 +2930,7 @@ def main() -> int:
     p_chk.add_argument("file")
     p_chk.add_argument("--print-width", type=float, default=15.5)
     p_chk.add_argument("--min-print-pt", type=float, default=6.0)
+    p_chk.add_argument("--geometry", action="store_true", help="Relax tilted-connector and line-crossing warnings for 3D/manifold math figures")
     p_chk.add_argument("-v", "--verbose", action="store_true", help="Show all warnings/candidates without truncation")
     p_chk.add_argument("--json", action="store_true")
     p_chk.set_defaults(func=cmd_check)
@@ -2672,6 +2941,7 @@ def main() -> int:
     p_bld.add_argument("--dpi", type=int, default=250)
     p_bld.add_argument("--print-width", type=float, default=15.5)
     p_bld.add_argument("--min-print-pt", type=float, default=6.0)
+    p_bld.add_argument("--geometry", action="store_true", help="Relax tilted-connector and line-crossing warnings for 3D/manifold math figures")
     p_bld.add_argument("--no-render", action="store_true")
     p_bld.add_argument("--clean", action="store_true", help="Delete temp .pdf/.aux/.log beside .tex after rendering PNG")
     p_bld.add_argument("-v", "--verbose", action="store_true", help="Show all warnings/candidates without truncation")
@@ -2686,9 +2956,10 @@ def main() -> int:
     p_dio.add_argument("--json", action="store_true")
     p_dio.set_defaults(func=cmd_drawio_check)
 
-    p_dif = sub.add_parser("diff", help="3x3 block SSIM diff for figure replication")
+    p_dif = sub.add_parser("diff", help="3x3 structural block SSIM diff for figure replication")
     p_dif.add_argument("ref")
     p_dif.add_argument("out")
+    p_dif.add_argument("-v", "--verbose", action="store_true", help="Also show raw pixel SSIM")
     p_dif.add_argument("--json", action="store_true")
     p_dif.set_defaults(func=cmd_diff)
 

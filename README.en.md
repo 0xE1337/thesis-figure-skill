@@ -20,19 +20,23 @@ Works across **Claude Code, Antigravity, Codex, Cursor, and GPT** agents with na
 |:---:|:---:|:---:|
 | ![evofold_bind](examples/14_evofold_bind.png) | ![hetkv_serve](examples/15_hetkv_serve.png) | ![freqcd_net](examples/16_freqcd_net.png) |
 
-| ZK-BridgePay Cross-Chain Protocol Sequence Diagram (ZH Crypto Original, [`.tex`](examples/17_zk_bridgepay.tex)) | Urban Low-Altitude UAV Swarm Roadmap (Native draw.io XML, [`.drawio`](examples/18_low_altitude_roadmap.drawio)) |
+| ZK-BridgePay Cross-Chain Protocol Sequence Diagram (ZH Crypto Original, [`.tex`](examples/17_zk_bridgepay.tex)) | MedVault-TEE Healthcare Data Three-Column Mapping (ZH Original, [`.tex`](examples/19_medvault_tee.tex)) | CurateLM Web-Scale Corpus Pipeline (EN Medium-Tier Original, [`.tex`](examples/20_curatelm_pipeline.tex)) |
+|:---:|:---:|:---:|
+| ![zk_bridgepay](examples/17_zk_bridgepay.png) | ![medvault_tee](examples/19_medvault_tee.png) | ![curatelm_pipeline](examples/20_curatelm_pipeline.png) |
+
+| Riemannian Gradient Descent & Vector Transport (Minimal 3D Math Original, [`.tex`](examples/21_riemannian_manifold.tex)) | ZKP Privacy-Preserving Crowdsensing Comparison (Reference Remake, [`.tex`](examples/02_comparison.tex)) |
 |:---:|:---:|
-| ![zk_bridgepay](examples/17_zk_bridgepay.png) | ![low_altitude_roadmap](examples/18_low_altitude_roadmap.png) |
+| ![riemannian_manifold](examples/21_riemannian_manifold.png) | ![comparison](examples/02_comparison.png) |
+
+| Urban Low-Altitude UAV Swarm Roadmap (Portrait draw.io Mode F, [`.drawio`](examples/18_low_altitude_roadmap.drawio)) | Multi-Engine Cyber Threat Detection Framework (Landscape draw.io Mode D, [`.drawio`](examples/04_sidebar_center.drawio)) |
+|:---:|:---:|
+| ![low_altitude_roadmap](examples/18_low_altitude_roadmap.png) | ![sidebar_center](examples/04_sidebar_center.png) |
 
 ### More Classic Examples
 
-| Layered Roadmap (draw.io) | Sidebar + Center Nested (draw.io) |
+| Layered Roadmap (draw.io) | zkSNARK Pipeline + Elliptic Curve |
 |:---:|:---:|
-| ![layered_roadmap](examples/03_layered_roadmap.png) | ![sidebar_center](examples/04_sidebar_center.png) |
-
-| Comparison Diagram | zkSNARK Pipeline + Elliptic Curve |
-|:---:|:---:|
-| ![comparison](examples/02_comparison.png) | ![zksnark](examples/07_zksnark.png) |
+| ![layered_roadmap](examples/03_layered_roadmap.png) | ![zksnark](examples/07_zksnark.png) |
 
 > Version history available in [Releases](https://github.com/0xE1337/thesis-figure-skill/releases)
 

@@ -1,0 +1,409 @@
+% 核心结论：MedVault-TEE 通过左栏异构医疗数据脱敏加密、中栏硬件安全飞地（远程证明+ABAC策略+密态沙箱）与右栏受控消费及链上Hash存证闭环，实现“原始明文不出飞地”的可信数据要素流通。
+% 图原型与档位：独立原创（左—中—右三栏映射架构） | 中等偏复杂 | 目标印刷宽 15.5cm
+% 证据层级：视觉锚点=中栏 TEE 硬件安全飞地（展开远程证明、ABAC策略引擎、隐私预算与策略核验公式、密态沙箱及安全隔离铁律）；支撑=左栏三源脱敏封装与策略回执核验、右栏三类合规消费与链上Hash审计存证闭环
+% 删除测试：删去冗余装饰与重复阶段总结条，仅保留核心模块、零交叉正交总线与底部极简线型图例，删去任一模块都将破坏源—中枢—消费—审计闭环语义。
+
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}       % Crisp pure black box/body text
+\definecolor{inkSub}{HTML}{333333}        % Dark neutral arrows & subtitles
+\definecolor{inkMuted}{HTML}{555555}      % Clear axis ticks & secondary notes
+
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Direct draw.io token aliases
+\colorlet{drawBlueFill}{acaBlueFill}     \colorlet{drawBlueLine}{acaBlueLine}
+\colorlet{drawGreenFill}{acaGreenFill}   \colorlet{drawGreenLine}{acaGreenLine}
+\colorlet{drawOrangeFill}{acaOrangeFill} \colorlet{drawOrangeLine}{acaOrangeLine}
+\colorlet{drawPurpleFill}{acaPurpleFill} \colorlet{drawPurpleLine}{acaPurpleLine}
+\colorlet{drawRedFill}{acaRedFill}       \colorlet{drawRedLine}{acaRedLine}
+\colorlet{drawGoldFill}{acaGoldFill}     \colorlet{drawGoldLine}{acaGoldLine}
+\colorlet{drawGreyFill}{acaGreyFill}     \colorlet{drawGreyLine}{acaGreyLine}
+
+% Semantic darkened ink accents (never raw light border colors as text)
+\colorlet{blueText}{acaBlueLine!60!black}
+\colorlet{purpleText}{acaPurpleLine!60!black}
+\colorlet{greenText}{acaGreenLine!55!black}
+\colorlet{tealText}{acaTealLine!60!black}
+\colorlet{redText}{acaRedLine!60!black}
+
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{midground}
+\pgfsetlayers{background,midground,main}
+
+% --- Rhythm Constants (Single Source of Truth) ---
+\newlength{\sideW}      \setlength{\sideW}{3.95cm}
+\newlength{\centerW}    \setlength{\centerW}{7.20cm}
+\newlength{\centerGapY} \setlength{\centerGapY}{0.48cm}
+\newlength{\colCorridor}\setlength{\colCorridor}{2.65cm} % Outer card edge to enclave_box edge
+\newlength{\innerRail}  \setlength{\innerRail}{0.36cm}
+\newlength{\botRailDrop}\setlength{\botRailDrop}{1.02cm}
+
+% --- Canonical Styles (Single Source of Truth) ---
+\tikzset{
+    every node/.style={font=\sffamily\footnotesize, text=inkMain},
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.82cm, inner xsep=6pt, inner ysep=5.5pt,
+        line width=0.85pt, text=inkMain,
+    },
+    hero_box/.style={
+        base_box, rounded corners=5pt, line width=1.35pt,
+        fill=acaPurpleBg, draw=acaPurpleLine,
+    },
+    small_box/.style={
+        rectangle, rounded corners=3pt, align=center,
+        minimum height=0.58cm, inner xsep=6pt, inner ysep=4pt,
+        line width=0.75pt, fill=white, draw=acaGreyLine!80,
+        font=\sffamily\footnotesize, text=inkMain,
+    },
+    formula_box/.style={
+        rectangle, rounded corners=4pt,
+        inner xsep=7pt, inner ysep=5.5pt, line width=0.85pt,
+        fill=acaGreyBg, draw=acaPurpleLine!80, densely dashed,
+        font=\sffamily\footnotesize, text=inkMain,
+    },
+    blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+    green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
+    orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+    red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
+    gold_node/.style={base_box, fill=acaGoldFill, draw=acaGoldLine},
+    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
+    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+    enclave_card/.style={
+        base_box, rounded corners=4pt, line width=0.9pt,
+        fill=white, draw=acaPurpleLine,
+    },
+    zone_box/.style={
+        rectangle, rounded corners=6pt, line width=0.85pt,
+        inner sep=8pt,
+    },
+    zone_pill/.style={
+        rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.8pt,
+        font=\sffamily\small\bfseries, line width=0.8pt, text=inkMain,
+    },
+    % Canonical arrows: tip scales automatically with line width
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+    },
+    arrow thick/.style={arrow, line width=1.4pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.85pt, shorten >=1.5pt, shorten <=0.5pt, color=inkSub,
+    },
+    biarrow/.style={
+        {Stealth[length=4.5pt 1.2, width'=0pt 0.58]}-{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
+        line width=0.95pt, shorten >=2pt, shorten <=2pt, color=inkSub,
+    },
+    residual/.style={
+        -{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
+        line width=0.95pt, densely dashed,
+        shorten >=2pt, color=tealText,
+    },
+    leader/.style={
+        densely dotted, line width=0.55pt, color=inkMuted,
+        shorten >=2pt, shorten <=2pt,
+    },
+    fan_trunk/.style={line width=1.0pt, color=inkSub},
+    fan_stub/.style={
+        -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=1.0pt, shorten >=2pt, shorten <=0pt, color=inkSub,
+    },
+    fan_stub_short/.style={
+        arrow short, shorten <=0pt,
+    },
+    tag/.style={font=\sffamily\footnotesize, text=inkSub, inner sep=2pt},
+    annot/.style={font=\sffamily\scriptsize, text=inkMuted, inner sep=2pt},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% =====================================================================
+% 1. CENTER COLUMN (HERO): TEE 机密计算与策略执行中枢
+%    Only the very first anchor C_hdr is placed at (0,0); all other nodes
+%    are strictly positioned relative to it (By-Construction).
+% =====================================================================
+\node[font=\sffamily\small\bfseries, text=purpleText, inner ysep=2pt] (C_hdr) at (0,0)
+    {硬件安全飞地（Intel SGX / AMD SEV）};
+
+\node[enclave_card, below=0.26cm of C_hdr, text width=\centerW, align=center] (C1) {%
+    {\small\bfseries 远程证明核验（Remote Attestation）}\\[2.5pt]
+    {\footnotesize\color{inkSub} 硬件度量报告 $Q_{\mathrm{TEE}}$（MRENCLAVE）与飞地完整性签验}%
+};
+
+\node[enclave_card, below=\centerGapY of C1, text width=\centerW, align=center] (C2) {%
+    {\small\bfseries 细粒度属性访问策略引擎（ABAC Policy Engine）}\\[2.5pt]
+    {\footnotesize\color{inkSub} 主体 / 客体 / 环境 / 目的四维动态鉴权与配额裁决}%
+};
+
+\node[formula_box, below=\centerGapY of C2, text width=\centerW, align=center] (C_eq) {%
+    {\footnotesize\bfseries\color{purpleText} 策略核验与差分隐私预算约束}\\[3.5pt]
+    $\mathrm{Grant}(u,d)=\mathbb{I}\!\left[\mathrm{Verify}(Q_{\mathrm{TEE}})\land \mathcal{P}_{\mathrm{ABAC}}(A_u,A_d,E)=1\right]$\\[3.5pt]
+    $\displaystyle\sum_{t=1}^{T}\varepsilon_t \le \varepsilon_{\max},\qquad \tilde{y}=\mathcal{M}(D_{\mathrm{dec}})+\mathrm{Lap}\!\left(\frac{\Delta f}{\varepsilon_t}\right)$%
+};
+
+\node[enclave_card, below=\centerGapY of C_eq, text width=\centerW, align=center] (C3) {%
+    {\small\bfseries 密态联邦联合统计 / 建模沙箱}\\[2.5pt]
+    {\footnotesize\color{inkSub} EPC 内存密态解封 $C_i \!\to\! D_{\mathrm{dec}}$ · 联邦聚合与差分隐私加噪}%
+};
+
+\node[red_node, below=0.38cm of C3, text width=\centerW, align=center,
+      minimum height=0.64cm, inner ysep=4pt, line width=1.0pt] (C_inv) {%
+    {\footnotesize\bfseries\color{redText} 安全隔离铁律：}{\footnotesize\bfseries 原始明文不出飞地（仅限 EPC 密态计算）}%
+};
+
+% Midground: Hardware Security Enclave frame wrapping C_hdr .. C_inv
+\begin{pgfonlayer}{midground}
+    \node[hero_box, inner xsep=8pt, inner ysep=7.5pt,
+          fit=(C_hdr)(C1)(C2)(C_eq)(C3)(C_inv)] (enclave_box) {};
+\end{pgfonlayer}
+
+% =====================================================================
+% 2. LEFT COLUMN: 数据供给与脱敏域
+%    L1 top flush with enclave_box.north, L4 bottom flush with enclave_box.south,
+%    L2 & L3 interpolated at exact 1/3 and 2/3 -> 3 mathematically equal gaps!
+% =====================================================================
+\coordinate (L_top_ref) at ($(enclave_box.north west)+(-\colCorridor, 0)$);
+\coordinate (L_bot_ref) at ($(enclave_box.south west)+(-\colCorridor, 0)$);
+
+\node[blue_node, anchor=north east, text width=\sideW, align=center, minimum height=1.64cm] (L1) at (L_top_ref) {%
+    {\small\bfseries 三甲医院电子病历（EMR）}\\[2.5pt]
+    {\footnotesize\color{inkSub} 字段泛化 / $k$-匿名预处理}\\[2pt]
+    {\footnotesize\bfseries\color{blueText} 策略加密 $\rightarrow$ 资产包 $C_1$}%
+};
+
+\node[teal_node, anchor=south east, text width=\sideW, align=center, minimum height=1.64cm] (L4) at (L_bot_ref) {%
+    {\small\bfseries 策略加密封装与回执核验}\\[2.5pt]
+    {\footnotesize\color{inkMain} $C_i = \mathrm{Enc}_{pk_{\mathrm{TEE}}}(D_i^*, \pi_i)$}\\[2pt]
+    {\footnotesize\color{tealText} 核验飞地证明与链上审计回执}%
+};
+
+\node[blue_node, anchor=center, text width=\sideW, align=center, minimum height=1.64cm] (L2)
+    at ($(L1.center)!0.3333!(L4.center)$) {%
+    {\small\bfseries 区域影像归档（PACS）}\\[2.5pt]
+    {\footnotesize\color{inkSub} DICOM 去标识 / $k$-匿名预处理}\\[2pt]
+    {\footnotesize\bfseries\color{blueText} 策略加密 $\rightarrow$ 资产包 $C_2$}%
+};
+
+\node[blue_node, anchor=center, text width=\sideW, align=center, minimum height=1.64cm] (L3)
+    at ($(L1.center)!0.6667!(L4.center)$) {%
+    {\small\bfseries 基因测序队列库}\\[2.5pt]
+    {\footnotesize\color{inkSub} 敏感位点泛化 / $k$-匿名预处理}\\[2pt]
+    {\footnotesize\bfseries\color{blueText} 策略加密 $\rightarrow$ 资产包 $C_3$}%
+};
+
+% Left internal policy-binding rail anchor (inside Left Zone)
+\coordinate (L_rail_x) at ($(L1.west)+(-\innerRail, 0)$);
+
+% =====================================================================
+% 3. RIGHT COLUMN: 数据消费与链上合规审计域 (Exact y-alignment with L1..L4)
+% =====================================================================
+\coordinate (R_x_ref) at ($(enclave_box.east)+(\colCorridor, 0)$);
+
+\node[green_node, anchor=west, text width=\sideW, align=center, minimum height=1.64cm] (R1) at (L1 -| R_x_ref) {%
+    {\small\bfseries 多中心临床科研统计}\\[2.5pt]
+    {\footnotesize\color{inkSub} 聚合统计量与队列效应分析}\\[2pt]
+    {\footnotesize\bfseries\color{greenText} 受控结果输出 $\tilde{y}_1$}%
+};
+
+\node[green_node, anchor=west, text width=\sideW, align=center, minimum height=1.64cm] (R2) at (L2 -| R_x_ref) {%
+    {\small\bfseries AI 辅助诊断模型训练}\\[2.5pt]
+    {\footnotesize\color{inkSub} 跨院联邦梯度与参数协同更新}\\[2pt]
+    {\footnotesize\bfseries\color{greenText} 受控结果输出 $\tilde{y}_2$}%
+};
+
+\node[green_node, anchor=west, text width=\sideW, align=center, minimum height=1.64cm] (R3) at (L3 -| R_x_ref) {%
+    {\small\bfseries 卫健监管合规审计}\\[2.5pt]
+    {\footnotesize\color{inkSub} 权限溯源与隐私预算核查视图}\\[2pt]
+    {\footnotesize\bfseries\color{greenText} 受控结果输出 $\tilde{y}_3$}%
+};
+
+\node[teal_node, anchor=west, text width=\sideW, align=center, minimum height=1.64cm] (R4) at (L4 -| R_x_ref) {%
+    {\small\bfseries 不可篡改审计存证}\\[2.5pt]
+    {\footnotesize\bfseries\color{tealText} Hash 摘要上链（联盟链账本）}\\[2pt]
+    {\footnotesize\color{inkMain} $h_t = \mathrm{H}(Q_{\mathrm{TEE}}\!\parallel\!\pi\!\parallel\!\varepsilon_t\!\parallel\!\tilde{y})$}%
+};
+
+% Right internal audit-receipt collector rail anchor (inside Right Zone)
+\coordinate (R_rail_x) at ($(R1.east)+(\innerRail, 0)$);
+
+% =====================================================================
+% 4. BACKGROUND LAYER: EQUAL-HEIGHT THREE-COLUMN ZONES (BY CONSTRUCTION)
+% =====================================================================
+\begin{pgfonlayer}{background}
+    \node[inner sep=0pt, fit=(L1)(L4)(enclave_box)(R1)(R4)] (all_inner) {};
+    \coordinate (zone_top) at ($(all_inner.north)+(0, 0.72cm)$);
+    \coordinate (zone_bot) at ($(all_inner.south)+(0, -0.10cm)$);
+
+    \node[zone_box, fill=acaBlueBg, draw=acaBlueLine, densely dashed,
+          fit=(L1)(L2)(L3)(L4)(L_rail_x)(zone_top -| L1)(zone_bot -| L1)] (zoneL) {};
+
+    \node[zone_box, fill=acaPurpleBg!55!white, draw=acaPurpleLine, densely dashed,
+          fit=(enclave_box)(zone_top -| enclave_box)(zone_bot -| enclave_box)] (zoneC) {};
+
+    \node[zone_box, fill=acaGreenBg, draw=acaGreenLine, densely dashed,
+          fit=(R1)(R2)(R3)(R4)(R_rail_x)(zone_top -| R1)(zone_bot -| R1)] (zoneR) {};
+\end{pgfonlayer}
+
+% Zone Header Pills (centered at top of each zone, zero overlap with inner cards)
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine, text=blueText, anchor=north] (pillL)
+    at ($(zoneL.north)+(0, -0.16cm)$) {数据供给与脱敏域};
+
+\node[zone_pill, fill=acaPurpleFill, draw=acaPurpleLine, text=purpleText, anchor=north] (pillC)
+    at ($(zoneC.north)+(0, -0.16cm)$) {TEE 机密计算与策略执行中枢};
+
+\node[zone_pill, fill=acaGreenFill, draw=acaGreenLine, text=greenText, anchor=north] (pillR)
+    at ($(zoneR.north)+(0, -0.16cm)$) {数据消费与链上合规审计域};
+
+% Main Figure Title (centered by calc midpoint of left & right zones)
+\coordinate (fig_mid) at ($(zoneL.north west)!0.5!(zoneR.north east)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south] (fig_title)
+    at ($(fig_mid)+(0, 0.38cm)$)
+    {基于机密计算与可验证审计的跨机构医疗数据要素流通映射架构（MedVault-TEE）};
+
+% =====================================================================
+% 5. INTERNAL ARROWS & ZERO-CROSSING ORTHOGONAL MAPPING BUSES
+% =====================================================================
+
+% --- 5a. Center Enclave Vertical Execution Flow (gaps < 1.2cm -> arrow short) ---
+\draw[arrow short, color=purpleText] (C1.south) -- (C2.north);
+\draw[arrow short, color=purpleText] (C2.south) -- (C_eq.north);
+\draw[arrow short, color=purpleText] (C_eq.south) -- (C3.north);
+
+% --- 5b. Left Column Internal Policy Rail (L4 -> L1, L2, L3, inside Left Zone) ---
+\draw[fan_trunk, line width=0.75pt, color=tealText, densely dashed]
+    (L4.west) -- (L_rail_x |- L4.west) -- (L_rail_x |- L1.west);
+\foreach \src in {L1, L2, L3} {
+    \draw[fan_stub_short, line width=0.75pt, color=tealText, densely dashed]
+        (L_rail_x |- \src.west) -- (\src.west);
+}
+
+% --- 5c. Left -> Center Mapping Bus (3 -> 1 Zero-Crossing Orthogonal Convergence) ---
+% busL_x at 20% across white corridor -> leaves 80% (~1.65cm) clean white space for label
+\coordinate (busL_x) at ($(zoneL.east)!0.20!(zoneC.west)$);
+\foreach \src in {L1, L2, L3} {
+    \draw[fan_trunk, color=blueText] (\src.east) -- (busL_x |- \src.east);
+}
+\draw[fan_trunk, color=blueText] (busL_x |- L1.east) -- (busL_x |- L3.east);
+\fill[blueText] (busL_x |- L2.east) circle (1.8pt);
+\draw[fan_stub, color=blueText] (busL_x |- L2.east) -- (C2.west |- L2.east);
+
+\coordinate (lblL_pos) at ($(busL_x |- L2.east)!0.50!(zoneC.west |- L2.east)$);
+\node[tag, text=blueText, align=center, anchor=south]
+    at ($(lblL_pos)+(0, 0.12cm)$) {加密资产包\\$C_1 \!\sim\! C_3$};
+
+% --- 5d. Center -> Right Mapping Bus (1 -> 3 Zero-Crossing Orthogonal Fan-Out) ---
+% Mirror placement: busR_x at 80% across white corridor -> leaves 80% (~1.65cm) clean space
+\coordinate (busR_x) at ($(zoneC.east)!0.80!(zoneR.west)$);
+\coordinate (C3_out) at ($(C3.east)+(0, 0.18cm)$);
+\draw[fan_trunk, color=greenText] (C3_out) -- (busR_x |- C3_out);
+\draw[fan_trunk, color=greenText] (busR_x |- R1.west) -- (busR_x |- R3.west);
+\draw[fan_trunk, color=greenText] (busR_x |- R3.west) -- (busR_x |- C3_out);
+\fill[greenText] (busR_x |- C3_out) circle (1.8pt);
+\foreach \tgt in {R1, R2, R3} {
+    \draw[fan_stub, color=greenText] (busR_x |- \tgt.west) -- (\tgt.west);
+}
+
+\coordinate (lblR_pos) at ($(zoneC.east |- C3_out)!0.50!(busR_x |- C3_out)$);
+\node[tag, text=greenText, align=center, anchor=south]
+    at ($(lblR_pos)+(0, 0.12cm)$) {受控输出\\$\tilde{y}_1 \!\sim\! \tilde{y}_3$};
+
+% --- 5e. Enclave Execution Proof & Digest Anchoring -> R4 (Zero Crossing, below C3_out) ---
+\coordinate (C3_aud) at ($(C3.east)+(0, -0.28cm)$);
+\coordinate (aud_drop_x) at ($(zoneC.east)!0.22!(zoneR.west)$);
+\draw[residual, rounded corners=5pt]
+    (C3_aud) -- (aud_drop_x |- C3_aud) -- (aud_drop_x |- R4.west) -- (R4.west);
+\coordinate (lblAud_pos) at ($(aud_drop_x |- R4.west)!0.52!(zoneR.west |- R4.west)$);
+\node[tag, text=tealText, align=center, anchor=south]
+    at ($(lblAud_pos)+(0, 0.10cm)$) {执行证明\\摘要上链};
+
+% --- 5f. Right Column Internal Audit Receipt Collector (R1, R2, R3 -> R4) ---
+\foreach \src in {R1, R2, R3} {
+    \draw[fan_trunk, line width=0.75pt, color=tealText, densely dashed]
+        (\src.east) -- (R_rail_x |- \src.east);
+}
+\draw[fan_trunk, line width=0.75pt, color=tealText, densely dashed]
+    (R_rail_x |- R1.east) -- (R_rail_x |- R4.east);
+\draw[fan_stub_short, line width=0.75pt, color=tealText, densely dashed]
+    (R_rail_x |- R4.east) -- (R4.east);
+
+% --- 5g. Bottom Closed-Loop Audit Feedback Rail (3-segment split, >= 1.0cm outside zones) ---
+\coordinate (rail_y) at ($(zoneR.south)+(0, -\botRailDrop)$);
+\coordinate (rail_R) at (R4.south |- rail_y);
+\coordinate (rail_C) at (enclave_box.south |- rail_y);
+\coordinate (rail_L) at (L4.south |- rail_y);
+
+\draw[line width=0.95pt, densely dashed, color=tealText]
+    (R4.south) -- (rail_R) -- (rail_L);
+\fill[tealText] (rail_C) circle (1.8pt);
+\draw[residual] (rail_C) -- (enclave_box.south);
+\draw[residual] (rail_L) -- (L4.south);
+
+\node[tag, text=tealText, anchor=south]
+    at ($($(rail_C)!0.50!(rail_R)$)+(0, 0.10cm)$)
+    {隐私预算核销与审计状态回写};
+\node[tag, text=tealText, anchor=south]
+    at ($($(rail_L)!0.50!(rail_C)$)+(0, 0.10cm)$)
+    {链上存证回执与供给侧合规核验闭环};
+
+% =====================================================================
+% 6. COMPACT BY-CONSTRUCTION BOTTOM LEGEND BAR (Zero nested tikzpicture)
+% =====================================================================
+\coordinate (leg_y) at ($(rail_C)+(0, -0.78cm)$);
+
+\matrix[
+    matrix of nodes,
+    nodes={anchor=center, inner sep=2pt, font=\sffamily\footnotesize, text=inkMain},
+    column sep=0.22cm,
+    anchor=center,
+] (leg_mat) at (leg_y) {%
+    \node[minimum width=0.80cm] (lg1a) {}; & \node (lg1t) {加密资产包输入}; &
+    \node[minimum width=0.30cm] {}; &
+    \node[minimum width=0.80cm] (lg2a) {}; & \node (lg2t) {飞地内部密态流}; &
+    \node[minimum width=0.30cm] {}; &
+    \node[minimum width=0.80cm] (lg3a) {}; & \node (lg3t) {受控结果分发}; &
+    \node[minimum width=0.30cm] {}; &
+    \node[minimum width=0.80cm] (lg4a) {}; & \node (lg4t) {策略绑定 / 链上存证与审计闭环}; \\
+};
+\draw[arrow, color=blueText]   (lg1a.west) -- (lg1a.east);
+\draw[arrow, color=purpleText] (lg2a.west) -- (lg2a.east);
+\draw[arrow, color=greenText]  (lg3a.west) -- (lg3a.east);
+\draw[residual]                (lg4a.west) -- (lg4a.east);
+
+\begin{pgfonlayer}{background}
+    \node[rectangle, rounded corners=4pt, fill=acaGreyBg, draw=acaGreyLine!65,
+          line width=0.75pt, inner xsep=10pt, inner ysep=4.5pt,
+          fit=(leg_mat)] (legend_box) {};
+\end{pgfonlayer}
+
+\end{tikzpicture}
+\end{document}

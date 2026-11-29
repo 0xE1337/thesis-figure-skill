@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" agent="thesis-figure-skill" version="24.7.17">
+  <diagram name="Multi-Engine Fusion Framework" id="sidebar-center-fusion">
+    <mxGraphModel dx="1260" dy="796" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1260" pageHeight="796" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- ==================== LAYER 1: BACKGROUND CONTAINERS (OUTER TO INNER) ==================== -->
+        <mxCell id="canvas_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=44;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="10" y="10" width="1240" height="776" as="geometry"/>
+        </mxCell>
+        <mxCell id="center_outer_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=60;whiteSpace=wrap;html=1;fillColor=#D3DBDF;strokeColor=#607D8B;strokeWidth=2.2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="346" y="122" width="568" height="594" as="geometry"/>
+        </mxCell>
+        <mxCell id="center_mid_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=52;whiteSpace=wrap;html=1;fillColor=#E5E8F3;strokeColor=#5C6BC0;strokeWidth=2.2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="378" y="228" width="504" height="404" as="geometry"/>
+        </mxCell>
+        <mxCell id="center_core_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=52;whiteSpace=wrap;html=1;fillColor=#2C383E;strokeColor=#00897B;strokeWidth=3;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="564" y="290" width="294" height="322" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== LAYER 2: CONNECTORS (EDGES) ==================== -->
+        <!-- Curved S-curve indigo connectors: 4 feature cards -> inner dark core -->
+        <mxCell id="e_feat1" value="" style="edgeStyle=orthogonalEdgeStyle;curved=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.1615;sourcePerimeterSpacing=1;targetPerimeterSpacing=1.5;strokeColor=#5C6BC0;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="feat_1" target="center_core_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_feat2" value="" style="edgeStyle=orthogonalEdgeStyle;curved=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.3789;sourcePerimeterSpacing=1;targetPerimeterSpacing=1.5;strokeColor=#5C6BC0;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="feat_2" target="center_core_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_feat3" value="" style="edgeStyle=orthogonalEdgeStyle;curved=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5963;sourcePerimeterSpacing=1;targetPerimeterSpacing=1.5;strokeColor=#5C6BC0;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="feat_3" target="center_core_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_feat4" value="" style="edgeStyle=orthogonalEdgeStyle;curved=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.8137;sourcePerimeterSpacing=1;targetPerimeterSpacing=1.5;strokeColor=#5C6BC0;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="feat_4" target="center_core_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Vertical teal arrows inside Deep Anomaly Scoring Engine -->
+        <mxCell id="e_core12" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=2;targetPerimeterSpacing=2;strokeColor=#00897B;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="core_m1" target="core_m2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_core23" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=2;targetPerimeterSpacing=2;strokeColor=#00897B;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="core_m2" target="core_m3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Clean dashed crimson feedback cue: Alert Routing -> Multi-Modal Feature Extraction -->
+        <mxCell id="e_feedback" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=0;entryX=0.9117;entryY=1;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#D32F2F;strokeWidth=1.5;dashed=1;dashPattern=4 3;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="bot_p4" target="center_mid_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== LAYER 3: FOREGROUND CONTENT ==================== -->
+        <!-- Main Title Banner & Subtitle -->
+        <mxCell id="main_banner" value="Multi-Engine Fusion Framework for Advanced Cyber Threat Detection" style="rounded=1;absoluteArcSize=1;arcSize=22;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#313F47;gradientColor=#253036;gradientDirection=south;strokeColor=none;fontColor=#FFFFFF;fontSize=20.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="150" y="25" width="960" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="main_subtitle" value="Integrating Threat Intelligence, Multi-Modal Feature Extraction, and Deep Anomaly Scoring" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#455A64;fontSize=13;fontStyle=2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="230" y="83" width="800" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Floating Compact Dark Vertical Side Tabs (14px clean breathing gap from cards) -->
+        <mxCell id="tab_left" value="Technical Breakthroughs" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;horizontal=0;align=center;verticalAlign=middle;fillColor=#263238;strokeColor=none;fontColor=#FFFFFF;fontSize=13.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="28" y="310" width="30" height="202" as="geometry"/>
+        </mxCell>
+        <mxCell id="tab_right" value="Application Scenarios" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;horizontal=0;align=center;verticalAlign=middle;fillColor=#263238;strokeColor=none;fontColor=#FFFFFF;fontSize=13.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="310" width="30" height="202" as="geometry"/>
+        </mxCell>
+
+        <!-- Left Floating Lavender Cards (No heavy outer cage) -->
+        <mxCell id="l_c1" value="&lt;div style='font-size:13.6px;font-weight:700;color:#263238;margin-bottom:10px;line-height:1.25;'&gt;Zero-Day Exploit Detection&lt;/div&gt;&lt;div style='font-size:12.5px;color:#546E7A;line-height:1.42;'&gt;Signature-free detection via behavioral similarity hashing and control-flow graph matching&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E8EAF6;strokeColor=#7986CB;strokeWidth=2;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="136" width="220" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="l_c2" value="&lt;div style='font-size:13.6px;font-weight:700;color:#263238;margin-bottom:10px;line-height:1.25;'&gt;Encrypted Traffic Analysis&lt;/div&gt;&lt;div style='font-size:12.5px;color:#546E7A;line-height:1.42;'&gt;TLS/QUIC fingerprinting with packet-length sequence modeling and temporal burst detection&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E8EAF6;strokeColor=#7986CB;strokeWidth=2;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="278" width="220" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="l_c3" value="&lt;div style='font-size:13.6px;font-weight:700;color:#263238;margin-bottom:10px;line-height:1.25;'&gt;APT Behavior Modeling&lt;/div&gt;&lt;div style='font-size:12.5px;color:#546E7A;line-height:1.42;'&gt;Kill-chain stage tracking via heterogeneous graph attention over host-network event logs&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E8EAF6;strokeColor=#7986CB;strokeWidth=2;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="420" width="220" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="l_c4" value="&lt;div style='font-size:13.6px;font-weight:700;color:#263238;margin-bottom:10px;line-height:1.25;'&gt;Adversarial Robustness&lt;/div&gt;&lt;div style='font-size:12.5px;color:#546E7A;line-height:1.42;'&gt;Certified defense against evasion attacks using randomized smoothing on feature space&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E8EAF6;strokeColor=#7986CB;strokeWidth=2;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="562" width="220" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="l_accent" value="" style="rounded=1;absoluteArcSize=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#9FA8DA;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="90" y="704" width="184" height="2.5" as="geometry"/>
+        </mxCell>
+
+        <!-- Right Floating Mint Cards (No heavy outer cage) -->
+        <mxCell id="r_c1" value="&lt;div style='font-size:13.6px;font-weight:700;color:#263238;margin-bottom:10px;line-height:1.25;'&gt;Enterprise Network Defense&lt;/div&gt;&lt;div style='font-size:12.5px;color:#546E7A;line-height:1.42;'&gt;Real-time SOC integration with SIEM/SOAR orchestration and automated incident triage&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="968" y="136" width="220" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="r_c2" value="&lt;div style='font-size:13.6px;font-weight:700;color:#263238;margin-bottom:10px;line-height:1.25;'&gt;Cloud Infrastructure Security&lt;/div&gt;&lt;div style='font-size:12.5px;color:#546E7A;line-height:1.42;'&gt;Container escape detection, lateral movement tracking in multi-tenant cloud environments&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="968" y="278" width="220" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="r_c3" value="&lt;div style='font-size:13.6px;font-weight:700;color:#263238;margin-bottom:10px;line-height:1.25;'&gt;IoT Threat Monitoring&lt;/div&gt;&lt;div style='font-size:12.5px;color:#546E7A;line-height:1.42;'&gt;Lightweight edge inference for resource-constrained devices with federated model updates&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="968" y="420" width="220" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="r_c4" value="&lt;div style='font-size:13.6px;font-weight:700;color:#263238;margin-bottom:10px;line-height:1.25;'&gt;Critical Infra Protection&lt;/div&gt;&lt;div style='font-size:12.5px;color:#546E7A;line-height:1.42;'&gt;SCADA/ICS anomaly detection with protocol-aware deep packet inspection and OT-IT bridging&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="968" y="562" width="220" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="r_accent" value="" style="rounded=1;absoluteArcSize=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#80CBC4;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="986" y="704" width="184" height="2.5" as="geometry"/>
+        </mxCell>
+
+        <!-- Macro Flow Block Arrows + Cleanly Centered Input / Output Labels -->
+        <mxCell id="lbl_input" value="Input" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#607D8B;fontSize=12.5;fontStyle=2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="294" y="373" width="50" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr_left" value="" style="shape=mxgraph.arrows2.arrow;dy=0.55;dx=13;notch=0;whiteSpace=wrap;html=1;fillColor=#B0BEC5;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="304" y="400" width="30" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl_output" value="Output" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#607D8B;fontSize=12.5;fontStyle=2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="916" y="373" width="50" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr_right" value="" style="shape=mxgraph.arrows2.arrow;dy=0.55;dx=13;notch=0;whiteSpace=wrap;html=1;fillColor=#B0BEC5;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="926" y="400" width="30" height="20" as="geometry"/>
+        </mxCell>
+
+        <!-- Center Outer Layer: Header + Top 3 Pills + Bottom 4 Pills + Feedback Label -->
+        <mxCell id="center_hdr" value="Threat Intelligence Fusion Layer" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#263238;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="430" y="136" width="400" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="top_p1" value="STIX/TAXII Feed Ingestion" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="364" y="184" width="170" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="top_p2" value="IoC Correlation Engine" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="548" y="184" width="164" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="top_p3" value="MITRE ATT&amp;CK Mapping" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="726" y="184" width="170" height="30" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="bot_p1" value="Reputation DB" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="364" y="670" width="116" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="bot_p2" value="Sandbox Detonation" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="491" y="670" width="148" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="bot_p3" value="Policy Engine" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="650" y="670" width="118" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="bot_p4" value="Alert Routing" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="779" y="670" width="117" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl_feedback" value="Feedback Loop" style="text;html=1;whiteSpace=wrap;align=right;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#D32F2F;fontSize=12.5;fontStyle=2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="710" y="640" width="118" height="22" as="geometry"/>
+        </mxCell>
+
+        <!-- Center Middle Layer: Header + 4 Crisp White Feature Cards -->
+        <mxCell id="mid_hdr" value="Multi-Modal Feature Extraction" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#5C6BC0;strokeColor=none;fontColor=#FFFFFF;fontSize=14.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="460" y="242" width="340" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="feat_1" value="Network Flow&lt;br/&gt;Features" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=4;fillColor=#FFFFFF;strokeColor=#7986CB;strokeWidth=1.5;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="398" y="302" width="134" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="feat_2" value="Host Telemetry&lt;br/&gt;Features" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=4;fillColor=#FFFFFF;strokeColor=#7986CB;strokeWidth=1.5;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="398" y="372" width="134" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="feat_3" value="Payload Content&lt;br/&gt;Features" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=4;fillColor=#FFFFFF;strokeColor=#7986CB;strokeWidth=1.5;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="398" y="442" width="134" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="feat_4" value="Contextual&lt;br/&gt;Threat Intel" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=4;fillColor=#FFFFFF;strokeColor=#7986CB;strokeWidth=1.5;fontColor=#263238;fontSize=12.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="398" y="512" width="134" height="52" as="geometry"/>
+        </mxCell>
+
+        <!-- Center Inner Core: Deep Anomaly Scoring Engine -->
+        <mxCell id="core_hdr" value="Deep Anomaly&lt;br/&gt;Scoring Engine" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#00897B;strokeColor=none;fontColor=#FFFFFF;fontSize=14.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="605" y="304" width="212" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="core_m1" value="Cross-Attention&lt;br/&gt;Fusion Module" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#37474F;strokeColor=#00897B;strokeWidth=1.8;fontColor=#ECEFF1;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="597" y="366" width="228" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="core_m2" value="Temporal GNN&lt;br/&gt;Anomaly Detector" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#37474F;strokeColor=#00897B;strokeWidth=1.8;fontColor=#ECEFF1;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="597" y="430" width="228" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="core_m3" value="Ensemble Threat&lt;br/&gt;Score Calibrator" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#37474F;strokeColor=#00897B;strokeWidth=1.8;fontColor=#ECEFF1;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="597" y="494" width="228" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="core_alert" value="&amp;#x26A0;&amp;#xFE0E; Threat Alert Output" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#D32F2F;strokeColor=none;fontColor=#FFFFFF;fontSize=13.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="611" y="558" width="200" height="36" as="geometry"/>
+        </mxCell>
+
+        <!-- Bottom Sleek Confidence Scale Bar -->
+        <mxCell id="confidence_bar" value="&lt;div style='display:flex;align-items:center;width:100%;gap:10px;'&gt;&lt;span&gt;Confidence: Low&lt;/span&gt;&lt;span style='flex:1;height:1px;background:#90A4AE;'&gt;&lt;/span&gt;&lt;span&gt;Medium&lt;/span&gt;&lt;span style='flex:1;height:1px;background:#90A4AE;'&gt;&lt;/span&gt;&lt;span&gt;High&lt;/span&gt;&lt;span style='flex:1;height:1px;background:#90A4AE;'&gt;&lt;/span&gt;&lt;span&gt;Critical&lt;/span&gt;&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;spacingLeft=22;spacingRight=22;fillColor=#37474F;strokeColor=none;fontColor=#CFD8DC;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="346" y="730" width="568" height="38" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
