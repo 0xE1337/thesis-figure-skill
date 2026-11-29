@@ -116,7 +116,7 @@
   \node[subchip] (spat\id) at ($(local\id.center)+(-1.05,-0.12)$) {空间注意力};
   \node[subchip] (temp\id) at ($(local\id.center)+( 1.05,-0.12)$) {时间卷积};
   \draw[arrow short, color=acaBlueLine] (spat\id.east) -- (temp\id.west);
-  \node[font=\sffamily\tiny, text=inkMuted, anchor=south]
+  \node[font=\sffamily\scriptsize, text=inkMuted, anchor=south]
     at ($(local\id.south)+(0,0.22)$) {路网拓扑融合 $\to$ 周期规律建模};
 }
 
@@ -136,7 +136,7 @@
 % =====================================================================
 \foreach \id in {A, B, C} {
   \node[card, fill=acaGreyFill, draw=acaGreyLine!85, minimum width=3.55cm, minimum height=0.82cm,
-        below=1.25cm of local\id] (prep\id) {\footnotesize\textbf{边缘数据预处理与对齐}};
+        below=1.75cm of local\id] (prep\id) {\footnotesize\textbf{边缘数据预处理与对齐}};
   \node[sensor] (mag\id) at ($(prep\id.south)+(0, -1.25)$) {地磁线圈};
   \node[sensor, left=0.22cm of mag\id]  (cam\id) {卡口视觉};
   \node[sensor, right=0.22cm of mag\id] (gps\id) {浮动车 GPS};
@@ -156,8 +156,8 @@
 % =====================================================================
 % UNIFORM-WIDTH LAYER BACKGROUND ZONES (shared invisible L/R anchors)
 % =====================================================================
-\coordinate (zLeft)  at ($(localA.west)+(-0.65,0)$);
-\coordinate (zRight) at ($(localC.east)+( 0.65,0)$);
+\coordinate (zLeft)  at ($(localA.west)+(-0.80,0)$);
+\coordinate (zRight) at ($(localC.east)+( 0.80,0)$);
 
 \begin{pgfonlayer}{background}
   \node[fit=(server)(zLeft |- server.north)(zRight |- server.south),
@@ -171,12 +171,13 @@
         fill=acaOrangeBg, draw=acaOrangeLine!45, dashed, line width=0.85pt] (edgezone) {};
 \end{pgfonlayer}
 
+% NOTE: trainzone/edgezone zpill 文案请 <= 8 个汉字（约 <= 2.6cm），确保右缘远离 localA/prepA 竖向箭头
 \node[zpill, fill=acaPurpleFill, draw=acaPurpleLine!70, text=acaPurpleLine!65!black, anchor=north west]
   at ($(aggzone.north west)+(0.25,-0.20)$)   {第 3 层：联邦聚合层};
 \node[zpill, fill=acaGreenFill,  draw=acaGreenLine!70,  text=acaGreenLine!65!black, anchor=south west]
-  at ($(trainzone.north west)+(0.18,0.10)$)  {第 2 层：本地训练层};
+  at ($(trainzone.north west)+(0.12,0.10)$)  {第 2 层：本地训练层};
 \node[zpill, fill=acaOrangeFill, draw=acaOrangeLine!70, text=acaOrangeLine!75!black, anchor=south west]
-  at ($(edgezone.north west)+(0.18,0.10)$)   {第 1 层：边缘采集层};
+  at ($(edgezone.north west)+(0.12,0.10)$)   {第 1 层：边缘采集层};
 
 % =====================================================================
 % BIDIRECTIONAL UPLOAD (Orange) & DOWNLOAD (Blue Dashed) — ZERO CROSSINGS!
@@ -262,12 +263,12 @@
 
   % Legend & summary card on the right half of panel
   \begin{scope}[shift={(8.25, 0.35)}]
-    \node[card, fill=white, draw=acaGreyLine!45, minimum width=5.6cm, minimum height=1.85cm] at (2.6, 0.85) {};
+    \node[card, fill=white, draw=acaGreyLine!45, minimum width=6.0cm, minimum height=1.85cm] at (2.8, 0.85) {};
     \fill[acaGreyFill, draw=acaGreyLine, line width=0.6pt] (0.15, 1.25) rectangle (0.60, 1.48);
     \node[font=\sffamily\scriptsize, text=inkSub, anchor=west] at (0.72, 1.36) {单城市本地训练基线};
     \fill[vizBlue!80, draw=acaBlueLine, line width=0.6pt] (0.15, 0.82) rectangle (0.60, 1.05);
     \node[font=\sffamily\scriptsize\bfseries, text=inkMain, anchor=west] at (0.72, 0.93) {本文 FedTraffic 联合框架};
-    \node[font=\sffamily\tiny, text=inkMuted, anchor=west] at (0.15, 0.35)
+    \node[font=\sffamily\scriptsize, text=inkMuted, anchor=west] at (0.15, 0.35)
       {每轮仅上传加密梯度，通信开销降低 62\%};
   \end{scope}
 \end{scope}

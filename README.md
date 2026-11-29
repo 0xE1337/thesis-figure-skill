@@ -24,9 +24,9 @@
 |:---:|:---:|:---:|
 | ![zk_bridgepay](examples/17_zk_bridgepay.png) | ![medvault_tee](examples/19_medvault_tee.png) | ![curatelm_pipeline](examples/20_curatelm_pipeline.png) |
 
-| 黎曼流形梯度下降与向量传输（极简 3D 纯数学几何原创）[`.tex`](examples/21_riemannian_manifold.tex) | ZKP 隐私保护群智感知方案对比图（参考图高质量复刻）[`.tex`](examples/02_comparison.tex) |
-|:---:|:---:|
-| ![riemannian_manifold](examples/21_riemannian_manifold.png) | ![comparison](examples/02_comparison.png) |
+| 黎曼流形梯度下降与向量传输（极简 3D 纯数学几何原创）[`.tex`](examples/21_riemannian_manifold.tex) | AuthMesh 零信任微服务认证时序图（英文协议时序）[`.tex`](examples/22_authmesh_seq.tex) | ZKP 隐私保护群智感知方案对比图（中文对比架构）[`.tex`](examples/02_comparison.tex) |
+|:---:|:---:|:---:|
+| ![riemannian_manifold](examples/21_riemannian_manifold.png) | ![authmesh_seq](examples/22_authmesh_seq.png) | ![comparison](examples/02_comparison.png) |
 
 | 城市低空无人机集群数字孪生技术路线图（竖版 draw.io Mode F）[`.drawio`](examples/18_low_altitude_roadmap.drawio) | 多引擎融合网络威胁检测架构（横版 draw.io Mode D）[`.drawio`](examples/04_sidebar_center.drawio) |
 |:---:|:---:|

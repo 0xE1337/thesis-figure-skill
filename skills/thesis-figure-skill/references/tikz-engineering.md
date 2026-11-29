@@ -10,10 +10,18 @@
 
 1. **节奏常量集中定义**：列宽、行距、间距只在头部定义一次（`\newlength{\colw}`、`\def\gap{...}`、`node distance=...`），下游全部引用。
 2. **宏观模块相对定位**：仅第一个锚点固定 `at (0,0)`，其余用 `right=of`、`below=of`、`\matrix` 或 `chains` 展开。
+   - **多阶段按构造锚点（相邻 `zone` 间必须留足 `≥ 0.7cm` 走廊，严禁退回手算重叠坐标）**：
+     ```latex
+     \node[box] (s1_a) at (0,0) {...};                         % 仅首节点定锚，区内用 below=of
+     \begin{pgfonlayer}{background}\node[zone, fit=(s1_a)(s1_b)] (zone1) {};\end{pgfonlayer}
+     \node[box, right=1.1cm of zone1.east, anchor=west] (s2_a) {...};   % 横向邻区 ≥0.7cm 走廊
+     \node[box, below=0.9cm of zone3.south, anchor=north] (s4_a) {...}; % 下排邻区相对 zone3.south
+     ```
    - **局部嵌入微图例外**（热力图格子、柱状图、曲线）：允许在 `\begin{scope}[shift={(parent.center)}]` 内用局部坐标，使微图随父节点自动移动。
 3. **连线只挂节点锚点**：用 `(A.east) -- (B.west)`、`(A.south) |- (B.west)` 或 `($(A.south)+(0,-0.6)$)`，绝不重抄边界数字坐标。
 4. **容器用 `fit`，标签用 `text width`**：
    - 分区框放 `\begin{pgfonlayer}{background}` 用 `fit=(n1)(n2)...` 自动包裹内容；多层等宽分区时，先放一对零尺寸水平基准点 `(L_ref)`/`(R_ref)` 并入每层 `fit`。
+   - **`fit=` 仅接受命名节点或 `\coordinate`（如 `fit=(n1)(p_br)`），严禁传入裸坐标 `(x,y)`**（否则触发 XeLaTeX 崩溃；需撑边时先定义 `\coordinate (p_br) at (...);` 再写入 `fit`）。
    - 长标签用 `text width=...cm, align=center` 让超长文字自动换行，避免 `minimum width` 被撑爆顶穿邻框。**注意**：`text width=X` 的实际渲染框宽会额外叠加 **`2×inner xsep`**（`base_box` 默认 `inner xsep=8pt` ≈ 额外 `+0.56cm`），可能撑宽外层 `fit` 容器；且 `text width=` 会**重置/覆盖 `base_box` 预设的 `align=center`**，凡写 `text width=...` 必须在**其后**显式补写 `align=center`（或 `align=flush left/right`）！
 5. **标题与居中用 `calc` 中点**：
    ```latex

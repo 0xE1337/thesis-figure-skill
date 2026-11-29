@@ -58,12 +58,14 @@ HARD_CATEGORIES = {
     "missing-bending",
     "raw-stealth-scale",
     "straight-rounded-corners",
+    "fit-raw-coord",
     "micro-slope",
     "direction",
     "text-overlap",
     "text-overflow",
     "text-strikethrough",
     "node-outside-zone",
+    "zone-overlap",
     "drawio-xml-error",
     "drawio-empty-graph",
     "drawio-missing-id",
@@ -205,7 +207,12 @@ def cmd_env(args: argparse.Namespace) -> int:
 # 2. PRE-COMPILE STATIC LINTER (upgraded tikz-validator)
 # =====================================================================
 
-COORD_RE = re.compile(r"\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)")
+COORD_RE = re.compile(r"(?<!\+)\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)")
+REL_OFFSET_RE = re.compile(r"\+\+?\s*\([^)]*\)")
+FIT_VAL_RE = re.compile(r"\bfit\s*=\s*(?:\{([^}]*)\}|((?:\s*\([^)]*\))+))")
+RAW_NUM_COORD_RE = re.compile(
+    r"(?<!\+)\(\s*-?\d+(?:\.\d+)?\s*(?:cm|pt|mm|in|em|ex)?\s*,\s*-?\d+(?:\.\d+)?"
+)
 NODE_AT_RE = re.compile(
     r"\\node\b(?:\s*\[([^\]]*)\])?\s*(?:\(([^)]*)\)\s*)?(?:\[([^\]]*)\]\s*)?at\s*\((-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\)"
 )
@@ -305,30 +312,35 @@ def lint_tex(filepath: Path) -> list[Issue]:
             issues.append(Issue("WARN", "drop-shadow", "检测到 drop shadow；默认顶会现代风格建议无阴影，保持画面清爽", line=ln))
 
         # Explicit coordinate micro-slope & direction reversal (outside scope/plot)
-        if scope_depth == 0 and "\\draw" in line and "plot" not in line and "controls" not in line:
+        # Skip TikZ relative offsets ++(dx,dy) / +(dx,dy) and calc offsets +(dx,dy)
+        if scope_depth == 0 and "\\draw" in line and "plot" not in line and "controls" not in line and "rectangle" not in line:
             if not ("node" in line and "--" not in line):
-                coords = [(float(m.group(1)), float(m.group(2))) for m in COORD_RE.finditer(line)]
-                if len(coords) >= 2:
-                    for j in range(len(coords) - 1):
-                        (x1, y1), (x2, y2) = coords[j], coords[j + 1]
-                        dx, dy = abs(x1 - x2), abs(y1 - y2)
-                        if dx > 0.05 and dy > 0.05 and not (dx > 2.0 and dy > 2.0):
-                            issues.append(Issue(
-                                "ERROR", "micro-slope",
-                                f"微斜线: ({x1},{y1})->({x2},{y2}) dx={dx:.2f} dy={dy:.2f}，应共享 x 或 y",
-                                line=ln,
-                            ))
-                if len(coords) >= 3 and ("arrow" in line.lower() or "stealth" in line.lower() or "->" in line):
-                    tx, ty = coords[-1]
-                    for j in range(1, len(coords) - 1):
-                        px, py = coords[j - 1]
-                        mx, my = coords[j]
-                        if abs(mx - px) < 0.05:
-                            if (py < ty and my > ty + 0.1) or (py > ty and my < ty - 0.1):
-                                issues.append(Issue("ERROR", "direction", f"方向反转: 中间点 y={my} 超越目标 y={ty}", line=ln))
-                        if abs(my - py) < 0.05:
-                            if (px < tx and mx > tx + 0.1) or (px > tx and mx < tx - 0.1):
-                                issues.append(Issue("ERROR", "direction", f"方向反转: 中间点 x={mx} 超越目标 x={tx}", line=ln))
+                clean_chunks = REL_OFFSET_RE.sub(" __REL__ ", line).split("__REL__")
+                for chunk in clean_chunks:
+                    if "--" not in chunk:
+                        continue
+                    coords = [(float(m.group(1)), float(m.group(2))) for m in COORD_RE.finditer(chunk)]
+                    if len(coords) >= 2:
+                        for j in range(len(coords) - 1):
+                            (x1, y1), (x2, y2) = coords[j], coords[j + 1]
+                            dx, dy = abs(x1 - x2), abs(y1 - y2)
+                            if dx > 0.05 and dy > 0.05 and not (dx > 2.0 and dy > 2.0):
+                                issues.append(Issue(
+                                    "ERROR", "micro-slope",
+                                    f"微斜线: ({x1},{y1})->({x2},{y2}) dx={dx:.2f} dy={dy:.2f}，应共享 x 或 y",
+                                    line=ln,
+                                ))
+                    if len(coords) >= 3 and ("arrow" in line.lower() or "stealth" in line.lower() or "->" in line):
+                        tx, ty = coords[-1]
+                        for j in range(1, len(coords) - 1):
+                            px, py = coords[j - 1]
+                            mx, my = coords[j]
+                            if abs(mx - px) < 0.05:
+                                if (py < ty and my > ty + 0.1) or (py > ty and my < ty - 0.1):
+                                    issues.append(Issue("ERROR", "direction", f"方向反转: 中间点 y={my} 超越目标 y={ty}", line=ln))
+                            if abs(my - py) < 0.05:
+                                if (px < tx and mx > tx + 0.1) or (px > tx and mx < tx - 0.1):
+                                    issues.append(Issue("ERROR", "direction", f"方向反转: 中间点 x={mx} 超越目标 x={tx}", line=ln))
 
         # Count raw macro absolute coordinates outside scopes/background
         if in_tikz and scope_depth == 0 and bg_depth == 0 and "\\foreach" not in line:
@@ -348,6 +360,18 @@ def lint_tex(filepath: Path) -> list[Issue]:
         # CJK node with rotate=
         if stmt.startswith("\\node") and "rotate=" in stmt and CJK_RE.search(stmt):
             issues.append(Issue("ERROR", "cjk-rotate", "含中文的 \\node 使用了 rotate=，XeLaTeX 会渲染成不可读色块；中文必须水平排版", line=ln))
+
+        # Raw numeric coordinates inside fit=... (crashes xelatex with extra } / PGF error)
+        if "fit=" in stmt or "fit =" in stmt:
+            for fm in FIT_VAL_RE.finditer(stmt):
+                fit_val = fm.group(1) if fm.group(1) is not None else (fm.group(2) or "")
+                mc = RAW_NUM_COORD_RE.search(fit_val)
+                if mc:
+                    issues.append(Issue(
+                        "ERROR", "fit-raw-coord",
+                        f"fit= 含裸数字坐标 {mc.group(0)}...)；fit= 只能传命名节点/坐标，先定义 \\coordinate (p) at (x,y); 再 fit=(p)",
+                        line=ln,
+                    ))
 
         # Straight single-segment \draw with rounded corners (causes ghost arcs)
         if stmt.startswith("\\draw") and "rounded corners" in stmt:
@@ -428,6 +452,8 @@ class BBox:
     label: str = ""
     block_no: int = -1
     line_no: int = -1
+    has_stroke: bool = False
+    is_white_fill: bool = False
 
     @property
     def width(self) -> float:
@@ -457,14 +483,35 @@ class Segment:
     closed: bool = False
     is_curve: bool = False
     is_box_border: bool = False
+    line_width: float = 0.0
 
     def length(self) -> float:
         return math.hypot(self.x1 - self.x0, self.y1 - self.y0)
 
 
+CMEX_FONT_PREFIXES = ("CMEX", "LMEX")
+
+
 def _is_math_font(font_name: str) -> bool:
     base = font_name.split("+")[-1].upper()
     return base.startswith(MATH_FONT_PREFIXES)
+
+
+def _is_cmex_font(font_name: str) -> bool:
+    base = font_name.split("+")[-1].upper()
+    return base.startswith(CMEX_FONT_PREFIXES)
+
+
+def _is_white_color(col: Any) -> bool:
+    if not col or not isinstance(col, (tuple, list)):
+        return False
+    if len(col) == 1:
+        return float(col[0]) >= 0.98
+    if len(col) == 3:
+        return all(float(c) >= 0.98 for c in col)
+    if len(col) == 4:
+        return all(float(c) <= 0.02 for c in col)
+    return False
 
 
 def _bbox_overlap(a: BBox, b: BBox) -> tuple[float, float]:
@@ -490,19 +537,99 @@ def _is_inside(inner: BBox, outer: BBox, margin: float = 0.0) -> bool:
 
 
 def _collapse_rects(rects: list[BBox]) -> list[BBox]:
-    """Deduplicate fill+stroke twins and drop-shadow twins."""
+    """Deduplicate fill+stroke twins and drop-shadow twins while merging stroke/white-fill flags."""
     uniq: list[BBox] = []
     for r in rects:
-        if any(
-            abs(r.width - u.width) < 3.0
-            and abs(r.height - u.height) < 3.0
-            and abs(r.cx - u.cx) <= 5.0
-            and abs(r.cy - u.cy) <= 5.0
-            for u in uniq
-        ):
-            continue
-        uniq.append(r)
+        merged = False
+        for u in uniq:
+            if (
+                abs(r.width - u.width) < 3.0
+                and abs(r.height - u.height) < 3.0
+                and abs(r.cx - u.cx) <= 5.0
+                and abs(r.cy - u.cy) <= 5.0
+            ):
+                u.has_stroke = u.has_stroke or r.has_stroke
+                u.is_white_fill = u.is_white_fill or r.is_white_fill
+                merged = True
+                break
+        if not merged:
+            uniq.append(BBox(
+                r.x0, r.top, r.x1, r.bottom,
+                label=r.label,
+                block_no=r.block_no,
+                line_no=r.line_no,
+                has_stroke=r.has_stroke,
+                is_white_fill=r.is_white_fill,
+            ))
     return uniq
+
+
+def _rect_text_label(
+    r: BBox,
+    words: list[BBox],
+    is_zone_box: bool = False,
+    exclude_rect: BBox | None = None,
+) -> str:
+    """Return a concise human-readable text snippet for a zone or node rect."""
+    def _excluded(w: BBox) -> bool:
+        if exclude_rect is None:
+            return False
+        return (
+            exclude_rect.x0 - 1.5 <= w.cx <= exclude_rect.x1 + 1.5
+            and exclude_rect.top - 1.5 <= w.cy <= exclude_rect.bottom + 1.5
+        )
+
+    def _join_line(seed: BBox, pool: list[BBox]) -> str:
+        same_ln = [
+            w for w in pool
+            if w.block_no == seed.block_no and w.line_no == seed.line_no
+            and w.x0 >= r.x0 - 8.0 and w.x1 <= r.x1 + 40.0
+            and not _excluded(w)
+        ]
+        same_ln.sort(key=lambda w: w.x0)
+        txt = " ".join(w.label for w in same_ln).strip()
+        if len(txt) > 26:
+            txt = txt[:25] + "…"
+        return txt
+
+    if is_zone_box:
+        pills = [
+            w for w in words
+            if len(w.label) >= 2
+            and not _excluded(w)
+            and r.x0 - 6.0 <= w.x0 <= r.x0 + min(r.width * 0.65, 140.0)
+            and r.top - 20.0 <= w.top <= r.top + 14.0
+            and w.bottom <= r.top + 24.0
+        ]
+        if pills:
+            pills.sort(key=lambda w: (0 if w.top <= r.top + 2.0 else 1, abs(w.top - r.top), w.x0))
+            txt = _join_line(pills[0], words)
+            if txt:
+                return txt
+        inside = [
+            w for w in words
+            if not _excluded(w)
+            and r.x0 - 1.0 <= w.cx <= r.x1 + 1.0 and r.top - 1.0 <= w.cy <= r.bottom + 1.0
+        ]
+        if inside:
+            meaningful = [w for w in inside if len(w.label) >= 3]
+            pool = meaningful if meaningful else inside
+            pool.sort(key=lambda w: (round(w.top / 4.0), w.x0))
+            txt = _join_line(pool[0], inside)
+            if txt:
+                return txt
+    else:
+        inside = [
+            w for w in words
+            if not _excluded(w)
+            and r.x0 - 1.5 <= w.cx <= r.x1 + 1.5 and r.top - 1.5 <= w.cy <= r.bottom + 1.5
+        ]
+        if inside:
+            inside.sort(key=lambda w: (round(w.top / 4.0), w.x0))
+            txt = _join_line(inside[0], inside)
+            if txt:
+                return txt
+    return f"rect[{r.x0:.0f},{r.top:.0f},{r.x1:.0f},{r.bottom:.0f}]"
 
 
 def _liang_barsky(seg: Segment, rect: BBox) -> tuple[float, float] | None:
@@ -675,6 +802,8 @@ def check_pdf(
     latin_sizes: Counter[float] = Counter()
     body_sizes_counter: Counter[float] = Counter()
     math_span_boxes: list[BBox] = []
+    cmex_span_boxes: list[BBox] = []
+    all_span_boxes: list[BBox] = []
     span_records: list[tuple[float, str, bool, int, BBox | None]] = []
     has_cjk_text = False
     line_boxes: list[BBox] = []
@@ -696,12 +825,16 @@ def check_pdf(
                 sz = round(float(s.get("size", 0.0)), 1)
                 font_name = str(s.get("font", ""))
                 is_math = _is_math_font(font_name)
+                is_cmex = _is_cmex_font(font_name)
                 sbox: BBox | None = None
                 if "bbox" in s:
                     sx0, sy0, sx1, sy1 = s["bbox"]
                     sbox = BBox(float(sx0), float(sy0), float(sx1), float(sy1))
+                    all_span_boxes.append(sbox)
                     if is_math:
                         math_span_boxes.append(sbox)
+                    if is_cmex:
+                        cmex_span_boxes.append(sbox)
                 cjk_cnt = len(CJK_RE.findall(txt))
                 span_records.append((sz, txt, is_math, cjk_cnt, sbox))
 
@@ -774,6 +907,11 @@ def check_pdf(
     rects_filled: list[BBox] = []
     rects_filled_pids: list[int] = []
     rects_stroke: list[BBox] = []
+    path_geo_closed: set[int] = set()
+    path_has_orth: set[int] = set()
+    path_line_count: Counter[int] = Counter()
+    path_endpoints: dict[int, tuple[tuple[float, float], tuple[float, float]]] = {}
+    arrow_centers: list[tuple[float, float]] = []
 
     for pid, d in enumerate(drawings):
         dashes = d.get("dashes")
@@ -781,8 +919,12 @@ def check_pdf(
         is_closed = bool(d.get("closePath"))
         fill = d.get("fill")
         stroke = d.get("color")
+        has_st = stroke is not None
+        is_white = _is_white_color(fill)
+        lw = float(d.get("width") or 0.0)
         path_xs: list[float] = []
         path_ys: list[float] = []
+        path_seq_pts: list[tuple[float, float]] = []
         has_re = False
         has_l = False
         d_rect = d.get("rect")
@@ -790,13 +932,25 @@ def check_pdf(
             d_rect is not None and d_rect.width >= 16.0 and d_rect.height >= 10.0
             and not (d_rect.width > page_w_pt * 0.96 and d_rect.height > page_h_pt * 0.96)
         )
+        if fill is not None and d_rect is not None:
+            if (
+                1.5 <= d_rect.width <= 12.0
+                and 1.5 <= d_rect.height <= 12.0
+                and max(d_rect.width, d_rect.height) >= 2.0
+                and any(it[0] == "l" for it in d.get("items", []))
+            ):
+                arrow_centers.append(((float(d_rect.x0) + float(d_rect.x1)) / 2.0, (float(d_rect.y0) + float(d_rect.y1)) / 2.0))
 
         for it in d.get("items", []):
             op = it[0]
             if op == "l":
                 has_l = True
                 p1, p2 = it[1], it[2]
+                path_seq_pts.extend([(p1.x, p1.y), (p2.x, p2.y)])
                 if stroke is not None:
+                    path_line_count[pid] += 1
+                    if abs(p2.x - p1.x) < 1.5 or abs(p2.y - p1.y) < 1.5:
+                        path_has_orth.add(pid)
                     on_box_edge = False
                     if is_2d_box_path and d_rect is not None:
                         if abs(p2.y - p1.y) < 1.5:
@@ -807,23 +961,24 @@ def check_pdf(
                             sx_e = (p1.x + p2.x) / 2.0
                             if min(abs(sx_e - d_rect.x0), abs(sx_e - d_rect.x1)) <= 2.0 and abs(p2.y - p1.y) >= d_rect.height * 0.50:
                                 on_box_edge = True
-                    segments.append(Segment(p1.x, p1.y, p2.x, p2.y, dashed=is_dashed, path_id=pid, closed=is_closed, is_box_border=on_box_edge))
+                    segments.append(Segment(p1.x, p1.y, p2.x, p2.y, dashed=is_dashed, path_id=pid, closed=is_closed, is_box_border=on_box_edge, line_width=lw))
                 path_xs.extend([p1.x, p2.x])
                 path_ys.extend([p1.y, p2.y])
             elif op == "c":
                 pts = [it[1], it[2], it[3], it[4]] if len(it) > 4 else list(it[1:])
                 if pts:
+                    path_seq_pts.extend([(pts[0].x, pts[0].y), (pts[-1].x, pts[-1].y)])
                     xs = [p.x for p in pts]
                     ys = [p.y for p in pts]
                     path_xs.extend(xs)
                     path_ys.extend(ys)
                     if stroke is not None:
                         for k in range(len(pts) - 1):
-                            segments.append(Segment(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y, dashed=is_dashed, path_id=pid, closed=is_closed, is_curve=True))
+                            segments.append(Segment(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y, dashed=is_dashed, path_id=pid, closed=is_closed, is_curve=True, line_width=lw))
             elif op == "re":
                 has_re = True
                 r = it[1]
-                bb = BBox(float(r.x0), float(r.y0), float(r.x1), float(r.y1), label="rect")
+                bb = BBox(float(r.x0), float(r.y0), float(r.x1), float(r.y1), label="rect", has_stroke=has_st, is_white_fill=is_white)
                 if fill is not None:
                     rects_filled.append(bb)
                     rects_filled_pids.append(pid)
@@ -831,6 +986,11 @@ def check_pdf(
                     rects_stroke.append(bb)
                 path_xs.extend([r.x0, r.x1])
                 path_ys.extend([r.y0, r.y1])
+
+        if len(path_seq_pts) >= 2:
+            path_endpoints[pid] = (path_seq_pts[0], path_seq_pts[-1])
+            if len(path_seq_pts) >= 4 and abs(path_seq_pts[0][0] - path_seq_pts[-1][0]) < 1.5 and abs(path_seq_pts[0][1] - path_seq_pts[-1][1]) < 1.5:
+                path_geo_closed.add(pid)
 
         if not has_re and path_xs and path_ys:
             x0, x1 = min(path_xs), max(path_xs)
@@ -840,7 +1000,7 @@ def check_pdf(
             if w >= 4 and h >= 4 and not is_page_bg:
                 is_rect_like, rect_label = _is_axis_aligned_rect_path(d.get("items", []), float(x0), float(y0), float(x1), float(y1))
                 if is_rect_like:
-                    bb = BBox(float(x0), float(y0), float(x1), float(y1), label=rect_label)
+                    bb = BBox(float(x0), float(y0), float(x1), float(y1), label=rect_label, has_stroke=has_st, is_white_fill=is_white)
                     if fill is not None:
                         rects_filled.append(bb)
                         rects_filled_pids.append(pid)
@@ -849,17 +1009,42 @@ def check_pdf(
 
     doc.close()
 
+    path_has_arrow: set[int] = set()
+    for pid, (ep0, ep1) in path_endpoints.items():
+        for ep in (ep0, ep1):
+            if any(abs(ep[0] - ax) <= 6.0 and abs(ep[1] - ay) <= 6.0 for ax, ay in arrow_centers):
+                path_has_arrow.add(pid)
+                break
+
     all_rects = _collapse_rects(rects_filled + rects_stroke)
 
     # --- 3.4 Check 1: text-overlap (ERROR) ---
     math_accents = {"˜", "ˆ", "¯", "˙", "¨", "˘", "ˇ", "˚", "~", "^", "√", "′", "⊤", "→", "←", "↓", "↑", "⃗"}
     accent_edge_chars = {"˜", "ˆ", "¯", "˙", "¨", "˘", "ˇ", "˚", "~", "^", "′", "⃗"}
 
-    def _overlaps_math_span(box: BBox) -> bool:
-        for ms in math_span_boxes:
+    def _overlaps_boxes(box: BBox, boxes: list[BBox]) -> bool:
+        for ms in boxes:
             mox, moy = _bbox_overlap(box, ms)
             if mox > 0.2 and moy > 0.2:
                 return True
+        return False
+
+    def _overlaps_math_span(box: BBox) -> bool:
+        return _overlaps_boxes(box, math_span_boxes)
+
+    def _has_real_span_overlap(a: BBox, b: BBox) -> bool:
+        """Check whether individual non-empty spans inside word AABBs a and b actually collide."""
+        a_sp = [sb for sb in all_span_boxes if _bbox_overlap(a, sb)[0] > 0.5 and _bbox_overlap(a, sb)[1] > 0.5]
+        b_sp = [sb for sb in all_span_boxes if _bbox_overlap(b, sb)[0] > 0.5 and _bbox_overlap(b, sb)[1] > 0.5]
+        if not a_sp or not b_sp:
+            return True
+        for sa in a_sp:
+            for sb in b_sp:
+                if sa is sb:
+                    continue
+                sox, soy = _bbox_overlap(sa, sb)
+                if sox > 1.0 and soy > 1.0:
+                    return True
         return False
 
     def _is_glued_accent_pair(glued: BBox, base: BBox, ov_x: float) -> bool:
@@ -903,10 +1088,17 @@ def check_pdf(
                     continue
                 if same_block and ("√" in a.label or "√" in b.label) and min(a.height, b.height) < 10.0:
                     continue
-                # Multi-char math subscripts/superscripts (e.g. p_{i+1}^{\downarrow}, q_{i-1}^{\uparrow})
+                # Same-block CMEX extensible pieces (\displaystyle \sqrt / tall delimiters) and \sum/\int limit adjacency
+                a_cmex = _overlaps_boxes(a, cmex_span_boxes)
+                b_cmex = _overlaps_boxes(b, cmex_span_boxes)
+                if same_block and a_cmex and b_cmex:
+                    continue
+                if same_block and (a_cmex or b_cmex) and min(a.height, b.height) <= 6.5 and not (CJK_RE.search(a.label) or CJK_RE.search(b.label)):
+                    continue
+                # Multi-char math subscripts/superscripts (require same_block so cross-node collisions like $t_{\mathrm{pred}}$ vs 0.6 are caught)
                 inter_box = BBox(max(a.x0, b.x0), max(a.top, b.top), min(a.x1, b.x1), min(a.bottom, b.bottom))
                 is_math_ov = _overlaps_math_span(inter_box)
-                if is_math_ov:
+                if same_block and is_math_ov:
                     for sub, host in ((a, b), (b, a)):
                         if (sub.height <= 6.2 and sub.width <= 28.0 and len(sub.label) <= 10
                                 and not CJK_RE.search(sub.label)
@@ -916,17 +1108,21 @@ def check_pdf(
                         sub = None
                     if sub is not None:
                         continue
-                # Filter intra-line math/kerning tight adjacency
+                # Exempt PyMuPDF word-AABB empty-corner union artifacts in math (e.g. \sum_{i=1}^N, \}_{k=1}^3)
+                # where word boxes overlap but individual non-empty glyph spans do not collide
+                if _overlaps_math_span(a) and _overlaps_math_span(b) and not _has_real_span_overlap(a, b):
+                    continue
+                # Filter intra-line math/kerning tight adjacency (require same_block)
                 y_share = min(a.bottom, b.bottom) - max(a.top, b.top)
                 y_min_h = min(a.height, b.height)
-                if y_min_h > 0 and y_share / y_min_h >= 0.85 and ox < 2.2:
+                if same_block and y_min_h > 0 and y_share / y_min_h >= 0.85 and ox < 2.2:
                     continue
-                if is_math_ov and y_min_h > 0 and y_share / y_min_h >= 0.70 and ox <= 5.5 and ox < min(a.width, b.width) * 0.45:
+                if same_block and is_math_ov and y_min_h > 0 and y_share / y_min_h >= 0.70 and ox <= 5.5 and ox < min(a.width, b.width) * 0.45:
                     continue
                 if same_block and a.line_no == b.line_no and ox < 3.0:
                     continue
                 iou = _bbox_iou(a, b)
-                if iou > 0.04 and ox > 1.2 and oy > 1.2:
+                if iou > 0.04 and ox > 1.0 and oy > 1.0:
                     key = (min(a.label, b.label), max(a.label, b.label))
                     if key not in seen_text_pairs:
                         seen_text_pairs.add(key)
@@ -993,6 +1189,15 @@ def check_pdf(
                     continue
                 if _seg_is_rect_edge(sy, sx0, sx1, all_rects, horizontal=True):
                     continue
+                # Exempt thin solid LaTeX math rules (radical vinculum \sqrt{...}, \overline{...})
+                if not s.dashed and 0.0 < s.line_width <= 0.65 and (sx1 - sx0) <= 150.0:
+                    if any(
+                        abs(sx0 - cx.x1) <= 3.0 and (cx.top - 3.0 <= sy <= cx.bottom + 3.0)
+                        for cx in cmex_span_boxes
+                    ):
+                        continue
+                    if _overlaps_math_span(w) and sy <= w.top + 3.5:
+                        continue
                 tag = "虚线" if s.dashed else "线"
                 issues.append(Issue(
                     "ERROR", "text-strikethrough",
@@ -1172,6 +1377,29 @@ def check_pdf(
             )
             is_zone.append(cnt >= 2)
         if any(is_zone):
+            # --- 3.9a Sibling zone-overlap (HARD ERROR) ---
+            zone_indices = [i for i, flag in enumerate(is_zone) if flag]
+            seen_zov: set[tuple[int, int]] = set()
+            for zi in range(len(zone_indices)):
+                ia = zone_indices[zi]
+                za = zrects[ia]
+                for zj in range(zi + 1, len(zone_indices)):
+                    ib = zone_indices[zj]
+                    zb = zrects[ib]
+                    if _is_inside(za, zb, margin=2.0) or _is_inside(zb, za, margin=2.0):
+                        continue
+                    ox, oy = _bbox_overlap(za, zb)
+                    if ox > 4.0 and oy > 4.0:
+                        if (ia, ib) in seen_zov:
+                            continue
+                        seen_zov.add((ia, ib))
+                        la = _rect_text_label(za, words, is_zone_box=True)
+                        lb = _rect_text_label(zb, words, is_zone_box=True)
+                        issues.append(Issue(
+                            "ERROR", "zone-overlap",
+                            f'分区框重叠: "{la}" 与 "{lb}" (重叠 {ox:.1f}×{oy:.1f}pt)；改用 positioning right=of / below=of 并预留 ≥0.7cm 分区走廊',
+                        ))
+
             for j, ch in enumerate(zrects):
                 if is_zone[j] or ch.label == "curve-path" or (ch.width < 6 and ch.height < 6):
                     continue
@@ -1248,9 +1476,17 @@ def check_pdf(
                     mx = max(v for _, v in overs)
                     lvl = "ERROR" if mx > err_pt else "WARN"
                     desc = ", ".join(f"{s}溢出 {v:.1f}pt" for s, v in overs)
+                    ch_lbl = _rect_text_label(ch, words, is_zone_box=False)
+                    parent_lbl = _rect_text_label(parent, words, is_zone_box=True, exclude_rect=ch)
+                    is_adj_pill = (ch.height <= 22.0 and ch.cy > parent.cy)
+                    hint = (
+                        "若为下方相邻 zone 标题胶囊，请加大上下 zone 间距 ≥0.7cm"
+                        if is_adj_pill
+                        else "请将该子框纳入 fit= 或扩宽所属 zone"
+                    )
                     issues.append(Issue(
                         lvl, "node-outside-zone",
-                        f"子框超出所属 zone: rect[{ch.x0:.0f},{ch.top:.0f},{ch.x1:.0f},{ch.bottom:.0f}] {desc}",
+                        f'子框 "{ch_lbl}" 超出所属 zone "{parent_lbl}" ({desc}；{hint})',
                     ))
 
     # --- 3.10 Check 7: line-crossing & accidental tilted connectors (WARN; relaxed under --geometry) ---
@@ -1271,7 +1507,24 @@ def check_pdf(
         if crossings > 0:
             issues.append(Issue("WARN", "line-crossing", f"检测到 {crossings} 处非边框连线交叉，确认是否可避免"))
 
-        # Accidental slightly-tilted open connector arrows (skip closed polygons & Bezier curves like cylinder arcs)
+        # Accidental slightly-tilted open connector arrows & steep non-orthogonal open arrow stubs
+        # (skip closed polygons, Bezier curves, and local micro-plot / chart containers)
+        microplot_rects = [
+            r for r in rects_filled
+            if 16.0 <= r.width <= 135.0 and 10.0 <= r.height <= 95.0
+        ]
+
+        def _in_microplot(seg: Segment) -> bool:
+            for r in microplot_rects:
+                if (
+                    r.x0 - 1.5 <= seg.x0 <= r.x1 + 1.5
+                    and r.top - 1.5 <= seg.y0 <= r.bottom + 1.5
+                    and r.x0 - 1.5 <= seg.x1 <= r.x1 + 1.5
+                    and r.top - 1.5 <= seg.y1 <= r.bottom + 1.5
+                ):
+                    return True
+            return False
+
         tilted_seen: set[tuple[int, int]] = set()
         for s in long_segs:
             if s.closed or s.is_curve or s.length() < 22.0:
@@ -1287,9 +1540,26 @@ def check_pdf(
                         f"疑似歪斜连线: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt，请对齐节点或改用正交 L/Z 路由",
                     ))
 
+        for s in segments:
+            if s.closed or s.is_curve or s.is_box_border or s.path_id in path_geo_closed:
+                continue
+            if s.path_id not in path_has_arrow or s.path_id not in path_has_orth:
+                continue
+            dx, dy = abs(s.x1 - s.x0), abs(s.y1 - s.y0)
+            lo = min(dx, dy)
+            if lo >= 3.0 and s.length() >= 8.0 and not _in_microplot(s):
+                key = (round((s.x0 + s.x1) / 20), round((s.y0 + s.y1) / 20))
+                if key not in tilted_seen:
+                    tilted_seen.add(key)
+                    issues.append(Issue(
+                        "WARN", "tilted-connector",
+                        f"疑似斜向短接连线: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt，请对齐锚点或改用正交 |- / -| 路由",
+                    ))
+
     # Text colliding with box/zone border lines (catches labels sliced by vertical or horizontal borders,
     # while respecting opaque fill=white label boxes painted over earlier lines via cover_pid)
     border_clash_seen: set[str] = set()
+    cjk_trail_punct = "：，。）】》、；"
     for w in words:
         if w.width < 10.0 or w.height < 5.0 or w.label in border_clash_seen:
             continue
@@ -1298,13 +1568,15 @@ def check_pdf(
             if ((r.width < 220 and r.height < 110) or (r.height < 45 and r.width < 450)) and _is_inside(w, r, margin=1.5):
                 if rpid > cover_pid:
                     cover_pid = rpid
+        x_inset_l = 1.0
+        x_inset_r = 2.5 if (w.label and w.label[-1] in cjk_trail_punct) else 1.0
         for s in segments:
             if s.path_id >= 0 and cover_pid > s.path_id:
                 continue  # line is occluded underneath an opaque box holding the word
             if abs(s.x1 - s.x0) < 1.5 and s.length() >= max(20.0, w.height * 2.2):
                 sx = (s.x0 + s.x1) / 2.0
                 sy0, sy1 = min(s.y0, s.y1), max(s.y0, s.y1)
-                if w.x0 + 2.5 < sx < w.x1 - 2.5 and sy0 < w.cy < sy1:
+                if w.x0 + x_inset_l < sx < w.x1 - x_inset_r and sy0 < w.cy < sy1:
                     border_clash_seen.add(w.label)
                     issues.append(Issue(
                         "WARN", "text-border-clash",
@@ -1330,6 +1602,9 @@ def check_pdf(
         best_area = float("inf")
         for r in container_rects:
             if r.width > 180 or r.height > 90:
+                continue
+            # Skip stroke-less pure-white label masks (fill=white, inner sep=1.5pt over lines)
+            if not r.has_stroke and r.is_white_fill and r.height < 22.0:
                 continue
             if r.x0 <= lb.cx <= r.x1 and r.top <= lb.cy <= r.bottom:
                 area = r.width * r.height

@@ -24,9 +24,9 @@ Works across **Claude Code, Antigravity, Codex, Cursor, and GPT** agents with na
 |:---:|:---:|:---:|
 | ![zk_bridgepay](examples/17_zk_bridgepay.png) | ![medvault_tee](examples/19_medvault_tee.png) | ![curatelm_pipeline](examples/20_curatelm_pipeline.png) |
 
-| Riemannian Gradient Descent & Vector Transport (Minimal 3D Math Original, [`.tex`](examples/21_riemannian_manifold.tex)) | ZKP Privacy-Preserving Crowdsensing Comparison (Reference Remake, [`.tex`](examples/02_comparison.tex)) |
-|:---:|:---:|
-| ![riemannian_manifold](examples/21_riemannian_manifold.png) | ![comparison](examples/02_comparison.png) |
+| Riemannian Gradient Descent & Vector Transport (Minimal 3D Math Original, [`.tex`](examples/21_riemannian_manifold.tex)) | AuthMesh Zero-Trust Protocol Sequence (EN Sequence, [`.tex`](examples/22_authmesh_seq.tex)) | ZKP Privacy-Preserving Crowdsensing Comparison (ZH Comparison, [`.tex`](examples/02_comparison.tex)) |
+|:---:|:---:|:---:|
+| ![riemannian_manifold](examples/21_riemannian_manifold.png) | ![authmesh_seq](examples/22_authmesh_seq.png) | ![comparison](examples/02_comparison.png) |
 
 | Urban Low-Altitude UAV Swarm Roadmap (Portrait draw.io Mode F, [`.drawio`](examples/18_low_altitude_roadmap.drawio)) | Multi-Engine Cyber Threat Detection Framework (Landscape draw.io Mode D, [`.drawio`](examples/04_sidebar_center.drawio)) |
 |:---:|:---:|
