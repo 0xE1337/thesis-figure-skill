@@ -1,11 +1,11 @@
-# TikZ 黄金骨架库（A–G）
+# TikZ 黄金骨架库（A–H）
 
 > **何时加载**：模板复用选型，或需要参考整图级按构造布局、内嵌微图（热力图 / 柱图 / 折线图 / 雷达图 / 表格）与中英文排版范本时读取。
-> 所有 7 套骨架均统一采用 **经典 draw.io 温润低饱和学术色板 + 按构造布局 + 跨平台静态无衬线字体栈 + 标准正交箭头宏 + 零阴影**，且全部通过自动化回归测试。
+> 所有 8 套骨架均统一采用 **经典 draw.io 温润低饱和学术色板 + 按构造布局 + 跨平台静态无衬线字体栈 + 标准正交箭头宏 + 零阴影**，且全部通过自动化回归测试。
 
 ---
 
-## 完整 Figure 骨架选型表（A–G）
+## 完整 Figure 骨架选型表（A–H）
 
 | 文件 | 原型 | 语言标杆 | 内含微图与特征 | 适用场景 | 预览 |
 |---|---|---|---|---|---|
@@ -16,6 +16,7 @@
 | `example-skeleton-E-multimodal-fusion.tex` ⭐ | **E: 多模态融合 + 反馈闭环** | **中文标杆 #1** | 跨模态热力图 + SHAP 横柱图 + AUC 消融柱图 + U 型闭环 | 多模态融合、可解释 AI、医疗/工业多阶段总图 | ![example-E](previews/example-skeleton-E-multimodal-fusion.png) |
 | `example-skeleton-F-multiphase-multisub.tex` | **F: 4 阶段多子模块协议** | 英文顶会 | 分阶段子模块堆栈 + 份额矩阵 + 开销柱图 | MPC、零知识证明、门限签名等多参与方协议 | ![example-F](previews/example-skeleton-F-multiphase-multisub.png) |
 | `example-skeleton-G-federated-vertical.tex` ⭐ | **G: 3 层纵向 + 并行实例** | **中文标杆 #2** | 传感器正交树状汇聚 + 双向零交叉轨 + MAE/RMSE 柱图 | 端-边-云协同、联邦学习、1 中心 + N 并行架构 | ![example-G](previews/example-skeleton-G-federated-vertical.png) |
+| `example-skeleton-H-multiagent-debate.tex` ⭐ | **H: 双环记忆 + 三角博弈 + 双轨闭环** | **中文标杆 #3** | 同心双环语义图谱 + 三角黑板博弈 + 4 轴雷达 + 双曲线效费比 | 多智能体推理、自主反思/记忆演化、Agent 闭环系统总图 | ![example-H](previews/example-skeleton-H-multiagent-debate.png) |
 
 ## 复用骨架 3 条纪律
 

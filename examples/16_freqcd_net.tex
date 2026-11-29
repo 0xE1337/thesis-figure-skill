@@ -1,0 +1,453 @@
+% 核心结论：FreqCD-Net 通过左栏 FFT 频空解耦与交叉门控提取干净多尺度差异特征，经跨栏四尺度桥接驱动右栏双向特征蒸馏与边缘细化，有效抑制伪变化并提升遥感变化检测精度（F1=91.8%，提升 +3.6%）。
+% 图原型与档位：A双栏对称架构（模板复用自 example-skeleton-A-dualcolumn.tex） | 复杂 | 目标印刷宽 15.5cm
+% 证据层级：Hero（5秒视觉锚点）= FFT 频域高/低通解耦模块与双向跨尺度特征蒸馏解码器；支撑 = 孪生 Swin-Tiny 编码器、空间-频域交叉门控、边缘细化监督微图、像素级结果指标卡及配置消融卡
+% 删除测试：任一内嵌微图（二维频谱径向滤波、二值掩码/边界热力、像素级输出与 F1/IoU 指标卡）及参数卡各回答唯一问题，删去均会丢失不可推回信息，无冗余底部流水线总结条。
+
+\documentclass[tikz,border=16pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
+
+% --- Official draw.io Classic Palette + Clear Data-Viz Colors ---
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+\definecolor{vizBlue}{HTML}{3B82F6}       \definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizAmber}{HTML}{F59E0B}      \definecolor{vizRose}{HTML}{EF4444}
+\definecolor{heatLo}{HTML}{DBEAFE}        \definecolor{heatHi}{HTML}{3B82F6}
+\definecolor{maskLo}{HTML}{EDE9FE}        \definecolor{maskHi}{HTML}{6D28D9}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Layout Rhythm (Single Source of Truth) ---
+\newlength{\colw}\setlength{\colw}{6.2cm}
+\def\colsep{3.0cm}
+
+\tikzset{
+  every node/.style={font=\sffamily\footnotesize, text=inkMain},
+  block/.style={
+    rectangle, rounded corners=4pt, align=center,
+    text width=\colw - 0.45cm, minimum width=\colw, minimum height=0.72cm,
+    inner xsep=6pt, inner ysep=5pt, line width=0.85pt, text=inkMain,
+  },
+  subbox/.style={
+    rectangle, rounded corners=3pt, align=center,
+    inner xsep=5pt, inner ysep=4pt, line width=0.65pt,
+    font=\sffamily\scriptsize, fill=white, text=inkMain,
+  },
+  scalechip/.style={
+    rectangle, rounded corners=2.5pt, align=center,
+    inner xsep=4pt, inner ysep=2.2pt, line width=0.6pt,
+    font=\sffamily\scriptsize, fill=white, text=inkMain,
+  },
+  zone_pill/.style={
+    rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=3pt,
+    font=\sffamily\scriptsize\bfseries, line width=0.65pt, align=center,
+  },
+  % Canonical arrows (from tikz-template.tex)
+  arrow/.style={
+    -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+  },
+  arrow short/.style={
+    -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+    line width=0.85pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+  },
+  biarrow/.style={
+    {Stealth[length=4.2pt 1.1, width'=0pt 0.58]}-{Stealth[length=4.2pt 1.1, width'=0pt 0.58]},
+    line width=0.85pt, shorten >=1.5pt, shorten <=1.5pt, color=acaPurpleLine!80!black,
+  },
+  bridge/.style={
+    arrow, line width=0.95pt, rounded corners=5pt, color=acaPurpleLine!90!black,
+  },
+  residual/.style={
+    -{Stealth[length=4.2pt 1.2, width'=0pt 0.58]},
+    line width=0.85pt, densely dashed, rounded corners=5pt,
+    shorten >=2pt, color=acaGreenLine!90!black,
+  },
+  skipblue/.style={
+    -{Stealth[length=4.2pt 1.2, width'=0pt 0.58]},
+    line width=0.85pt, densely dashed, rounded corners=5pt,
+    shorten >=2pt, color=acaBlueLine!90!black,
+  },
+  fan_trunk/.style={line width=0.85pt, color=acaPurpleLine!80!black},
+  fan_stub/.style={
+    -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+    line width=0.85pt, shorten >=1pt, shorten <=0pt, color=acaPurpleLine!80!black,
+  },
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% =====================================================================
+% LEFT COLUMN — 双时相编码与频空解耦分支 (bottom-up chain)
+% =====================================================================
+\node[block, fill=acaGreyFill, draw=acaGreyLine!80, minimum height=0.92cm] (enc_in) at (0,0)
+  {\textbf{输入双时相遥感影像对}\\[2pt]
+   {\scriptsize $(I_{T_1},\, I_{T_2}) \in \mathbb{R}^{3\times 512\times 512}$}};
+
+% Stage L1: Siamese Shared Backbone (Swin-Tiny, 4 scales)
+\node[block, fill=acaTealFill, draw=acaTealLine, minimum height=1.95cm,
+      above=0.82cm of enc_in] (enc_swin) {};
+\node[font=\sffamily\small\bfseries, text=acaTealLine!65!black, anchor=north]
+  at ($(enc_swin.north)+(0,-0.12)$) {孪生共享骨干编码器（Swin-Tiny）};
+\begin{scope}[shift={($(enc_swin.center)+(0,-0.16)$)}]
+  % Twin sharing row
+  \node[scalechip, draw=acaTealLine!80, minimum width=1.50cm] (swin_t1) at (-1.75, 0.28) {时相 $T_1$ 分支};
+  \node[scalechip, draw=acaTealLine!80, minimum width=1.50cm] (swin_t2) at (1.75, 0.28) {时相 $T_2$ 分支};
+  \draw[biarrow, color=acaTealLine!70!black] (swin_t1.east) -- (swin_t2.west)
+    node[midway, fill=acaTealFill, inner sep=2pt, font=\sffamily\scriptsize\bfseries, text=acaTealLine!65!black] {共享权重};
+  % 4-scale feature extraction chips
+  \node[scalechip, draw=acaTealLine!70, minimum width=1.22cm] at (-2.13, -0.40) {$F_1\,(1/4)$};
+  \node[scalechip, draw=acaTealLine!70, minimum width=1.22cm] at (-0.71, -0.40) {$F_2\,(1/8)$};
+  \node[scalechip, draw=acaTealLine!70, minimum width=1.22cm] at (0.71, -0.40) {$F_3\,(1/16)$};
+  \node[scalechip, draw=acaTealLine!70, minimum width=1.22cm] at (2.13, -0.40) {$F_4\,(1/32)$};
+\end{scope}
+
+% Stage L2: FFT High/Low-Pass Decoupling Module (Left Hero)
+\node[block, fill=acaBlueFill, draw=acaBlueLine, line width=1.3pt,
+      minimum height=4.40cm, above=0.55cm of enc_swin] (enc_fft) {};
+\node[font=\sffamily\small\bfseries, text=acaBlueLine!65!black, anchor=north]
+  at ($(enc_fft.north)+(0,-0.14)$) {FFT 频域高/低通解耦模块};
+\begin{scope}[shift={($(enc_fft.center)+(0,-0.16)$)}]
+  % Left micro-diagram: 7x7 2D centered FFT spectrum + radial cutoff r_0=0.25
+  \begin{scope}[shift={(-2.80,-0.48)}]
+    \def\cs{0.25}
+    \foreach \r in {0,...,6}\foreach \c in {0,...,6}{
+      \pgfmathsetmacro\dx{\c-3}
+      \pgfmathsetmacro\dy{\r-3}
+      \pgfmathsetmacro\dist{sqrt(\dx*\dx+\dy*\dy)}
+      \pgfmathtruncatemacro\inlow{\dist<=1.55 ? 1 : 0}
+      \ifnum\inlow=1
+        \pgfmathtruncatemacro\v{int(92 - \dist*24)}
+        \fill[maskHi!\v!maskLo] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+      \else
+        \pgfmathtruncatemacro\onaxis{(\c==3 || \r==3) ? 1 : 0}
+        \ifnum\onaxis=1
+          \pgfmathtruncatemacro\vh{int(max(32, 82 - \dist*12))}
+        \else
+          \pgfmathtruncatemacro\vh{int(max(16, 62 - \dist*11))}
+        \fi
+        \fill[heatHi!\vh!heatLo] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+      \fi
+    }
+    % Spectrum frame, non-crossing radial ticks, and radial cutoff circle r_0 = 0.25
+    \draw[acaBlueLine!80, line width=0.55pt] (0,0) rectangle ({7*\cs},{7*\cs});
+    \draw[white, line width=0.5pt] (0,{3.5*\cs}) -- ({1.75*\cs},{3.5*\cs});
+    \draw[white, line width=0.5pt] ({5.25*\cs},{3.5*\cs}) -- ({7*\cs},{3.5*\cs});
+    \draw[white, line width=0.5pt] ({3.5*\cs},0) -- ({3.5*\cs},{1.75*\cs});
+    \draw[white, line width=0.5pt] ({3.5*\cs},{5.25*\cs}) -- ({3.5*\cs},{7*\cs});
+    \draw[vizAmber!95!black, line width=1.1pt, densely dashed] ({3.5*\cs},{3.5*\cs}) circle ({1.75*\cs});
+    % Compact caption & well-spaced color legend below spectrum
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at ({3.5*\cs},-0.08) {二维频谱 ($r_0{=}0.25$)};
+    \fill[maskHi!78!maskLo, draw=acaPurpleLine, line width=0.35pt] (0.06,-0.74) rectangle ++(0.20,0.16);
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=west, inner sep=1pt] at (0.31,-0.66) {低通 $M_L$};
+    \fill[heatHi!72!heatLo, draw=acaBlueLine, line width=0.35pt] (0.06,-1.06) rectangle ++(0.20,0.16);
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=west, inner sep=1pt] at (0.31,-0.98) {高通 $M_H$};
+  \end{scope}
+
+  % Right: Frequency decoupling formulas & single-line chips (relative positioning -> zero overlap)
+  \node[subbox, draw=acaBlueLine!75, text width=3.02cm, anchor=north] (fft_eq) at (1.24, 1.28)
+    {$F_H = \mathcal{F}^{-1}\!\big(M_H \odot \mathcal{F}(F_i)\big)$\\[4pt]
+     $F_L = \mathcal{F}^{-1}\!\big(M_L \odot \mathcal{F}(F_i)\big)$\\[3pt]
+     {\scriptsize\color{inkSub} $M_H = 1 - M_L(r_0)$}};
+  \node[subbox, draw=vizBlue!85!black, text width=3.02cm, below=0.22cm of fft_eq] (fft_fh)
+    {\textbf{$F_H$ 高频}：边缘与结构变化};
+  \node[subbox, draw=vizPurple!85!black, text width=3.02cm, below=0.18cm of fft_fh] (fft_fl)
+    {\textbf{$F_L$ 低频}：光照季节伪变化};
+\end{scope}
+
+% Stage L3: Spatial-Frequency Cross-Gated Attention
+\node[block, fill=acaOrangeFill, draw=acaOrangeLine, minimum height=2.20cm,
+      above=0.55cm of enc_fft] (enc_gate) {};
+\node[font=\sffamily\small\bfseries, text=acaOrangeLine!75!black, anchor=north]
+  at ($(enc_gate.north)+(0,-0.12)$) {空间-频域交叉门控注意力};
+\node[subbox, draw=acaOrangeLine!75, text width=5.40cm, anchor=center]
+  at ($(enc_gate.center)+(0,-0.02)$)
+  {$G_i = \sigma\!\big(\mathrm{Conv}([\Delta F_{S,i},\, \Delta F_{H,i},\, \Delta F_{L,i}])\big)$\\[3pt]
+   $D_i = G_i \odot \Delta F_{H,i} + (1 - G_i) \odot \Delta F_{S,i}$};
+\node[font=\sffamily\scriptsize, text=inkSub, anchor=south]
+  at ($(enc_gate.south)+(0,0.08)$) {低频判别抑制伪变化，门控融合空间与高频特征};
+
+% Stage L4: Multi-Scale Clean Difference Feature Pyramid D_1..D_4 (generous height for all 4 chips)
+\node[block, fill=acaPurpleFill!80, draw=acaPurpleLine, minimum height=2.85cm,
+      above=0.55cm of enc_gate] (enc_pyr) {};
+\node[font=\sffamily\small\bfseries, text=acaPurpleLine!65!black, anchor=north]
+  (enc_pyr_t) at ($(enc_pyr.north)+(0,-0.14)$) {多尺度差异特征输出（$D_1 \dots D_4$）};
+\node[scalechip, draw=acaPurpleLine!80, minimum width=5.15cm, minimum height=0.34cm,
+      below=0.14cm of enc_pyr_t] (d1_out) {$D_1$（$1/4$ 细粒度边缘差异特征）};
+\node[scalechip, draw=acaPurpleLine!80, minimum width=5.15cm, minimum height=0.34cm,
+      below=0.08cm of d1_out] (d2_out) {$D_2$（$1/8$ 中尺度局部结构差异）};
+\node[scalechip, draw=acaPurpleLine!80, minimum width=5.15cm, minimum height=0.34cm,
+      below=0.08cm of d2_out] (d3_out) {$D_3$（$1/16$ 区域上下文差异特征）};
+\node[scalechip, draw=acaPurpleLine!80, minimum width=5.15cm, minimum height=0.34cm,
+      below=0.08cm of d3_out] (d4_out) {$D_4$（$1/32$ 顶层高层语义差异）};
+
+% =====================================================================
+% RIGHT COLUMN — 多尺度差分蒸馏与掩码解码分支 (bottom-up chain)
+% =====================================================================
+\node[block, fill=acaGreyFill, draw=acaGreyLine!80, minimum height=0.92cm,
+      right=\colsep of enc_in] (dec_in)
+  {\textbf{粗粒度变化先验掩码}\\[2pt]
+   {\scriptsize $P_0 \in [0,1]^{16\times 16}$（解码初始定位引导）}};
+
+% Stage R1: Prior-Guided Initialization
+\node[block, fill=acaOrangeFill, draw=acaOrangeLine, minimum height=1.35cm,
+      above=0.82cm of dec_in] (dec_prior)
+  {\textbf{先验掩码特征编码}\\[3pt]
+   {\scriptsize 映射粗粒度先验 $P_0 \to$ 初始解码查询 $Q_0$}};
+
+% Stage R2: Add & Norm 1
+\node[block, fill=acaGreenFill, draw=acaGreenLine, minimum height=0.72cm,
+      above=0.52cm of dec_prior] (dec_norm1)
+  {\textbf{Add \& Norm}};
+
+% Stage R3: Bidirectional Cross-Scale Feature Distillation Decoder (Right Hero)
+\node[block, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.3pt,
+      minimum height=4.35cm, above=0.52cm of dec_norm1] (dec_distill) {};
+\node[font=\sffamily\small\bfseries, text=acaPurpleLine!65!black, anchor=north]
+  at ($(dec_distill.north)+(0,-0.14)$) {双向跨尺度特征蒸馏解码器};
+\begin{scope}[shift={($(dec_distill.center)+(0,-0.16)$)}]
+  % Left receiving scale ports aligned cleanly above bottom formula strip
+  \node[scalechip, draw=acaPurpleLine!85, minimum width=0.74cm, minimum height=0.35cm] (d1_in) at (-2.42, 1.12) {$D_1$};
+  \node[scalechip, draw=acaPurpleLine!85, minimum width=0.74cm, minimum height=0.35cm] (d2_in) at (-2.42, 0.52) {$D_2$};
+  \node[scalechip, draw=acaPurpleLine!85, minimum width=0.74cm, minimum height=0.35cm] (d3_in) at (-2.42, -0.08) {$D_3$};
+  \node[scalechip, draw=acaPurpleLine!85, minimum width=0.74cm, minimum height=0.35cm] (d4_in) at (-2.42, -0.68) {$D_4$};
+
+  % Right: Bidirectional distillation mechanism
+  \node[subbox, draw=acaPurpleLine!80, text width=3.92cm, minimum height=0.56cm] (td_path)
+    at (0.72, 0.86) {\textbf{自顶向下}（$p_i$）：高层语义 $\to$ 浅层引导};
+  \node[subbox, draw=acaBlueLine!80, text width=3.92cm, minimum height=0.56cm] (bu_path)
+    at (0.72, -0.48) {\textbf{自底向上}（$q_i$）：浅层细节 $\to$ 高层蒸馏};
+  \draw[biarrow] (td_path.south) -- (bu_path.north)
+    node[midway, right=4pt, font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black] {双向跨尺度对齐};
+
+  % Orthogonal collector trunk feeding both top-down and bottom-up pathways
+  \coordinate (dBus) at (-1.74, 0.22);
+  \draw[fan_trunk] (dBus |- d1_in.east) -- (dBus |- d4_in.east);
+  \foreach \p in {d1_in, d2_in, d3_in, d4_in} {
+    \draw[fan_trunk] (\p.east) -- (dBus |- \p.east);
+  }
+  \draw[fan_stub] (dBus |- td_path.west) -- (td_path.west);
+  \draw[fan_stub] (dBus |- bu_path.west) -- (bu_path.west);
+
+  % Clean single-line symmetric KL distillation loss (all 4 scales D_1..D_4)
+  \node[subbox, draw=acaPurpleLine!75, text width=5.40cm, anchor=south] at (0, -1.86)
+    {$\mathcal{L}_{\text{dist}} = \sum_{i=1}^{4}\big[\mathrm{KL}(p_i \parallel q_i) + \mathrm{KL}(q_i \parallel p_i)\big]$};
+\end{scope}
+
+% Stage R4: Add & Norm 2
+\node[block, fill=acaGreenFill, draw=acaGreenLine, minimum height=0.72cm,
+      above=0.52cm of dec_distill] (dec_norm2)
+  {\textbf{Add \& Norm}};
+
+% Stage R5: Edge Refinement & Boundary Supervision Head (with binary mask + edge heatmap)
+\node[block, fill=acaRedBg, draw=acaRedLine, line width=1.1pt,
+      minimum height=3.80cm, above=0.55cm of dec_norm2] (dec_edge) {};
+\node[font=\sffamily\small\bfseries, text=acaRedLine!80!black, anchor=north]
+  at ($(dec_edge.north)+(0,-0.14)$) {边缘细化与边界监督头};
+\begin{scope}[shift={($(dec_edge.center)+(0,-0.10)$)}]
+  % Left 7x7 Binary Change Mask
+  \begin{scope}[shift={(-2.58,-0.46)}]
+    \def\cs{0.25}
+    \foreach \r in {0,...,6}\foreach \c in {0,...,6}{
+      \pgfmathtruncatemacro\ischg{((\r>=1 && \r<=4 && \c>=2 && \c<=5) && !(\r==1 && \c==5)) ? 1 : 0}
+      \ifnum\ischg=1
+        \fill[vizBlue!85!black] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+      \else
+        \fill[acaGreyFill] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+      \fi
+      \draw[white, line width=0.25pt] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+    }
+    \draw[acaRedLine!75, line width=0.55pt] (0,0) rectangle ({7*\cs},{7*\cs});
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at ({3.5*\cs},-0.07) {二值变化掩码};
+  \end{scope}
+
+  % Orthogonal arrow between binary mask and boundary heatmap
+  \draw[arrow, color=acaRedLine!85!black] (-0.68, 0.42) -- (0.68, 0.42)
+    node[midway, above=2pt, font=\sffamily\scriptsize\bfseries, text=acaRedLine!80!black] {边界提取};
+
+  % Right 7x7 Edge Heatmap (exact perimeter of the same building mask)
+  \begin{scope}[shift={(0.83,-0.46)}]
+    \def\cs{0.25}
+    \foreach \r in {0,...,6}\foreach \c in {0,...,6}{
+      \pgfmathtruncatemacro\isint{((\r==2 || \r==3) && (\c==3 || \c==4)) ? 1 : 0}
+      \pgfmathtruncatemacro\ischg{((\r>=1 && \r<=4 && \c>=2 && \c<=5) && !(\r==1 && \c==5)) ? 1 : 0}
+      \pgfmathtruncatemacro\isedge{(\ischg==1 && \isint==0) ? 1 : 0}
+      \pgfmathtruncatemacro\isnear{(\ischg==0 && \r>=0 && \r<=5 && \c>=1 && \c<=6) ? 1 : 0}
+      \ifnum\isedge=1
+        \fill[vizRose!90!black] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+      \else\ifnum\isint=1
+        \fill[vizAmber!35] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+      \else\ifnum\isnear=1
+        \fill[acaRedFill!55] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+      \else
+        \fill[white] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+      \fi\fi\fi
+      \draw[white, line width=0.25pt] ({\c*\cs},{(6-\r)*\cs}) rectangle ++(\cs,\cs);
+    }
+    \draw[acaRedLine!75, line width=0.55pt] (0,0) rectangle ({7*\cs},{7*\cs});
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=north] at ({3.5*\cs},-0.07) {边界热力监督};
+  \end{scope}
+
+  % Concise boundary supervision loss strip (<=80% box fill, consistent symbol M_p)
+  \node[subbox, draw=acaRedLine!70, text width=5.40cm, anchor=south] at (0, -1.62)
+    {$\mathcal{L}_{\text{edge}} = \mathcal{L}_{\text{BCE}}(M_p, M^*) + \lambda\,\mathcal{L}_{\text{Dice}}(E_p, E^*)$};
+\end{scope}
+
+% Top-Right Card: Pixel-Level Change Detection Result Map + F1/IoU Metric Card
+\node[block, fill=white, draw=acaRedLine, line width=1.05pt, minimum height=3.18cm,
+      above=1.45cm of dec_edge] (dec_out_card) {};
+\node[font=\sffamily\small\bfseries, text=acaRedLine!80!black, anchor=north]
+  at ($(dec_out_card.north)+(0,-0.15)$) {像素级变化检测结果图与指标卡};
+\begin{scope}[shift={($(dec_out_card.center)+(0,-0.20)$)}]
+  % Left: Stylized pixel-level remote sensing change detection output map
+  \begin{scope}[shift={(-2.72,-0.62)}]
+    \fill[white] (0,0) rectangle (2.25, 1.56);
+    % 6 parcel blocks separated by crisp white road corridors
+    \fill[acaGreyFill] (0.04, 0.04) rectangle (0.94, 0.48);
+    \fill[acaGreyFill] (1.02, 0.04) rectangle (2.21, 0.48);
+    \fill[acaGreyFill] (0.04, 0.56) rectangle (0.94, 1.08);
+    \fill[acaGreyFill] (1.02, 0.56) rectangle (2.21, 1.08);
+    \fill[acaGreyFill] (0.04, 1.16) rectangle (0.94, 1.52);
+    \fill[acaGreyFill] (1.02, 1.16) rectangle (2.21, 1.52);
+    % Detected changed building footprints (crisp refined shapes)
+    \fill[vizRose!85, draw=acaRedLine!90!black, line width=0.5pt] (0.18,0.66) rectangle (0.78,0.98);
+    \fill[vizRose!85, draw=acaRedLine!90!black, line width=0.5pt] (1.18,0.64) -- (2.02,0.64) -- (2.02,1.24) -- (1.68,1.24) -- (1.68,1.42) -- (1.18,1.42) -- cycle;
+    \fill[vizRose!85, draw=acaRedLine!90!black, line width=0.5pt] (1.24,0.12) rectangle (1.88,0.38);
+    \draw[acaRedLine!75, line width=0.55pt] (0,0) rectangle (2.25, 1.56);
+    % Well-spaced swatch legend below map
+    \fill[vizRose!85, draw=acaRedLine, line width=0.35pt] (0.08,-0.32) rectangle ++(0.20,0.16);
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=west, inner sep=1pt] at (0.33,-0.24) {变化};
+    \fill[acaGreyFill, draw=acaGreyLine!70, line width=0.35pt] (1.16,-0.32) rectangle ++(0.20,0.16);
+    \node[font=\sffamily\scriptsize, text=inkSub, anchor=west, inner sep=1pt] at (1.41,-0.24) {未变化};
+  \end{scope}
+
+  % Right: F1 / IoU KPI Metric Card (bars strictly proportional to 91.8% and 84.9%)
+  \node[subbox, draw=acaRedLine!65, fill=acaGreyBg, minimum width=2.92cm, minimum height=1.88cm,
+        anchor=south west] (kpi_box) at (-0.18, -0.94) {};
+  \begin{scope}[shift={(0.00, -0.82)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=west, inner sep=0pt] at (0, 1.48) {F1};
+    \node[font=\sffamily\footnotesize\bfseries, text=vizBlue!85!black, anchor=east, inner sep=0pt] at (2.56, 1.48) {91.8\%};
+    \fill[acaGreyFill, draw=acaGreyLine!40, line width=0.3pt] (0, 1.12) rectangle (2.56, 1.32);
+    \fill[vizBlue] (0, 1.12) rectangle ({2.56*0.918}, 1.32);
+
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=west, inner sep=0pt] at (0, 0.84) {IoU};
+    \node[font=\sffamily\footnotesize\bfseries, text=vizPurple!85!black, anchor=east, inner sep=0pt] at (2.56, 0.84) {84.9\%};
+    \fill[acaGreyFill, draw=acaGreyLine!40, line width=0.3pt] (0, 0.48) rectangle (2.56, 0.68);
+    \fill[vizPurple] (0, 0.48) rectangle ({2.56*0.849}, 0.68);
+
+    \node[font=\sffamily\scriptsize\bfseries, text=acaGreenLine!65!black, anchor=west, inner sep=0pt]
+      at (0, 0.14) {较基线 F1 提升\,+3.6\%};
+  \end{scope}
+\end{scope}
+
+% Top-Left Card: aligned by construction with dec_out_card (0.0pt exact top/bottom symmetry)
+\node[block, fill=acaGreyFill, draw=acaGreyLine!80, align=left,
+      text width=\colw - 0.5cm, minimum height=3.18cm]
+  (config_card) at (enc_pyr |- dec_out_card)
+  {{\small\bfseries\color{inkMain} 模型配置与消融关键参数卡}\\[5pt]
+   {\footnotesize \textbf{骨干网络}：Swin-Tiny（孪生共享）}\\[2pt]
+   {\footnotesize \textbf{输入尺寸}：$512 \times 512$（双时相影像对）}\\[2pt]
+   {\footnotesize \textbf{频带半径}：$r_0 = 0.25$（径向高/低通截止）}\\[2pt]
+   {\footnotesize \textbf{参数总量}：$28.4\text{M}$}\\[2pt]
+   {\footnotesize \textbf{消融增益}：F1 提升\,\textbf{\color{acaGreenLine!65!black}$+3.6\%$}}};
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!80!black, above=0.45cm of dec_out_card]
+  (dec_out) {输出像素级变化检测结果（$M_p \in \{0,1\}^{512\times 512}$）};
+
+% =====================================================================
+% BACKGROUND ZONES (symmetric left & right column containers — exact top/bottom alignment)
+% =====================================================================
+\coordinate (zTopAlignL) at (enc_pyr |- dec_edge.north);
+\coordinate (zBotAlignL) at (enc_swin |- dec_prior.south);
+\begin{pgfonlayer}{background}
+  \node[rectangle, rounded corners=8pt, fill=acaBlueBg, draw=acaBlueLine!65,
+        dashed, line width=0.9pt, inner xsep=12pt, inner ysep=11pt,
+        fit=(enc_swin)(enc_fft)(enc_gate)(enc_pyr)(zTopAlignL)(zBotAlignL)] (zLeft) {};
+  \node[rectangle, rounded corners=8pt, fill=acaOrangeBg, draw=acaOrangeLine!65,
+        dashed, line width=0.9pt, inner xsep=12pt, inner ysep=11pt,
+        fit=(dec_prior)(dec_norm1)(dec_distill)(dec_norm2)(dec_edge)] (zRight) {};
+\end{pgfonlayer}
+
+% Two-line symmetric zone pills (right pill stays ~1cm clear of central vertical arrow)
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine!75, text=acaBlueLine!65!black, anchor=south west]
+  at ($(zLeft.north west)+(0.10,0.08)$) {左栏：双时相编码\\与频空解耦分支};
+\node[zone_pill, fill=acaOrangeFill, draw=acaOrangeLine!75, text=acaOrangeLine!75!black, anchor=south east]
+  at ($(zRight.north east)+(-0.10,0.08)$) {右栏：多尺度差分蒸馏\\与掩码解码分支};
+
+% =====================================================================
+% VERTICAL MAIN-FLOW ARROWS (canonical `arrow short` <1.2cm, `arrow` >=1.2cm)
+% =====================================================================
+\foreach \a/\b in {enc_in/enc_swin, enc_swin/enc_fft, enc_fft/enc_gate, enc_gate/enc_pyr,
+                   dec_in/dec_prior, dec_prior/dec_norm1, dec_norm1/dec_distill,
+                   dec_distill/dec_norm2, dec_norm2/dec_edge, dec_out_card/dec_out} {
+  \draw[arrow short] (\a.north) -- (\b.south);
+}
+\draw[arrow] (dec_edge.north) -- (dec_out_card.south);
+
+% =====================================================================
+% OUTER ORTHOGONAL SKIP / RESIDUAL RAILS (1.0cm outside zones, labels clear of lines)
+% =====================================================================
+\coordinate (encRail) at ($(zLeft.west)+(-1.0,0)$);
+\draw[skipblue] (enc_swin.west) -| (encRail) |- (enc_gate.west);
+\node[font=\sffamily\scriptsize\bfseries, text=acaBlueLine!65!black, align=center, inner sep=1pt]
+  at ($(encRail |- enc_fft)+(0.50,0)$) {空间\\特征\\$F_{S,i}$};
+
+\coordinate (decRail) at ($(zRight.east)+(1.0,0)$);
+\draw[residual] ($(dec_in.north)+(0,0.22)$) -| (decRail) |- (dec_norm1.east);
+\draw[residual] ($(dec_norm1.north)+(0,0.22)$) -| (decRail) |- (dec_norm2.east);
+\node[font=\sffamily\scriptsize\bfseries, text=acaGreenLine!65!black, align=center, inner sep=1pt]
+  at ($(decRail |- dec_distill)+(-0.50,0)$) {残差\\跳跃\\连接};
+
+% =====================================================================
+% CROSS-COLUMN MULTI-SCALE ORTHOGONAL BRIDGE (D_1..D_4, zero crossings)
+% =====================================================================
+\coordinate (midCenter) at ($(zLeft.east)!0.5!(zRight.west)$);
+\coordinate (tr1) at ($(midCenter)+(0.42,0)$);
+\coordinate (tr2) at ($(midCenter)+(0.14,0)$);
+\coordinate (tr3) at ($(midCenter)+(-0.14,0)$);
+\coordinate (tr4) at ($(midCenter)+(-0.42,0)$);
+
+% Nesting order: highest source D1 takes rightmost track -> highest target D1 (zero crossings)
+\draw[bridge] (enc_pyr.east |- d1_out) -| (tr1) |- (dec_distill.west |- d1_in);
+\draw[bridge] (enc_pyr.east |- d2_out) -| (tr2) |- (dec_distill.west |- d2_in);
+\draw[bridge] (enc_pyr.east |- d3_out) -| (tr3) |- (dec_distill.west |- d3_in);
+\draw[bridge] (enc_pyr.east |- d4_out) -| (tr4) |- (dec_distill.west |- d4_in);
+
+\node[zone_pill, fill=acaPurpleFill, draw=acaPurpleLine!80, text=acaPurpleLine!65!black,
+      anchor=south]
+  at ($(midCenter |- enc_pyr.north)+(0, 0.14)$) {跨栏多尺度桥接\\$D_1 \dots D_4$};
+
+% =====================================================================
+% TITLE — centered via calc midpoint over both columns
+% =====================================================================
+\coordinate (topMid) at ($(zLeft.west |- dec_out.north)!0.5!(zRight.east |- dec_out.north)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+  at ($(topMid)+(0,0.62)$) {基于多尺度频空解耦与双向特征蒸馏的遥感变化检测网络（FreqCD-Net）};
+\node[font=\sffamily\footnotesize, text=inkSub, anchor=south]
+  at ($(topMid)+(0,0.18)$) {左右双栏对称架构：双时相频空解耦编码分支与多尺度双向特征蒸馏解码分支};
+
+\end{tikzpicture}
+\end{document}

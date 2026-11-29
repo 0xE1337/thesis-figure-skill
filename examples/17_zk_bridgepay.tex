@@ -1,0 +1,520 @@
+% 核心结论：ZK-BridgePay 通过 Pedersen 承诺、Groth16 零知识证明与中继委员会 t-of-n BLS 门限聚合签名，在隐藏金额与发送者并防止双花的前提下实现跨链原子铸币与超时安全回滚。
+% 图原型与档位：独立原创（多方协议时序交互图） | 复杂 | 目标印刷宽 15.5cm
+% 证据层级：Hero（5秒视觉锚点）=阶段二中继委员会 R 的 par（t-of-n 节点并行校验与部分签名）及其后继 BLS 门限聚合展开；支撑=阶段一承诺锁定、阶段三双花与配对核验、alt 异常回滚及最外侧安全回滚轨、三张非冗余密码学约束卡。
+% 删除测试：无底部重复阶段总结条；嵌入的承诺原语卡、Groth16 电路约束卡与防双花原子性卡各回答唯一安全与数学不变量，盖住任一张均丢失关键协议语义。
+
+\documentclass[tikz,border=25pt,11pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}       % Crisp pure black box/body text
+\definecolor{inkSub}{HTML}{333333}        % Dark neutral arrows & subtitles
+\definecolor{inkMuted}{HTML}{555555}      % Clear axis ticks & secondary notes
+
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Direct draw.io token aliases
+\colorlet{drawBlueFill}{acaBlueFill}     \colorlet{drawBlueLine}{acaBlueLine}
+\colorlet{drawGreenFill}{acaGreenFill}   \colorlet{drawGreenLine}{acaGreenLine}
+\colorlet{drawOrangeFill}{acaOrangeFill} \colorlet{drawOrangeLine}{acaOrangeLine}
+\colorlet{drawPurpleFill}{acaPurpleFill} \colorlet{drawPurpleLine}{acaPurpleLine}
+\colorlet{drawRedFill}{acaRedFill}       \colorlet{drawRedLine}{acaRedLine}
+\colorlet{drawGoldFill}{acaGoldFill}     \colorlet{drawGoldLine}{acaGoldLine}
+\colorlet{drawGreyFill}{acaGreyFill}     \colorlet{drawGreyLine}{acaGreyLine}
+
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{lifelines}
+\pgfsetlayers{background,lifelines,main}
+
+% --- Canonical Styles (Single Source of Truth) ---
+\tikzset{
+    every node/.style={font=\sffamily\footnotesize, text=inkMain},
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.85cm, inner xsep=6.5pt, inner ysep=5pt,
+        line width=0.85pt, text=inkMain,
+    },
+    hero_box/.style={
+        base_box, rounded corners=5pt, line width=1.35pt,
+        fill=acaPurpleFill, draw=acaPurpleLine,
+    },
+    % Canonical arrows: tip scales automatically with line width
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=1.5pt, shorten <=1pt, color=inkSub,
+    },
+    arrow thick/.style={arrow, line width=1.4pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.85pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    },
+    residual/.style={
+        -{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
+        line width=1.05pt, densely dashed, rounded corners=6pt,
+        shorten >=1.5pt, color=acaRedLine!90!black,
+    },
+    leader/.style={
+        densely dotted, line width=0.6pt, color=inkMuted,
+        shorten >=2pt, shorten <=2pt,
+    },
+    % --- Sequence Diagram Specialized Styles ---
+    participant/.style={
+        base_box, minimum height=1.24cm, minimum width=3.12cm,
+        line width=0.95pt, font=\sffamily\small\bfseries, text=inkMain,
+    },
+    participant_hero/.style={
+        hero_box, minimum height=1.24cm, minimum width=3.32cm,
+        font=\sffamily\small\bfseries, text=inkMain,
+    },
+    lifeline/.style={dashed, line width=0.9pt, color=#1!85!black},
+    act_bar/.style={fill=#1!32, draw=#1!85!black, line width=0.85pt, rounded corners=1pt},
+    msg/.style={arrow, color=#1!85!black},
+    msg_ret/.style={arrow, densely dashed, color=#1!85!black},
+    msg_err/.style={arrow, densely dashed, line width=1.05pt, color=acaRedLine!90!black},
+    selfcall/.style={arrow short, rounded corners=3.5pt, color=#1!85!black},
+    msg_tag/.style={font=\sffamily\footnotesize, text=inkMain, align=center, inner sep=2pt},
+    err_tag/.style={font=\sffamily\footnotesize, text=acaRedLine!75!black, align=center, inner sep=2pt},
+    phase_pill/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum width=1.72cm, inner xsep=4pt, inner ysep=4.5pt,
+        font=\sffamily\small\bfseries, line width=0.9pt,
+    },
+    note_card/.style={
+        rectangle, rounded corners=4pt, draw=acaGoldLine!90!black, fill=acaGoldFill!70,
+        font=\sffamily\footnotesize, text=inkMain,
+        inner xsep=4.5pt, inner ysep=4pt, line width=0.8pt,
+    },
+    hero_card/.style={
+        rectangle, rounded corners=4pt, draw=acaPurpleLine!90!black, fill=white,
+        font=\sffamily\footnotesize, text=inkMain,
+        inner xsep=4.5pt, inner ysep=4pt, line width=0.9pt,
+    },
+    combo_frame/.style={
+        rectangle, draw=acaGreyLine!95!black, fill=none, dashed,
+        inner sep=0pt, rounded corners=3pt, line width=1.25pt,
+    },
+    combo_hero/.style={
+        rectangle, draw=acaPurpleLine!90!black, fill=none, dashed,
+        inner sep=0pt, rounded corners=3pt, line width=1.35pt,
+    },
+    combo_label/.style={
+        rectangle, fill=acaGreyFill, draw=acaGreyLine!95!black,
+        font=\sffamily\small\bfseries, text=inkMain,
+        inner xsep=5.5pt, inner ysep=2.6pt, rounded corners=2pt, line width=0.9pt,
+    },
+    combo_label_hero/.style={
+        rectangle, fill=acaPurpleFill, draw=acaPurpleLine!90!black,
+        font=\sffamily\small\bfseries, text=acaPurpleLine!55!black,
+        inner xsep=5.5pt, inner ysep=2.6pt, rounded corners=2pt, line width=0.95pt,
+    },
+    combo_divider/.style={dashed, draw=acaGreyLine!85!black, line width=1.05pt},
+    combo_guard/.style={font=\sffamily\footnotesize\bfseries, text=inkSub, inner sep=2pt},
+    mini_node/.style={
+        rectangle, rounded corners=2.5pt, fill=acaPurpleFill!85, draw=acaPurpleLine!90!black,
+        font=\sffamily\footnotesize\bfseries, text=inkMain,
+        minimum width=0.62cm, minimum height=0.48cm, inner sep=2pt, line width=0.75pt,
+    },
+    rollback_trunk/.style={
+        line width=1.05pt, densely dashed, color=acaRedLine!90!black,
+    },
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% =====================================================================
+% 1. Rhythm Constants (Single Source of Truth)
+% =====================================================================
+\def\colGap{4.60}         % Horizontal spacing between participant lifelines
+\newlength{\actHalf}
+\setlength{\actHalf}{0.225cm} % Activation bar half-width (total width = 0.45cm)
+\def\arcW{0.56}           % Self-call horizontal protrusion width
+\def\phaseX{-2.12}        % Center x of left-side phase pills
+\def\railX{-3.72}         % Outermost left independent rollback rail x (>=0.7cm outside phase pills)
+\def\bgLeft{-3.08}        % Left x of phase background bands
+\def\bgRight{15.48}       % Right x of phase background bands
+
+% Vertical depth milestones (compact A4-ready rhythm, all positive downward depths)
+% Phase 1: Commitment & Locking
+\def\yPoneTop{0.98}
+\def\ySelfUoneA{1.38}
+\def\ySelfUoneB{2.04}
+\def\yMsgLock{2.84}
+\def\ySelfSsrcA{3.22}
+\def\ySelfSsrcB{3.88}
+\def\yMsgMerkle{4.76}
+\def\yPoneBot{5.10}
+
+% Phase 2: ZK Proving & Threshold Notarization (Hero)
+\def\yPtwoTop{5.28}
+\def\ySelfUtwoA{5.72}
+\def\ySelfUtwoB{6.58}
+\def\yMsgBcast{7.52}
+\def\yParTop{7.98}        % UML par: strictly parallel validation & partial signing
+\def\ySelfRoneA{8.72}
+\def\ySelfRoneB{9.48}
+\def\yParBot{9.98}        % End of par; sequential BLS threshold aggregation follows below
+\def\ySelfRtwoA{10.52}
+\def\ySelfRtwoB{11.28}
+\def\yPtwoBot{11.82}
+
+% Phase 3: Target Verification & Minting + Alt Exception Rollback
+\def\yPthreeTop{12.00}
+\def\yMsgSubmit{12.70}
+\def\ySelfSdstA{13.24}
+\def\ySelfSdstB{14.20}
+\def\yAltTop{14.92}
+\def\yMsgMint{16.54}
+\def\yAltDiv{16.95}       % Exact divider between Phase 3 (normal) and Exception (rollback)
+\def\yMsgReject{18.10}
+\def\yMsgRefund{19.24}
+\def\ySelfRefA{19.80}
+\def\ySelfRefB{20.50}
+\def\yAltBot{21.00}
+\def\yLifeEnd{21.28}
+\def\yRailBot{21.88}
+
+% =====================================================================
+% 2. Participants (By-Construction Relative Positioning)
+% =====================================================================
+\node[participant, fill=acaBlueFill, draw=acaBlueLine] (U) at (0,0)
+    {发起方用户 $U$\\[2pt]{\normalfont\footnotesize\color{inkSub} 隐私余额与陷门 $r$}};
+\node[participant, fill=acaTealFill, draw=acaTealLine] (Ssrc) at ($(U)+(\colGap,0)$)
+    {源链轻节点合约 $S_{\mathrm{src}}$\\[2pt]{\normalfont\footnotesize\color{inkSub} 资产锁定与 Merkle 树}};
+\node[participant_hero] (R) at ($(Ssrc)+(\colGap,0)$)
+    {中继委员会 $R$\\[2pt]{\normalfont\footnotesize\color{inkSub} $t$-of-$n$ 门限节点 $R_1\!\dots\!R_n$}};
+\node[participant, fill=acaGreenFill, draw=acaGreenLine] (Sdst) at ($(R)+(\colGap,0)$)
+    {目标链核验铸币合约 $S_{\mathrm{dst}}$\\[2pt]{\normalfont\footnotesize\color{inkSub} 双花检查与配对验签}};
+
+% Centered Title optically balanced over full diagram width
+\coordinate (titleMid) at ($(\bgLeft,0)!0.5!(\bgRight,0)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south] at ($(titleMid)+(0,1.02)$)
+    {基于零知识证明与阈值签名的跨链隐私支付协议（ZK-BridgePay）};
+
+% Horizontal midpoints between adjacent lifelines
+\coordinate (midUS)  at ($(U)!0.5!(Ssrc)$);
+\coordinate (midSR)  at ($(Ssrc)!0.5!(R)$);
+\coordinate (midRD)  at ($(R)!0.5!(Sdst)$);
+
+% =====================================================================
+% 3. Phase Background Bands (Background Layer)
+% =====================================================================
+\begin{pgfonlayer}{background}
+    % Phase 1 band
+    \fill[acaBlueBg, rounded corners=5pt]
+        (\bgLeft, -\yPoneTop) rectangle (\bgRight, -\yPoneBot);
+    % Phase 2 band (Hero)
+    \fill[acaPurpleBg, rounded corners=5pt]
+        (\bgLeft, -\yPtwoTop) rectangle (\bgRight, -\yPtwoBot);
+    % Phase 3 band (Normal minting)
+    \fill[acaGreenBg, rounded corners=5pt]
+        (\bgLeft, -\yPthreeTop) rectangle (\bgRight, -\yAltDiv);
+    % Exception band (Rollback)
+    \fill[acaRedBg, rounded corners=5pt]
+        (\bgLeft, -\yAltDiv) rectangle (\bgRight, -\yLifeEnd);
+    % Soft white highlight inside Hero par fragment
+    \fill[white, fill opacity=0.72, rounded corners=3pt]
+        ($(Ssrc |- 0,-\yParTop)+(0.42,0)$) rectangle ($(Sdst |- 0,-\yParBot)+(-0.42,0)$);
+\end{pgfonlayer}
+
+% =====================================================================
+% 4. Lifelines (Dedicated Layer: Above Phase Bands, Below Activation Bars)
+% =====================================================================
+\begin{pgfonlayer}{lifelines}
+    \draw[lifeline=acaBlueLine]   (U.south)    -- (U.south    |- 0,-\yLifeEnd);
+    \draw[lifeline=acaTealLine]   (Ssrc.south) -- (Ssrc.south |- 0,-\yLifeEnd);
+    \draw[lifeline=acaPurpleLine] (R.south)    -- (R.south    |- 0,-\yLifeEnd);
+    \draw[lifeline=acaGreenLine]  (Sdst.south) -- (Sdst.south |- 0,-\yLifeEnd);
+\end{pgfonlayer}
+
+% =====================================================================
+% 5. Phase Pills (Left Margin, Strictly Horizontal Chinese)
+% =====================================================================
+\node[phase_pill, fill=acaBlueFill, draw=acaBlueLine, text=acaBlueLine!55!black]
+    (pill1) at (\phaseX, {-0.5*(\yPoneTop+\yPoneBot)}) {阶段一\\[2pt]承诺锁定};
+\node[phase_pill, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.15pt, text=acaPurpleLine!55!black]
+    (pill2) at (\phaseX, {-0.5*(\yPtwoTop+\yPtwoBot)}) {阶段二\\[2pt]证明与公证};
+% pill3 sits in upper Phase 3 well clear above the alt badge
+\node[phase_pill, fill=acaGreenFill, draw=acaGreenLine, text=acaGreenLine!50!black]
+    (pill3) at (\phaseX, -13.45) {阶段三\\[2pt]核验与铸币};
+\node[phase_pill, fill=acaRedFill, draw=acaRedLine, text=acaRedLine!65!black]
+    (pill4) at (\phaseX, {-0.5*(\yAltDiv+\yLifeEnd)}) {异常分支\\[2pt]超时与回滚};
+
+% =====================================================================
+% 6. Segmented Activation Bars (Phase-Contained, Width = 0.45cm)
+% =====================================================================
+% User U segments
+\filldraw[act_bar=acaBlueLine]
+    ([xshift=-\actHalf]U |- 0,-1.18) rectangle ([xshift=\actHalf]U |- 0,-3.02);
+\filldraw[act_bar=acaBlueLine]
+    ([xshift=-\actHalf]U |- 0,-4.58) rectangle ([xshift=\actHalf]U |- 0,-4.96);
+\filldraw[act_bar=acaBlueLine]
+    ([xshift=-\actHalf]U |- 0,-5.52) rectangle ([xshift=\actHalf]U |- 0,-7.70);
+\filldraw[act_bar=acaBlueLine]
+    ([xshift=-\actHalf]U |- 0,-16.32) rectangle ([xshift=\actHalf]U |- 0,-16.76);
+
+% Source Chain S_src segments
+\filldraw[act_bar=acaTealLine]
+    ([xshift=-\actHalf]Ssrc |- 0,-2.66) rectangle ([xshift=\actHalf]Ssrc |- 0,-4.94);
+\filldraw[act_bar=acaTealLine]
+    ([xshift=-\actHalf]Ssrc |- 0,-19.06) rectangle ([xshift=\actHalf]Ssrc |- 0,-20.72);
+
+% Relay Committee R segments (strictly contained per phase zone)
+\filldraw[act_bar=acaPurpleLine]
+    ([xshift=-\actHalf]R |- 0,-7.34) rectangle ([xshift=\actHalf]R |- 0,-11.58);
+\filldraw[act_bar=acaPurpleLine]
+    ([xshift=-\actHalf]R |- 0,-12.44) rectangle ([xshift=\actHalf]R |- 0,-12.94);
+\filldraw[act_bar=acaPurpleLine]
+    ([xshift=-\actHalf]R |- 0,-17.92) rectangle ([xshift=\actHalf]R |- 0,-19.44);
+
+% Target Chain S_dst segments (split cleanly across alt normal vs. exception branch)
+\filldraw[act_bar=acaGreenLine]
+    ([xshift=-\actHalf]Sdst |- 0,-12.52) rectangle ([xshift=\actHalf]Sdst |- 0,-16.76);
+\filldraw[act_bar=acaGreenLine]
+    ([xshift=-\actHalf]Sdst |- 0,-17.84) rectangle ([xshift=\actHalf]Sdst |- 0,-18.36);
+
+% =====================================================================
+% 7. Phase 1 Interactions & Cryptographic Primitive Card
+% =====================================================================
+% U self-call: Pedersen commitment & Nullifier
+\draw[selfcall=acaBlueLine]
+    ([xshift=\actHalf]U |- 0,-\ySelfUoneA) -- ++(\arcW,0)
+    |- ([xshift=\actHalf]U |- 0,-\ySelfUoneB);
+\node[anchor=west, text width=3.50cm, align=flush left, inner sep=2pt]
+    at ($([xshift=\actHalf]U |- 0,{-0.5*(\ySelfUoneA+\ySelfUoneB)})+(\arcW+0.08,0)$)
+    {本地计算 Pedersen 承诺\\[1.5pt]$C = g^v h^r,\;\mathit{nf} = H(\mathit{sk}, r)$};
+
+% (1) U -> S_src: LockTx
+\draw[msg=acaBlueLine]
+    ([xshift=\actHalf]U |- 0,-\yMsgLock) -- ([xshift=-\actHalf]Ssrc |- 0,-\yMsgLock);
+\node[msg_tag, anchor=south] at (midUS |- 0,-\yMsgLock)
+    {(1)~$\mathrm{LockTx}(C, v, \mathit{timeout})$};
+
+% S_src self-call: Lock asset & update Merkle tree
+\draw[selfcall=acaTealLine]
+    ([xshift=\actHalf]Ssrc |- 0,-\ySelfSsrcA) -- ++(\arcW,0)
+    |- ([xshift=\actHalf]Ssrc |- 0,-\ySelfSsrcB);
+\node[anchor=west, text width=3.48cm, align=flush left, inner sep=2pt]
+    at ($([xshift=\actHalf]Ssrc |- 0,{-0.5*(\ySelfSsrcA+\ySelfSsrcB)})+(\arcW+0.08,0)$)
+    {锁定资产写入 Merkle 树\\[1.5pt]计算最新状态根 $\mathit{rt}$};
+
+% (2) S_src -> U: Return rt & pi_merkle (2 short lines, clear of activation edges)
+\draw[msg_ret=acaTealLine]
+    ([xshift=-\actHalf]Ssrc |- 0,-\yMsgMerkle) -- ([xshift=\actHalf]U |- 0,-\yMsgMerkle);
+\node[msg_tag, anchor=south] at (midUS |- 0,-\yMsgMerkle)
+    {(2)~返回新根 $\mathit{rt}$\\[1pt]与路径证明 $\pi_{\mathrm{merkle}}$};
+
+% Note Card 1 (Phase 1 idle gap between R and S_dst, crisp 1-line bullets)
+\node[note_card, text width=3.80cm, align=flush left] (noteCrypto) at (midRD |- 0,{-0.5*(\yPoneTop+\yPoneBot)}) {%
+    {\bfseries 隐私密码学原语}\\[3pt]
+    $\bullet$~$C\!=\!g^v h^r$：隐藏金额与 $r$\\[2pt]
+    $\bullet$~$\mathit{nf}\!=\!H(\mathit{sk},r)$：防双花\\[2pt]
+    $\bullet$~$C'\!=\!g^v h^{r'}$：盲化防追踪%
+};
+
+% =====================================================================
+% 8. Phase 2 Interactions: Groth16 + Hero par (Parallel) + Sequential Aggregation
+% =====================================================================
+% U self-call: Groth16 proving (3 clean intentional lines, zero orphan chars)
+\draw[selfcall=acaBlueLine]
+    ([xshift=\actHalf]U |- 0,-\ySelfUtwoA) -- ++(\arcW,0)
+    |- ([xshift=\actHalf]U |- 0,-\ySelfUtwoB);
+\node[anchor=west, text width=3.48cm, align=flush left, inner sep=2pt]
+    at ($([xshift=\actHalf]U |- 0,{-0.5*(\ySelfUtwoA+\ySelfUtwoB)})+(\arcW+0.08,0)$)
+    {由 $(v, r, \pi_{\mathrm{merkle}})$ 生成\\[1.5pt]Groth16 证明 $\pi_{\mathrm{zk}}$\\[1.5pt]（隐藏金额与发送者）};
+
+% Groth16 Circuit Constraints Card (Phase 2 upper idle gap, strictly above par box)
+\node[hero_card, text width=3.80cm, align=flush left] (noteZk) at (midRD |- 0,-6.58) {%
+    {\bfseries\color{acaPurpleLine!55!black} Groth16 零知识约束}\\[3pt]
+    $\bullet$~$\mathrm{Verify}(C,\pi_{\mathrm{merkle}},\mathit{rt})\!=\!1$\\[2pt]
+    $\bullet$~$C\!=\!g^v h^r,\;C'\!=\!g^v h^{r'}$\\[2pt]
+    $\bullet$~Nullifier：$\mathit{nf}\!=\!H(\mathit{sk}, r)$%
+};
+
+% (3) U -> R: Broadcast proof & commitment (label strictly in U-Ssrc gap)
+\draw[msg=acaBlueLine]
+    ([xshift=\actHalf]U |- 0,-\yMsgBcast) -- ([xshift=-\actHalf]R |- 0,-\yMsgBcast);
+\node[msg_tag, anchor=south] at (midUS |- 0,-\yMsgBcast)
+    {(3)~广播 $(\mathit{rt}, \mathit{nf}, C', \pi_{\mathrm{zk}})$};
+
+% --- Hero par Combined Fragment (Strict UML: ONLY parallel validation & partial signing) ---
+\coordinate (parNW) at ($(Ssrc |- 0,-\yParTop)+(0.42,0)$);
+\coordinate (parSE) at ($(Sdst |- 0,-\yParBot)+(-0.42,0)$);
+
+\draw[combo_hero] (parNW) rectangle (parSE);
+\node[combo_label_hero, anchor=north west] (parLbl) at (parNW) {par};
+\node[combo_guard, text=acaPurpleLine!55!black, anchor=west]
+    at ($(parLbl.east)+(0.12,0)$) {[$t$-of-$n$ 并行公证]};
+
+% Parallel Committee Sub-nodes R_1 .. R_n (Left compartment inside par)
+\node[mini_node] (r1) at ($(parNW)+(0.52,-1.04)$) {$R_1$};
+\node[mini_node, right=0.14cm of r1] (r2) {$R_2$};
+\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!60!black, right=0.07cm of r2, inner sep=1pt] (rdots) {$\cdots$};
+\node[mini_node, right=0.07cm of rdots] (rn) {$R_n$};
+\node[font=\sffamily\footnotesize, text=inkSub, align=center, anchor=north]
+    at ($(r1.south west)!0.5!(rn.south east)+(0,-0.10)$)
+    {并行校验 $\mathit{rt}$ 有效性};
+\draw[arrow short, color=acaPurpleLine!85!black]
+    (rn.east) -- ([xshift=-\actHalf]R |- rn.east);
+
+% R self-call 1 (Parallel partial BLS signing inside par)
+\draw[selfcall=acaPurpleLine]
+    ([xshift=\actHalf]R |- 0,-\ySelfRoneA) -- ++(\arcW,0)
+    |- ([xshift=\actHalf]R |- 0,-\ySelfRoneB);
+\node[anchor=west, text width=2.92cm, align=flush left, inner sep=2pt]
+    at ($([xshift=\actHalf]R |- 0,{-0.5*(\ySelfRoneA+\ySelfRoneB)})+(\arcW+0.08,0)$)
+    {并行签署 BLS 份额\\[1.5pt]$\sigma_i = H(m)^{\mathit{sk}_i}$};
+
+% --- Sequential Post-par Step: BLS Threshold Aggregation (|S| >= t) ---
+\coordinate (aggLeftMid) at ($(parNW |- 0,{-0.5*(\ySelfRtwoA+\ySelfRtwoB)})!0.5!([xshift=-\actHalf]R |- 0,{-0.5*(\ySelfRtwoA+\ySelfRtwoB)})$);
+\node[rectangle, rounded corners=3.5pt, fill=acaPurpleFill!68, draw=acaPurpleLine!90!black,
+      line width=0.9pt, inner xsep=5pt, inner ysep=4pt, text width=3.45cm, align=center]
+    (blsBox) at ($(aggLeftMid)+(-0.10,0)$)
+    {{\bfseries BLS 门限聚合 ($|\mathcal{S}|\!\ge\!t$)}\\[2pt]$\sigma_{\mathrm{agg}} = \prod_{i \in \mathcal{S}} \sigma_i^{\lambda_i}$};
+\draw[leader, color=acaPurpleLine!85!black]
+    (blsBox.east) -- ([xshift=-\actHalf]R |- blsBox.east);
+
+% R self-call 2 (Sequential Lagrange aggregation immediately after par)
+\draw[selfcall=acaPurpleLine]
+    ([xshift=\actHalf]R |- 0,-\ySelfRtwoA) -- ++(\arcW,0)
+    |- ([xshift=\actHalf]R |- 0,-\ySelfRtwoB);
+\node[anchor=west, text width=2.92cm, align=flush left, inner sep=2pt]
+    at ($([xshift=\actHalf]R |- 0,{-0.5*(\ySelfRtwoA+\ySelfRtwoB)})+(\arcW+0.08,0)$)
+    {拉格朗日插值聚合\\[1.5pt]生成门限签名 $\sigma_{\mathrm{agg}}$};
+
+% =====================================================================
+% 9. Phase 3 Interactions & alt Combined Fragment (Minting vs. Rollback)
+% =====================================================================
+% (4) R -> S_dst: Submit bundle
+\draw[msg=acaPurpleLine]
+    ([xshift=\actHalf]R |- 0,-\yMsgSubmit) -- ([xshift=-\actHalf]Sdst |- 0,-\yMsgSubmit);
+\node[msg_tag, anchor=south] at (midRD |- 0,-\yMsgSubmit)
+    {(4)~提交 $(\mathit{nf}, C', \pi_{\mathrm{zk}}, \sigma_{\mathrm{agg}})$};
+
+% S_dst self-call (Rightmost participant -> MUST extend LEFT!)
+\draw[selfcall=acaGreenLine]
+    ([xshift=-\actHalf]Sdst |- 0,-\ySelfSdstA) -- ++(-\arcW,0)
+    |- ([xshift=-\actHalf]Sdst |- 0,-\ySelfSdstB);
+\node[anchor=east, text width=3.52cm, align=flush right, inner sep=2pt]
+    at ($([xshift=-\actHalf]Sdst |- 0,{-0.5*(\ySelfSdstA+\ySelfSdstB)})+(-\arcW-0.08,0)$)
+    {双花检查（$\mathit{nf}$ 未花费）\\[1.5pt]与配对验证：\\[1.5pt]$e(A,B)\!=\!e(\alpha,\beta)\,e(C,\delta)$};
+
+% Note Card 2 (Phase 3 idle gap between U and S_src, cleanly inside Phase 3 above alt)
+\node[note_card, text width=3.80cm, align=flush left] (noteAtom) at (midUS |- 0,-13.45) {%
+    {\bfseries 核验与原子性保障}\\[3pt]
+    $\bullet$~防双花：$\mathit{nf}\notin\mathcal{N}_{\mathrm{spent}}$ 核验\\[2pt]
+    $\bullet$~常数级 $O(1)$ 配对验签\\[2pt]
+    $\bullet$~超时 $>T_{\max}$ 触发退款%
+};
+
+% --- alt Combined Fragment (Spans all 4 participants cleanly) ---
+\coordinate (altNW) at (-0.78, -\yAltTop);
+\coordinate (altSE) at ($(Sdst |- 0,-\yAltBot)+(0.90,0)$);
+\draw[combo_frame] (altNW) rectangle (altSE);
+\node[combo_label, anchor=north west] (altLbl) at (altNW) {alt};
+
+% Upper Branch Guard (strictly within U-Ssrc gap, never crossing Ssrc lifeline)
+\node[combo_guard, text=acaGreenLine!50!black, anchor=west]
+    at ($(U |- 0,-\yAltTop)+(0.36,-0.32)$)
+    {[验签通过且高度 $\le T_{\max}$]};
+
+% (5) S_dst -> U: Mint private credential & return MintReceipt (label strictly in Ssrc-R gap)
+\draw[msg=acaGreenLine]
+    ([xshift=-\actHalf]Sdst |- 0,-\yMsgMint) -- ([xshift=\actHalf]U |- 0,-\yMsgMint);
+\node[msg_tag, anchor=south] at (midSR |- 0,-\yMsgMint)
+    {(5)~铸造等值隐私凭证\\[1pt]并发送 $\mathrm{MintReceipt}$};
+
+% alt Horizontal Divider
+\draw[combo_divider] (altNW |- 0,-\yAltDiv) -- (altSE |- 0,-\yAltDiv);
+
+% Lower Branch Guard (strictly within U-Ssrc gap, never crossing Ssrc lifeline)
+\node[combo_guard, text=acaRedLine!70!black, anchor=west]
+    at ($(U |- 0,-\yAltDiv)+(0.36,-0.34)$)
+    {[验签失败或超时 $> T_{\max}$]};
+
+% (6) S_dst -> R: Reject / Timeout
+\draw[msg_err]
+    ([xshift=-\actHalf]Sdst |- 0,-\yMsgReject) -- ([xshift=\actHalf]R |- 0,-\yMsgReject);
+\node[err_tag, anchor=south] at (midRD |- 0,-\yMsgReject)
+    {(6)~返回 $\mathrm{Reject}/\mathrm{Timeout}$};
+
+% (7) R -> S_src: Relay failure proof & trigger Refund (2 short lines strictly inside Ssrc-R gap)
+\draw[msg_err]
+    ([xshift=-\actHalf]R |- 0,-\yMsgRefund) -- ([xshift=\actHalf]Ssrc |- 0,-\yMsgRefund);
+\node[err_tag, anchor=south] at (midSR |- 0,-\yMsgRefund)
+    {(7)~回传拒绝/超时凭证\\[1pt]触发 $\mathrm{Refund}$ 退款};
+
+% S_src self-call: Execute Refund (2 crisp short lines, wide vertical margins)
+\draw[selfcall=acaRedLine]
+    ([xshift=\actHalf]Ssrc |- 0,-\ySelfRefA) -- ++(\arcW,0)
+    |- ([xshift=\actHalf]Ssrc |- 0,-\ySelfRefB);
+\node[anchor=west, text width=3.42cm, align=flush left, text=acaRedLine!70!black, inner sep=2pt]
+    at ($([xshift=\actHalf]Ssrc |- 0,{-0.5*(\ySelfRefA+\ySelfRefB)})+(\arcW+0.08,0)$)
+    {核验超时 $>T_{\max}$ / 拒绝\\[1.5pt]执行 $\mathrm{Refund}$ 释放资产};
+
+% =====================================================================
+% 10. Outermost Independent Dashed Rollback Rail (Long U-Loop Split Cleanly)
+% =====================================================================
+\coordinate (railStart) at (Ssrc |- 0,-20.72);
+\coordinate (railBL)    at (\railX, -\yRailBot);
+\coordinate (railMidL)  at (\railX, -11.00);
+\coordinate (railTL)    at (\railX, 0);
+
+% Segment 1: Exit S_src Refund bar down below lifelines, left to outermost rail & halfway up
+\draw[rollback_trunk, rounded corners=6pt]
+    (railStart) |- (railBL) -- (railMidL);
+% Segment 2: Continue up outermost rail & turn right into U.west (above all phase pills)
+\draw[residual]
+    (railMidL) |- (U.west);
+
+% Horizontal labels for outermost rollback rail (zero rotated CJK)
+\node[err_tag, anchor=north, fill=white, fill opacity=0.9, text opacity=1, inner sep=2.5pt]
+    at ($(railBL)!0.5!(Ssrc |- 0,-\yRailBot)+(0,-0.10)$)
+    {(8)~最外侧虚线回滚轨：通知用户 $U$ 资产已安全回滚};
+\node[err_tag, anchor=south, inner sep=2pt]
+    at ($(railTL)!0.5!(U.west)+(0,0.12)$)
+    {回滚通知};
+
+% =====================================================================
+% 11. Compact Bottom-Right Legend (By-Construction Matrix, Zero Overlaps)
+% =====================================================================
+\matrix[
+    matrix of nodes,
+    nodes={anchor=center, inner sep=2pt, font=\sffamily\footnotesize},
+    column sep=3pt,
+    draw=acaGreyLine!65, fill=acaGreyBg, rounded corners=3.5pt,
+    line width=0.7pt, inner xsep=5.5pt, inner ysep=3.8pt,
+    anchor=east
+] (legendBox) at (\bgRight, -\yRailBot-0.12) {
+    \tikz{\draw[arrow, color=inkSub] (0,0) -- (0.56,0);} & 同步请求 &
+    \hspace{3.5pt}\tikz{\draw[arrow, densely dashed, color=inkSub] (0,0) -- (0.56,0);} & 响应返回 &
+    \hspace{3.5pt}\tikz{\draw[msg_err] (0,0) -- (0.56,0);} & |[text=acaRedLine!70!black]| 异常/回滚轨 &
+    \hspace{3.5pt}\tikz{\filldraw[act_bar=acaPurpleLine] (0,-0.11) rectangle (0.19,0.11);} & 激活执行窗 \\
+};
+
+\end{tikzpicture}
+\end{document}

@@ -8,15 +8,17 @@ pdftoppm, pdfplumber, opencv, or scikit-image.
 
 Subcommands:
   env                        Probe xelatex, PyMuPDF, optional tools, and local fonts
-  lint  <file.tex>           Pre-compile static checks (CJK traps, arrows, slopes, coords)
-  check <file.pdf>           Post-compile PyMuPDF geometric + font + print-size checks
-  build <file.tex>           All-in-one: lint -> xelatex -> log/font/geo check -> PNG render
-  diff  <ref.png> <out.png>  3x3 block similarity diff for replication tasks
-  pack  [-o out.skill]       Package skills/thesis-figure-skill/ into a clean .skill archive
+  lint         <file.tex>    Pre-compile static checks (CJK traps, arrows, slopes, coords)
+  check        <file.pdf>    Post-compile PyMuPDF geometric + font + print-size checks
+  build        <file.tex>    All-in-one: lint -> xelatex -> log/font/geo check -> PNG render
+  drawio-check <file.drawio> XML/Z-order/overlap/typography check (+ optional --render <out.png>)
+  diff         <ref> <out>   3x3 block similarity diff for replication tasks
+  pack         [-o out]      Package skills/thesis-figure-skill/ into a clean .skill archive
 """
 from __future__ import annotations
 
 import argparse
+import html as html_lib
 import json
 import math
 import os
@@ -25,6 +27,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter
 from dataclasses import dataclass, field
@@ -42,6 +46,7 @@ if hasattr(sys.stdout, "reconfigure"):
 PT_PER_CM = 28.3464567
 CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
 SERIF_CJK_MARKERS = ("simsun", "nsimsun", "songti", "fandolsong", "stsong", "mingliu", "pmingliu")
+MATH_FONT_PREFIXES = ("CMMI", "CMSY", "CMR", "CMEX", "MSAM", "MSBM", "LMMI", "LMSY", "LMR")
 
 HARD_CATEGORIES = {
     "compile-error",
@@ -59,6 +64,16 @@ HARD_CATEGORIES = {
     "text-overflow",
     "text-strikethrough",
     "node-outside-zone",
+    "drawio-xml-error",
+    "drawio-empty-graph",
+    "drawio-missing-id",
+    "drawio-duplicate-id",
+    "drawio-broken-parent",
+    "drawio-broken-edge",
+    "drawio-zorder",
+    "drawio-overlap",
+    "drawio-child-overflow",
+    "drawio-bad-vertical",
 }
 CANDIDATE_CATEGORIES = {"line-through-node", "node-overlap"}
 
@@ -433,9 +448,16 @@ class Segment:
     dashed: bool = False
     path_id: int = -1
     closed: bool = False
+    is_curve: bool = False
+    is_box_border: bool = False
 
     def length(self) -> float:
         return math.hypot(self.x1 - self.x0, self.y1 - self.y0)
+
+
+def _is_math_font(font_name: str) -> bool:
+    base = font_name.split("+")[-1].upper()
+    return base.startswith(MATH_FONT_PREFIXES)
 
 
 def _bbox_overlap(a: BBox, b: BBox) -> tuple[float, float]:
@@ -560,6 +582,8 @@ def check_pdf(
     text_dict = page.get_text("dict")
     cjk_sizes: Counter[float] = Counter()
     latin_sizes: Counter[float] = Counter()
+    body_sizes_counter: Counter[float] = Counter()
+    math_span_boxes: list[BBox] = []
     has_cjk_text = False
     line_boxes: list[BBox] = []
 
@@ -578,12 +602,21 @@ def check_pdf(
                 if not txt:
                     continue
                 sz = round(float(s.get("size", 0.0)), 1)
+                font_name = str(s.get("font", ""))
+                is_math = _is_math_font(font_name)
+                if is_math and "bbox" in s:
+                    sx0, sy0, sx1, sy1 = s["bbox"]
+                    math_span_boxes.append(BBox(float(sx0), float(sy0), float(sx1), float(sy1)))
                 cjk_cnt = len(CJK_RE.findall(txt))
                 if cjk_cnt:
                     has_cjk_text = True
                     cjk_sizes[sz] += cjk_cnt
+                    body_sizes_counter[sz] += cjk_cnt
                 else:
                     latin_sizes[sz] += len(txt)
+                    # Exclude CMMI/CMSY/CMR etc. <=6.5pt math sub/superscript glyphs from body font size check
+                    if not (is_math and sz <= 6.5):
+                        body_sizes_counter[sz] += len(txt)
 
     if has_cjk_text:
         for fn in embedded_fonts:
@@ -596,13 +629,13 @@ def check_pdf(
                 break
 
     all_sizes = list(cjk_sizes.keys()) + list(latin_sizes.keys())
-    min_pt = min(all_sizes) if all_sizes else 0.0
+    body_all_sizes = list(body_sizes_counter.keys())
+    min_pt = min(body_all_sizes) if body_all_sizes else (min(all_sizes) if all_sizes else 0.0)
     scale = min(1.0, print_width_cm / page_w_cm) if page_w_cm > 0 else 1.0
     eff_min_pt = round(min_pt * scale, 2) if min_pt > 0 else 0.0
     if min_pt > 0 and page_w_cm > print_width_cm * 1.15 and eff_min_pt < min_print_pt:
-        # Check body text (ignore tiny <=5.5pt chart tick/subscript fragments)
-        combined_sizes = cjk_sizes + latin_sizes
-        body_sizes = [sz for sz, cnt in combined_sizes.items() if sz >= 6.0 and cnt >= 10]
+        # Check body text (ignore tiny <=5.5pt chart tick/subscript fragments & <=6.5pt math sub/superscripts)
+        body_sizes = [sz for sz, cnt in body_sizes_counter.items() if sz >= 6.0 and cnt >= 10]
         if body_sizes:
             body_min = min(body_sizes)
             eff_body = round(body_min * scale, 2)
@@ -638,13 +671,30 @@ def check_pdf(
         path_xs: list[float] = []
         path_ys: list[float] = []
         has_re = False
+        has_l = False
+        d_rect = d.get("rect")
+        is_2d_box_path = bool(
+            d_rect is not None and d_rect.width >= 16.0 and d_rect.height >= 10.0
+            and not (d_rect.width > page_w_pt * 0.96 and d_rect.height > page_h_pt * 0.96)
+        )
 
         for it in d.get("items", []):
             op = it[0]
             if op == "l":
+                has_l = True
                 p1, p2 = it[1], it[2]
                 if stroke is not None:
-                    segments.append(Segment(p1.x, p1.y, p2.x, p2.y, dashed=is_dashed, path_id=pid, closed=is_closed))
+                    on_box_edge = False
+                    if is_2d_box_path and d_rect is not None:
+                        if abs(p2.y - p1.y) < 1.5:
+                            sy_e = (p1.y + p2.y) / 2.0
+                            if min(abs(sy_e - d_rect.y0), abs(sy_e - d_rect.y1)) <= 2.0 and abs(p2.x - p1.x) >= d_rect.width * 0.50:
+                                on_box_edge = True
+                        elif abs(p2.x - p1.x) < 1.5:
+                            sx_e = (p1.x + p2.x) / 2.0
+                            if min(abs(sx_e - d_rect.x0), abs(sx_e - d_rect.x1)) <= 2.0 and abs(p2.y - p1.y) >= d_rect.height * 0.50:
+                                on_box_edge = True
+                    segments.append(Segment(p1.x, p1.y, p2.x, p2.y, dashed=is_dashed, path_id=pid, closed=is_closed, is_box_border=on_box_edge))
                 path_xs.extend([p1.x, p2.x])
                 path_ys.extend([p1.y, p2.y])
             elif op == "c":
@@ -656,7 +706,7 @@ def check_pdf(
                     path_ys.extend(ys)
                     if stroke is not None:
                         for k in range(len(pts) - 1):
-                            segments.append(Segment(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y, dashed=is_dashed, path_id=pid, closed=is_closed))
+                            segments.append(Segment(pts[k].x, pts[k].y, pts[k + 1].x, pts[k + 1].y, dashed=is_dashed, path_id=pid, closed=is_closed, is_curve=True))
             elif op == "re":
                 has_re = True
                 r = it[1]
@@ -675,7 +725,7 @@ def check_pdf(
             w, h = x1 - x0, y1 - y0
             is_page_bg = (w > page_w_pt * 0.96 and h > page_h_pt * 0.96)
             if w >= 4 and h >= 4 and not is_page_bg:
-                bb = BBox(float(x0), float(y0), float(x1), float(y1), label="path-rect")
+                bb = BBox(float(x0), float(y0), float(x1), float(y1), label=("path-rect" if has_l else "curve-path"))
                 if fill is not None:
                     rects_filled.append(bb)
                     rects_filled_pids.append(pid)
@@ -687,7 +737,27 @@ def check_pdf(
     all_rects = _collapse_rects(rects_filled + rects_stroke)
 
     # --- 3.4 Check 1: text-overlap (ERROR) ---
-    math_accents = {"˜", "ˆ", "¯", "˙", "¨", "~", "^", "√", "′", "⊤", "→", "←", "¯", "⃗"}
+    math_accents = {"˜", "ˆ", "¯", "˙", "¨", "˘", "ˇ", "˚", "~", "^", "√", "′", "⊤", "→", "←", "↓", "↑", "⃗"}
+    accent_edge_chars = {"˜", "ˆ", "¯", "˙", "¨", "˘", "ˇ", "˚", "~", "^", "′", "⃗"}
+
+    def _overlaps_math_span(box: BBox) -> bool:
+        for ms in math_span_boxes:
+            mox, moy = _bbox_overlap(box, ms)
+            if mox > 0.2 and moy > 0.2:
+                return True
+        return False
+
+    def _is_glued_accent_pair(glued: BBox, base: BBox, ov_x: float) -> bool:
+        if len(glued.label) <= 1 or CJK_RE.search(base.label):
+            return False
+        if ov_x > min(base.width, 12.0) + 1.5:
+            return False
+        if glued.label[-1] in accent_edge_chars and base.x0 >= glued.x1 - max(base.width, 10.0) - 3.0:
+            return True
+        if glued.label[0] in accent_edge_chars and base.x1 <= glued.x0 + max(base.width, 10.0) + 3.0:
+            return True
+        return False
+
     seen_text_pairs: set[tuple[str, str]] = set()
     for i in range(len(words)):
         a = words[i]
@@ -709,16 +779,34 @@ def check_pdf(
                 if a.label in math_accents or b.label in math_accents:
                     if min(a.width, b.width) < 10.0:
                         continue
+                # Same-block CJK/text + glued math accent string (e.g. "变化检测结果ˆ" vs "M")
+                if same_block and (_is_glued_accent_pair(a, b, ox) or _is_glued_accent_pair(b, a, ox)):
+                    continue
                 # Tiny single-char math subscript/superscript horizontally nested inside parent math token
                 if ((len(a.label) <= 1 and a.width < 7.5 and a.height < 8.5 and b.x0 - 2 <= a.cx <= b.x1 + 2)
                         or (len(b.label) <= 1 and b.width < 7.5 and b.height < 8.5 and a.x0 - 2 <= b.cx <= a.x1 + 2)):
                     continue
                 if same_block and ("√" in a.label or "√" in b.label) and min(a.height, b.height) < 10.0:
                     continue
+                # Multi-char math subscripts/superscripts (e.g. p_{i+1}^{\downarrow}, q_{i-1}^{\uparrow})
+                inter_box = BBox(max(a.x0, b.x0), max(a.top, b.top), min(a.x1, b.x1), min(a.bottom, b.bottom))
+                is_math_ov = _overlaps_math_span(inter_box)
+                if is_math_ov:
+                    for sub, host in ((a, b), (b, a)):
+                        if (sub.height <= 6.2 and sub.width <= 28.0 and len(sub.label) <= 10
+                                and not CJK_RE.search(sub.label)
+                                and (abs(sub.cy - host.cy) >= 1.5 or ox <= 6.5)):
+                            break
+                    else:
+                        sub = None
+                    if sub is not None:
+                        continue
                 # Filter intra-line math/kerning tight adjacency
                 y_share = min(a.bottom, b.bottom) - max(a.top, b.top)
                 y_min_h = min(a.height, b.height)
                 if y_min_h > 0 and y_share / y_min_h >= 0.85 and ox < 2.2:
+                    continue
+                if is_math_ov and y_min_h > 0 and y_share / y_min_h >= 0.70 and ox <= 5.5 and ox < min(a.width, b.width) * 0.45:
                     continue
                 if same_block and a.line_no == b.line_no and ox < 3.0:
                     continue
@@ -773,7 +861,7 @@ def check_pdf(
         # Find highest path_id of any opaque box enclosing this word (e.g. boxed legend / pill)
         cover_pid = -1
         for r, rpid in zip(rects_filled, rects_filled_pids):
-            if r.width < 220 and r.height < 110 and _is_inside(w, r, margin=1.5):
+            if ((r.width < 220 and r.height < 110) or (r.height < 45 and r.width < 450)) and _is_inside(w, r, margin=1.5):
                 if rpid > cover_pid:
                     cover_pid = rpid
         for s in segments:
@@ -960,6 +1048,9 @@ def check_pdf(
         tol, err_pt, eps = 2.5, 5.0, 0.5
         is_zone = []
         for i, outer in enumerate(zrects):
+            if outer.label == "curve-path" or outer.width < 45.0 or outer.height < 30.0:
+                is_zone.append(False)
+                continue
             cnt = sum(
                 1 for j, ch in enumerate(zrects)
                 if i != j and (outer.x0 - eps < ch.cx < outer.x1 + eps and outer.top - eps < ch.cy < outer.bottom + eps)
@@ -967,32 +1058,77 @@ def check_pdf(
             is_zone.append(cnt >= 2)
         if any(is_zone):
             for j, ch in enumerate(zrects):
-                if is_zone[j] or (ch.width < 6 and ch.height < 6):
+                if is_zone[j] or ch.label == "curve-path" or (ch.width < 6 and ch.height < 6):
                     continue
-                parent = None
-                p_area = -1.0
-                for i, outer in enumerate(zrects):
-                    if not is_zone[i] or i == j:
-                        continue
-                    if outer.x0 - eps < ch.cx < outer.x1 + eps and outer.top - eps < ch.cy < outer.bottom + eps:
-                        area = outer.width * outer.height
-                        if area > p_area:
-                            parent, p_area = outer, area
-                if parent is None:
+                enclosing = [
+                    outer for i, outer in enumerate(zrects)
+                    if is_zone[i] and i != j
+                    and (
+                        (outer.x0 - eps < ch.cx < outer.x1 + eps and outer.top - eps < ch.cy < outer.bottom + eps)
+                        # Also match child chips straddling parent bottom/side borders by >50% of chip size
+                        or (
+                            outer.width * outer.height > ch.width * ch.height * 1.2
+                            and outer.x0 + 2.0 <= ch.x0 and ch.x1 <= outer.x1 - 2.0
+                            and ch.top <= outer.bottom - 3.0 and ch.bottom > outer.bottom + tol
+                            and ch.top >= outer.top - tol
+                        )
+                        or (
+                            outer.width * outer.height > ch.width * ch.height * 1.2
+                            and outer.top + 2.0 <= ch.top and ch.bottom <= outer.bottom - 2.0
+                            and (
+                                (ch.x1 >= outer.x0 + 3.0 and ch.x0 < outer.x0 - tol and ch.x1 <= outer.x1 + tol)
+                                or (ch.x0 <= outer.x1 - 3.0 and ch.x1 > outer.x1 + tol and ch.x0 >= outer.x0 - tol)
+                            )
+                        )
+                    )
+                ]
+                if not enclosing:
                     continue
+                # Check immediate (smallest) enclosing zone/card so inner chips crossing card borders are caught
+                parent = min(enclosing, key=lambda r: r.width * r.height)
+                largest_parent = max(enclosing, key=lambda r: r.width * r.height)
+
+                # Skip narrow vertical activation bars passing cleanly through an inner fragment box (par/alt)
+                if (
+                    parent is not largest_parent
+                    and ch.width <= 16.0
+                    and ch.height >= ch.width * 4.0
+                    and ch.top < parent.top - tol
+                    and ch.bottom > parent.bottom + tol
+                    and _is_inside(ch, largest_parent, margin=tol)
+                ):
+                    continue
+
                 too_w = ch.width > parent.width - 2 * tol
                 too_h = ch.height > parent.height - 2 * tol
-                if not (too_w or too_h):
-                    continue
+                p_much_bigger = parent.width * parent.height > ch.width * ch.height * 1.2
+
                 overs = []
-                if too_w and ch.x0 < parent.x0 - tol:
-                    overs.append(("左", parent.x0 - ch.x0))
-                if too_w and ch.x1 > parent.x1 + tol:
-                    overs.append(("右", ch.x1 - parent.x1))
-                if too_h and ch.top < parent.top - tol:
-                    overs.append(("上", parent.top - ch.top))
-                if too_h and ch.bottom > parent.bottom + tol:
-                    overs.append(("下", ch.bottom - parent.bottom))
+                if ch.x0 < parent.x0 - tol:
+                    if too_w or (p_much_bigger and (ch.cx > parent.x0 + 1.5 or (parent.top + 2.0 <= ch.top and ch.bottom <= parent.bottom - 2.0 and ch.x1 >= parent.x0 + 3.0))):
+                        overs.append(("左", parent.x0 - ch.x0))
+                if ch.x1 > parent.x1 + tol:
+                    if too_w or (p_much_bigger and (ch.cx < parent.x1 - 1.5 or (parent.top + 2.0 <= ch.top and ch.bottom <= parent.bottom - 2.0 and ch.x0 <= parent.x1 - 3.0))):
+                        overs.append(("右", ch.x1 - parent.x1))
+                # Top edge: require center strictly inside top (>2.0pt) unless too_h, so top-edge zone_pills don't FP
+                if ch.top < parent.top - tol:
+                    if too_h or (p_much_bigger and ch.cy > parent.top + 2.0):
+                        overs.append(("上", parent.top - ch.top))
+                # Bottom edge: catch child chips crossing card/zone bottom without requiring ch.height > parent.height,
+                # while ignoring tiny corner zone_pills of an adjacent lower zone grazing parent.bottom
+                if ch.bottom > parent.bottom + tol:
+                    is_adj_corner_pill = (
+                        ch.height <= 14.0
+                        and ch.width < parent.width * 0.25
+                        and ch.cy >= parent.bottom - 2.0
+                    )
+                    bottom_straddle = (
+                        parent.x0 + 2.0 <= ch.x0 and ch.x1 <= parent.x1 - 2.0
+                        and ch.top <= parent.bottom - 3.0
+                    )
+                    if too_h or (p_much_bigger and not is_adj_corner_pill and (ch.cy < parent.bottom - 0.5 or bottom_straddle)):
+                        overs.append(("下", ch.bottom - parent.bottom))
+
                 if overs:
                     mx = max(v for _, v in overs)
                     lvl = "ERROR" if mx > err_pt else "WARN"
@@ -1019,10 +1155,10 @@ def check_pdf(
     if crossings > 0:
         issues.append(Issue("WARN", "line-crossing", f"检测到 {crossings} 处非边框连线交叉，确认是否可避免"))
 
-    # Accidental slightly-tilted open connector arrows (skip closed polygons like radar charts)
+    # Accidental slightly-tilted open connector arrows (skip closed polygons & Bezier curves like cylinder arcs)
     tilted_seen: set[tuple[int, int]] = set()
     for s in long_segs:
-        if s.closed or s.length() < 22.0:
+        if s.closed or s.is_curve or s.length() < 22.0:
             continue
         dx, dy = abs(s.x1 - s.x0), abs(s.y1 - s.y0)
         lo, hi = min(dx, dy), max(dx, dy)
@@ -1035,12 +1171,20 @@ def check_pdf(
                     f"疑似歪斜连线: ({s.x0:.0f},{s.y0:.0f})->({s.x1:.0f},{s.y1:.0f}) dx={dx:.1f}pt dy={dy:.1f}pt，请对齐节点或改用正交 L/Z 路由",
                 ))
 
-    # Text colliding with box/zone border lines (catches labels sliced by borders)
+    # Text colliding with box/zone border lines (catches labels sliced by vertical or horizontal borders,
+    # while respecting opaque fill=white label boxes painted over earlier lines via cover_pid)
     border_clash_seen: set[str] = set()
     for w in words:
         if w.width < 10.0 or w.height < 5.0 or w.label in border_clash_seen:
             continue
+        cover_pid = -1
+        for r, rpid in zip(rects_filled, rects_filled_pids):
+            if ((r.width < 220 and r.height < 110) or (r.height < 45 and r.width < 450)) and _is_inside(w, r, margin=1.5):
+                if rpid > cover_pid:
+                    cover_pid = rpid
         for s in segments:
+            if s.path_id >= 0 and cover_pid > s.path_id:
+                continue  # line is occluded underneath an opaque box holding the word
             if abs(s.x1 - s.x0) < 1.5 and s.length() >= max(20.0, w.height * 2.2):
                 sx = (s.x0 + s.x1) / 2.0
                 sy0, sy1 = min(s.y0, s.y1), max(s.y0, s.y1)
@@ -1049,6 +1193,16 @@ def check_pdf(
                     issues.append(Issue(
                         "WARN", "text-border-clash",
                         f"文字撞竖线/边框: \"{w.label}\" 被 x={sx:.0f} 竖线切过，请挪移标签到空白区",
+                    ))
+                    break
+            elif s.is_box_border and abs(s.y1 - s.y0) < 1.5 and s.length() >= max(28.0, w.width + 10.0):
+                sy = (s.y0 + s.y1) / 2.0
+                sx0, sx1 = min(s.x0, s.x1), max(s.x0, s.x1)
+                if w.top + 1.8 < sy < w.bottom - 1.8 and sx0 < w.cx < sx1:
+                    border_clash_seen.add(w.label)
+                    issues.append(Issue(
+                        "WARN", "text-border-clash",
+                        f"文字撞横线/边框: \"{w.label}\" 被 y={sy:.0f} 水平边框切过，请挪移标签到空白区",
                     ))
                     break
 
@@ -1132,9 +1286,32 @@ def compile_xelatex(tex_path: Path, timeout: int = 180) -> tuple[bool, list[Issu
         return False, issues
 
     if proc.returncode != 0 or not pdf_path.exists() or pdf_path.stat().st_size < 100:
-        err_lines = [l.strip() for l in (log_text or combined).splitlines() if l.strip().startswith("!")]
-        detail = "; ".join(err_lines[:3]) if err_lines else f"exit={proc.returncode}"
-        issues.append(Issue("ERROR", "compile-error", f"xelatex 编译失败: {detail}"))
+        diag_text = log_text if (log_text and "!" in log_text) else (combined or log_text)
+        src_lines = diag_text.splitlines()
+        err_entries: list[str] = []
+        first_line = 0
+        loc_re = re.compile(r"^l\.(\d+)\b(.*)$")
+        for idx, raw_l in enumerate(src_lines):
+            s = raw_l.strip()
+            if not s.startswith("!"):
+                continue
+            loc_str = ""
+            for k in range(idx + 1, min(len(src_lines), idx + 15)):
+                nxt = src_lines[k].strip()
+                if nxt.startswith("!"):
+                    break
+                m_loc = loc_re.match(nxt)
+                if m_loc:
+                    if not first_line:
+                        first_line = int(m_loc.group(1))
+                    loc_str = nxt
+                    break
+            entry = f"{s} ({loc_str})" if loc_str else s
+            err_entries.append(entry)
+            if len(err_entries) >= 3:
+                break
+        detail = "; ".join(err_entries) if err_entries else f"exit={proc.returncode}"
+        issues.append(Issue("ERROR", "compile-error", f"xelatex 编译失败: {detail}", line=first_line))
         return False, issues
 
     missing = [l.strip() for l in log_text.splitlines() if "Missing character" in l]
@@ -1176,7 +1353,12 @@ def _format_report(
         }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        dim = f"{meta.get('width_cm', '?')}×{meta.get('height_cm', '?')}cm" if meta else ""
+        if meta and "width_cm" in meta:
+            dim = f"{meta.get('width_cm', '?')}×{meta.get('height_cm', '?')}cm"
+        elif meta and "page_width" in meta and meta.get("page_width"):
+            dim = f"{meta.get('page_width')}×{meta.get('page_height')}px"
+        else:
+            dim = ""
         print(f"[{status}] {file_label} {dim} | hard={len(hard_errors)} cand={len(cand_errors)} warn={len(warnings)}")
         if png_path:
             print(f"  PNG: {png_path}")
@@ -1351,6 +1533,1114 @@ def cmd_pack(args: argparse.Namespace) -> int:
 
 
 # =====================================================================
+# 6b. ZERO-DEP DRAW.IO XML CHECKER & HIGH-DPI BROWSER SVG RENDERER
+# =====================================================================
+
+_INLINE_FONT_SIZE_RE = re.compile(r"font-size\s*:\s*(\d+(?:\.\d+)?)\s*(px|pt)?", re.IGNORECASE)
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _parse_drawio_style(style_str: str) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    for part in style_str.split(";"):
+        part = part.strip()
+        if not part:
+            continue
+        if "=" in part:
+            k, v = part.split("=", 1)
+            out[k.strip()] = v.strip()
+        else:
+            out[part] = True
+    return out
+
+
+def _strip_html_text(val: str) -> str:
+    if not val:
+        return ""
+    return html_lib.unescape(_HTML_TAG_RE.sub(" ", val)).strip()
+
+
+def _extract_drawio_font_sizes(style: dict[str, Any], value: str) -> list[float]:
+    sizes: list[float] = []
+    if "fontSize" in style:
+        try:
+            sz = float(style["fontSize"])
+            if sz > 0:
+                sizes.append(sz)
+        except (TypeError, ValueError):
+            pass
+    for m in _INLINE_FONT_SIZE_RE.finditer(value or ""):
+        try:
+            sz = float(m.group(1))
+            unit = (m.group(2) or "px").lower()
+            if unit == "pt":
+                sz = round(sz * 1.3333, 2)
+            if sz > 0:
+                sizes.append(sz)
+        except ValueError:
+            pass
+    return sizes
+
+
+def check_drawio(drawio_path: Path) -> tuple[list[Issue], dict[str, Any]]:
+    """Zero-dependency stdlib XML checker for .drawio files.
+
+    Checks:
+      1. XML well-formedness
+      2. Missing / duplicate mxCell IDs
+      3. Broken parent / edge source & target references
+      4. 3-layer Z-order (background containers < edges < foreground vertices)
+      5. Sibling / foreground bounding-box overlaps & child-box containment
+      6. Typography floor (drawio-tiny-font: fontSize < 12px or ratio < 0.0095)
+      7. CJK vertical orientation safety (drawio-bad-vertical: horizontal=0 / rotation on CJK)
+    """
+    issues: list[Issue] = []
+    try:
+        tree = ET.parse(str(drawio_path))
+    except ET.ParseError as e:
+        ln = e.position[0] if getattr(e, "position", None) else 0
+        issues.append(Issue("ERROR", "drawio-xml-error", f"XML 解析失败: {e}", line=ln))
+        return issues, {}
+    except OSError as e:
+        issues.append(Issue("ERROR", "drawio-xml-error", f"无法读取文件: {e}"))
+        return issues, {}
+
+    root_el = tree.getroot()
+    models: list[tuple[str, ET.Element]] = []
+    if root_el.tag == "mxGraphModel":
+        models.append(("", root_el))
+    else:
+        diagrams = root_el.findall(".//diagram")
+        if diagrams:
+            for d_idx, diag in enumerate(diagrams):
+                d_name = diag.get("name") or diag.get("id") or f"diagram-{d_idx + 1}"
+                m = diag.find("mxGraphModel")
+                if m is None:
+                    issues.append(Issue(
+                        "ERROR", "drawio-empty-graph",
+                        f"页面 '{d_name}' 缺少未压缩的 <mxGraphModel>（请导出/保存为未压缩 XML）",
+                    ))
+                else:
+                    models.append((d_name, m))
+        else:
+            for m in root_el.findall(".//mxGraphModel"):
+                models.append(("", m))
+
+    if not models:
+        if not issues:
+            issues.append(Issue("ERROR", "drawio-empty-graph", "未找到 <mxGraphModel> 节点，不是有效的 draw.io XML"))
+        return issues, {}
+
+    total_cells = 0
+    total_verts = 0
+    total_edges = 0
+    total_bgs = 0
+    page_w = models[0][1].get("pageWidth") or models[0][1].get("dx") or ""
+    page_h = models[0][1].get("pageHeight") or models[0][1].get("dy") or ""
+    global_min_font: float | None = None
+    global_min_ratio: float | None = None
+
+    multi = len(models) > 1
+    for d_name, model in models:
+        prefix = f"[{d_name}] " if (multi and d_name) else ""
+        graph_root = model.find("root")
+        if graph_root is None:
+            issues.append(Issue("ERROR", "drawio-empty-graph", f"{prefix}<mxGraphModel> 缺少 <root>"))
+            continue
+
+        # Collect cells in XML document order (supports both <mxCell> and <object>/<UserObject> wrappers)
+        cell_records: list[dict[str, Any]] = []
+        for el in list(graph_root):
+            if el.tag == "mxCell":
+                cell_records.append({
+                    "id": el.get("id"),
+                    "parent": el.get("parent"),
+                    "value": el.get("value", ""),
+                    "style_str": el.get("style", ""),
+                    "vertex": el.get("vertex") == "1",
+                    "edge": el.get("edge") == "1",
+                    "source": el.get("source"),
+                    "target": el.get("target"),
+                    "geom": el.find("mxGeometry"),
+                })
+            elif el.tag in ("object", "UserObject"):
+                inner = el.find("mxCell")
+                if inner is not None:
+                    cell_records.append({
+                        "id": el.get("id") or inner.get("id"),
+                        "parent": inner.get("parent"),
+                        "value": el.get("label", inner.get("value", "")),
+                        "style_str": inner.get("style", ""),
+                        "vertex": inner.get("vertex") == "1",
+                        "edge": inner.get("edge") == "1",
+                        "source": inner.get("source"),
+                        "target": inner.get("target"),
+                        "geom": inner.find("mxGeometry"),
+                    })
+
+        if not cell_records:
+            issues.append(Issue("ERROR", "drawio-empty-graph", f"{prefix}<root> 中没有 <mxCell> 元素"))
+            continue
+
+        total_cells += len(cell_records)
+
+        # 1. Missing / Duplicate IDs
+        seen_ids: set[str] = set()
+        dup_ids: set[str] = set()
+        cell_map: dict[str, dict[str, Any]] = {}
+        cell_idx: dict[str, int] = {}
+        for idx, rec in enumerate(cell_records):
+            cid = rec["id"]
+            if not cid:
+                issues.append(Issue("ERROR", "drawio-missing-id", f"{prefix}第 {idx} 个 mxCell 缺少 id 属性"))
+                continue
+            if cid in seen_ids:
+                if cid not in dup_ids:
+                    dup_ids.add(cid)
+                    issues.append(Issue("ERROR", "drawio-duplicate-id", f"{prefix}重复的 mxCell id: '{cid}'"))
+            else:
+                seen_ids.add(cid)
+                cell_map[cid] = rec
+                cell_idx[cid] = idx
+
+        # 2. Broken parent & edge source/target refs
+        edge_indices: list[int] = []
+        for idx, rec in enumerate(cell_records):
+            cid = rec["id"] or f"#{idx}"
+            parent = rec["parent"]
+            if cid != "0" and parent is not None and parent not in cell_map:
+                issues.append(Issue("ERROR", "drawio-broken-parent", f"{prefix}节点 '{cid}' 引用了不存在的 parent='{parent}'"))
+
+            if rec["edge"]:
+                edge_indices.append(idx)
+                src, tgt = rec["source"], rec["target"]
+                geom = rec["geom"]
+                has_src_pt = geom is not None and geom.find("mxPoint[@as='sourcePoint']") is not None
+                has_tgt_pt = geom is not None and geom.find("mxPoint[@as='targetPoint']") is not None
+                if src is not None:
+                    if src not in cell_map:
+                        issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}连线 '{cid}' 的 source='{src}' 不存在"))
+                elif not has_src_pt:
+                    issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}连线 '{cid}' 缺少 source 引用或 sourcePoint"))
+                if tgt is not None:
+                    if tgt not in cell_map:
+                        issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}连线 '{cid}' 的 target='{tgt}' 不存在"))
+                elif not has_tgt_pt:
+                    issues.append(Issue("ERROR", "drawio-broken-edge", f"{prefix}连线 '{cid}' 缺少 target 引用或 targetPoint"))
+
+        total_edges += len(edge_indices)
+
+        # Build vertex geometry & absolute bounding boxes
+        verts: dict[str, dict[str, Any]] = {}
+        for idx, rec in enumerate(cell_records):
+            cid = rec["id"]
+            if not cid or not rec["vertex"] or rec["geom"] is None:
+                continue
+            g = rec["geom"]
+            try:
+                x = float(g.get("x", 0) or 0)
+                y = float(g.get("y", 0) or 0)
+                w = float(g.get("width", 0) or 0)
+                h = float(g.get("height", 0) or 0)
+            except ValueError:
+                continue
+            verts[cid] = {
+                "idx": idx,
+                "parent": rec["parent"],
+                "x": x,
+                "y": y,
+                "w": w,
+                "h": h,
+                "value": rec["value"] or "",
+                "style": _parse_drawio_style(rec["style_str"]),
+            }
+
+        total_verts += len(verts)
+
+        def _abs_bbox(vid: str) -> tuple[float, float, float, float]:
+            v = verts[vid]
+            ax, ay = v["x"], v["y"]
+            p = v["parent"]
+            visited = {vid}
+            while p in verts and p not in visited:
+                visited.add(p)
+                ax += verts[p]["x"]
+                ay += verts[p]["y"]
+                p = verts[p]["parent"]
+            return (ax, ay, ax + v["w"], ay + v["h"])
+
+        def _is_ancestor(anc: str, node: str) -> bool:
+            p = verts[node]["parent"]
+            visited = {node}
+            while p in verts and p not in visited:
+                if p == anc:
+                    return True
+                visited.add(p)
+                p = verts[p]["parent"]
+            return False
+
+        bboxes = {vid: _abs_bbox(vid) for vid in verts}
+
+        def _contains(outer: tuple[float, float, float, float], inner: tuple[float, float, float, float], tol: float = 0.5) -> bool:
+            return (
+                inner[0] >= outer[0] - tol
+                and inner[1] >= outer[1] - tol
+                and inner[2] <= outer[2] + tol
+                and inner[3] <= outer[3] + tol
+            )
+
+        def _overlap_dims(b1: tuple[float, float, float, float], b2: tuple[float, float, float, float]) -> tuple[float, float]:
+            return min(b1[2], b2[2]) - max(b1[0], b2[0]), min(b1[3], b2[3]) - max(b1[1], b2[1])
+
+        # Classify invisible anchor dots & background containers
+        anchor_ids: set[str] = set()
+        for vid, v in verts.items():
+            st = v["style"]
+            if (
+                v["w"] <= 6.0 and v["h"] <= 6.0
+                and st.get("fillColor") == "none"
+                and st.get("strokeColor") == "none"
+                and not v["value"].strip()
+            ):
+                anchor_ids.add(vid)
+
+        bg_ids: set[str] = set()
+        for vid, v in verts.items():
+            if vid in anchor_ids or v["parent"] in verts:
+                continue
+            vl = vid.lower()
+            st = v["style"]
+            if vl.endswith("_bg") or "_bg_" in vl or vl.startswith("bg_") or "background" in vl:
+                bg_ids.add(vid)
+                continue
+            if (not v["value"].strip() or st.get("dashed") == "1" or "swimlane" in st or "group" in st):
+                vb = bboxes[vid]
+                enclosed = sum(
+                    1 for other in verts
+                    if other != vid and other not in anchor_ids
+                    and not _is_ancestor(vid, other)
+                    and _contains(vb, bboxes[other], tol=1.0)
+                    and (bboxes[other][2] - bboxes[other][0]) * (bboxes[other][3] - bboxes[other][1]) < v["w"] * v["h"] * 0.95
+                )
+                if enclosed >= 2:
+                    bg_ids.add(vid)
+
+        total_bgs += len(bg_ids)
+
+        # 3. Z-order check: backgrounds < edges < foreground vertices
+        if edge_indices:
+            first_edge, last_edge = min(edge_indices), max(edge_indices)
+            for vid in sorted(bg_ids, key=lambda k: verts[k]["idx"]):
+                vidx = verts[vid]["idx"]
+                if vidx > first_edge:
+                    issues.append(Issue(
+                        "ERROR", "drawio-zorder",
+                        f"{prefix}Z-order 违例: 背景容器 '{vid}' (idx={vidx}) 位于连线之后 (first_edge={first_edge})，应移至连线之前",
+                    ))
+            fg_ids_ordered = [vid for vid in verts if vid not in bg_ids and vid not in anchor_ids]
+            fg_ids_ordered.sort(key=lambda k: verts[k]["idx"])
+            for vid in fg_ids_ordered:
+                vidx = verts[vid]["idx"]
+                if vidx < last_edge:
+                    issues.append(Issue(
+                        "ERROR", "drawio-zorder",
+                        f"{prefix}Z-order 违例: 前景节点 '{vid}' (idx={vidx}) 位于连线之前 (last_edge={last_edge})，应移至连线之后",
+                    ))
+
+        # 4. Sibling & foreground bounding-box overlaps
+        tol = 0.5
+        bg_list = sorted(bg_ids)
+        for i in range(len(bg_list)):
+            for j in range(i + 1, len(bg_list)):
+                a, b = bg_list[i], bg_list[j]
+                if verts[a]["parent"] != verts[b]["parent"]:
+                    continue
+                ba, bb = bboxes[a], bboxes[b]
+                ox, oy = _overlap_dims(ba, bb)
+                if ox > tol and oy > tol:
+                    # Allow cleanly nested outer/inner background containers
+                    if _contains(ba, bb, tol=1.0) or _contains(bb, ba, tol=1.0):
+                        continue
+                    issues.append(Issue(
+                        "ERROR", "drawio-overlap",
+                        f"{prefix}背景容器重叠: '{a}' 与 '{b}' (重叠 {ox:.1f}×{oy:.1f}px)",
+                    ))
+
+        fg_list = sorted(vid for vid in verts if vid not in bg_ids and vid not in anchor_ids)
+        for i in range(len(fg_list)):
+            for j in range(i + 1, len(fg_list)):
+                a, b = fg_list[i], fg_list[j]
+                if _is_ancestor(a, b) or _is_ancestor(b, a):
+                    continue
+                ba, bb = bboxes[a], bboxes[b]
+                if verts[a]["w"] <= 0 or verts[a]["h"] <= 0 or verts[b]["w"] <= 0 or verts[b]["h"] <= 0:
+                    continue
+                ox, oy = _overlap_dims(ba, bb)
+                if ox > tol and oy > tol:
+                    # Allow transparent decorative frame enclosing another element
+                    a_frame = verts[a]["style"].get("fillColor") == "none" and not verts[a]["value"].strip() and _contains(ba, bb, tol=1.0)
+                    b_frame = verts[b]["style"].get("fillColor") == "none" and not verts[b]["value"].strip() and _contains(bb, ba, tol=1.0)
+                    if a_frame or b_frame:
+                        continue
+                    issues.append(Issue(
+                        "ERROR", "drawio-overlap",
+                        f"{prefix}前景/兄弟节点重叠: '{a}' 与 '{b}' (重叠 {ox:.1f}×{oy:.1f}px)",
+                    ))
+
+        # 5. Child containment (parent-child vertices)
+        for vid, v in verts.items():
+            pid = v["parent"]
+            if pid in verts and vid not in anchor_ids:
+                cb, pb = bboxes[vid], bboxes[pid]
+                if cb[0] < pb[0] - tol or cb[1] < pb[1] - tol or cb[2] > pb[2] + tol or cb[3] > pb[3] + tol:
+                    issues.append(Issue(
+                        "ERROR", "drawio-child-overflow",
+                        f"{prefix}子节点溢出父容器: '{vid}' 超出父节点 '{pid}' 边界",
+                    ))
+
+        # 6 & 7. Typography floor (drawio-tiny-font) & CJK vertical safety (drawio-bad-vertical)
+        try:
+            declared_w = float(model.get("pageWidth") or model.get("dx") or 0)
+        except ValueError:
+            declared_w = 0.0
+        content_max_x = max((bb[2] for bb in bboxes.values()), default=0.0)
+        canvas_w = max(declared_w, content_max_x) if declared_w > 0 else content_max_x
+
+        for idx, rec in enumerate(cell_records):
+            cid = rec["id"] or f"#{idx}"
+            raw_val = rec["value"] or ""
+            plain_txt = _strip_html_text(raw_val)
+            if not plain_txt:
+                continue
+            st = _parse_drawio_style(rec["style_str"])
+
+            # 6. Tiny font / micro font-to-canvas ratio check
+            explicit_sizes = _extract_drawio_font_sizes(st, raw_val)
+            if explicit_sizes:
+                min_sz = min(explicit_sizes)
+                ratio = (min_sz / canvas_w) if canvas_w > 0 else 1.0
+                if global_min_font is None or min_sz < global_min_font:
+                    global_min_font = min_sz
+                if canvas_w > 0 and (global_min_ratio is None or ratio < global_min_ratio):
+                    global_min_ratio = ratio
+                if min_sz < 12.0 or (canvas_w > 0 and ratio < 0.0095):
+                    reasons: list[str] = []
+                    if min_sz < 12.0:
+                        reasons.append(f"fontSize={min_sz:g}px < 12px")
+                    if canvas_w > 0 and ratio < 0.0095:
+                        reasons.append(f"字号/画布宽={min_sz:g}/{canvas_w:.0f}={ratio:.4f} < 0.0095")
+                    issues.append(Issue(
+                        "WARN", "drawio-tiny-font",
+                        f"{prefix}字号过小: 节点 '{cid}' ({'; '.join(reasons)})，建议画布宽 ≤1280px 且全图正文 ≥12px",
+                    ))
+
+            # 7. CJK bad vertical orientation check (horizontal=0 / rotation=-90 etc.)
+            if CJK_RE.search(plain_txt):
+                if st.get("horizontal") == "0":
+                    issues.append(Issue(
+                        "ERROR", "drawio-bad-vertical",
+                        f"{prefix}中文竖排禁用 horizontal=0: 节点 '{cid}' 会导致中文逆时针横躺并自下而上；请改用 html=1; 配合逐字 <br> 正立排版",
+                    ))
+                if "rotation" in st:
+                    try:
+                        rot = float(st["rotation"])
+                        norm_rot = rot % 360.0
+                        if 1.0 < norm_rot < 359.0:
+                            issues.append(Issue(
+                                "ERROR", "drawio-bad-vertical",
+                                f"{prefix}中文节点禁用 rotation={st['rotation']}: 节点 '{cid}' 会导致中文横躺/倒立；竖排中文请改用 html=1; 配合逐字 <br> 正立排版",
+                            ))
+                    except ValueError:
+                        pass
+
+    meta: dict[str, Any] = {
+        "cells": total_cells,
+        "vertices": total_verts,
+        "edges": total_edges,
+        "backgrounds": total_bgs,
+        "page_width": page_w,
+        "page_height": page_h,
+    }
+    if global_min_font is not None:
+        meta["min_font_px"] = global_min_font
+    if global_min_ratio is not None:
+        meta["min_font_ratio"] = round(global_min_ratio, 4)
+    return issues, meta
+
+
+def _find_headless_browser() -> str | None:
+    """Locate local Microsoft Edge or Google Chrome / Chromium executable for headless SVG rendering."""
+    sys_name = platform.system()
+    candidates: list[str] = []
+    if sys_name == "Windows":
+        for name in ("msedge", "chrome"):
+            found = shutil.which(name)
+            if found:
+                return found
+        pf = os.environ.get("PROGRAMFILES", r"C:\Program Files")
+        pf86 = os.environ.get("PROGRAMFILES(X86)", r"C:\Program Files (x86)")
+        local = os.environ.get("LOCALAPPDATA", "")
+        candidates = [
+            os.path.join(pf86, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(local, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(local, "Microsoft", "Edge", "Application", "msedge.exe"),
+        ]
+    elif sys_name == "Darwin":
+        candidates = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+            "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        ]
+    else:
+        for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge"):
+            found = shutil.which(name)
+            if found:
+                return found
+    for p in candidates:
+        if p and os.path.isfile(p):
+            return p
+    return None
+
+
+def _drawio_to_html(drawio_path: Path) -> tuple[str, int, int]:
+    """Convert an uncompressed .drawio XML file into a crisp standalone HTML+SVG document."""
+    tree = ET.parse(str(drawio_path))
+    root_el = tree.getroot()
+    model = root_el if root_el.tag == "mxGraphModel" else root_el.find(".//mxGraphModel")
+    if model is None:
+        raise ValueError("未找到未压缩的 <mxGraphModel> 节点")
+    graph_root = model.find("root")
+    if graph_root is None:
+        raise ValueError("<mxGraphModel> 缺少 <root>")
+
+    model_shadow = model.get("shadow") == "1"
+
+    # Collect cells in XML document order
+    cells: list[dict[str, Any]] = []
+    for el in list(graph_root):
+        if el.tag == "mxCell":
+            cells.append({
+                "id": el.get("id") or "",
+                "parent": el.get("parent") or "",
+                "value": el.get("value", ""),
+                "style": _parse_drawio_style(el.get("style", "")),
+                "vertex": el.get("vertex") == "1",
+                "edge": el.get("edge") == "1",
+                "source": el.get("source"),
+                "target": el.get("target"),
+                "geom": el.find("mxGeometry"),
+            })
+        elif el.tag in ("object", "UserObject"):
+            inner = el.find("mxCell")
+            if inner is not None:
+                cells.append({
+                    "id": el.get("id") or inner.get("id") or "",
+                    "parent": inner.get("parent") or "",
+                    "value": el.get("label", inner.get("value", "")),
+                    "style": _parse_drawio_style(inner.get("style", "")),
+                    "vertex": inner.get("vertex") == "1",
+                    "edge": inner.get("edge") == "1",
+                    "source": inner.get("source"),
+                    "target": inner.get("target"),
+                    "geom": inner.find("mxGeometry"),
+                })
+
+    # Resolve vertex geometry & absolute coordinates
+    verts: dict[str, dict[str, Any]] = {}
+    for c in cells:
+        if not c["vertex"] or c["geom"] is None or not c["id"]:
+            continue
+        g = c["geom"]
+        if g.get("relative") == "1":
+            continue
+        try:
+            x = float(g.get("x", 0) or 0)
+            y = float(g.get("y", 0) or 0)
+            w = float(g.get("width", 0) or 0)
+            h = float(g.get("height", 0) or 0)
+        except ValueError:
+            continue
+        verts[c["id"]] = {"parent": c["parent"], "x": x, "y": y, "w": w, "h": h}
+
+    abs_boxes: dict[str, tuple[float, float, float, float]] = {}
+    for vid in verts:
+        ax, ay = verts[vid]["x"], verts[vid]["y"]
+        p = verts[vid]["parent"]
+        seen = {vid}
+        while p in verts and p not in seen:
+            seen.add(p)
+            ax += verts[p]["x"]
+            ay += verts[p]["y"]
+            p = verts[p]["parent"]
+        abs_boxes[vid] = (ax, ay, verts[vid]["w"], verts[vid]["h"])
+
+    # Determine canvas dimensions
+    try:
+        pw = float(model.get("pageWidth") or 0)
+        ph = float(model.get("pageHeight") or 0)
+    except ValueError:
+        pw, ph = 0.0, 0.0
+
+    max_x, max_y = pw, ph
+    for ax, ay, w, h in abs_boxes.values():
+        max_x = max(max_x, ax + w + 20.0)
+        max_y = max(max_y, ay + h + 20.0)
+    for c in cells:
+        if c["edge"] and c["geom"] is not None:
+            for pt in c["geom"].findall(".//mxPoint"):
+                try:
+                    max_x = max(max_x, float(pt.get("x", 0) or 0) + 20.0)
+                    max_y = max(max_y, float(pt.get("y", 0) or 0) + 20.0)
+                except ValueError:
+                    pass
+
+    canvas_w = int(math.ceil(pw if pw >= max_x - 20.0 and pw > 0 else max(max_x, 400.0)))
+    canvas_h = int(math.ceil(ph if ph >= max_y - 20.0 and ph > 0 else max(max_y, 300.0)))
+
+    defs_parts: list[str] = [
+        '<filter id="dio-shadow" x="-8%" y="-8%" width="120%" height="124%">'
+        '<feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.10"/>'
+        '</filter>'
+    ]
+    marker_cache: dict[tuple[str, str, bool, float, float], str] = {}
+    svg_elements: list[str] = []
+
+    def _safe_id(raw: str) -> str:
+        return re.sub(r"[^a-zA-Z0-9_-]", "_", raw) or "cell"
+
+    def _ensure_marker(arrow: str, color: str, filled: bool, size: float, sw: float) -> tuple[str, float]:
+        key = (arrow, color, filled, round(size, 1), round(sw, 1))
+        length = max(size * 1.45, sw * 4.4, 7.5)
+        half_w = max(size * 0.72, sw * 2.3, 4.2)
+        h_box = half_w * 2.0
+        trim = 0.0 if arrow in ("open", "openThin", "oval") else length * 0.28
+        if key in marker_cache:
+            return marker_cache[key], trim
+        mid = f"mk_{len(marker_cache) + 1}"
+        marker_cache[key] = mid
+        fill_attr = color if filled else "#FFFFFF"
+        if arrow == "open" or arrow == "openThin":
+            body = (
+                f'<path d="M 1,1 L {length - 1:.2f},{half_w:.2f} L 1,{h_box - 1:.2f}" '
+                f'fill="none" stroke="{color}" stroke-width="{max(sw, 1.3):.2f}" stroke-linecap="round" stroke-linejoin="round"/>'
+            )
+            ref_x = length - 1.0
+        elif arrow == "oval":
+            r = max(size * 0.45, 3.0)
+            body = f'<circle cx="{r:.2f}" cy="{r:.2f}" r="{r - 0.5:.2f}" fill="{fill_attr}" stroke="{color}" stroke-width="1"/>'
+            length, h_box, half_w, ref_x = r * 2.0, r * 2.0, r, r
+        elif arrow == "diamond" or arrow == "diamondThin":
+            body = (
+                f'<polygon points="0,{half_w:.2f} {length/2:.2f},0 {length:.2f},{half_w:.2f} {length/2:.2f},{h_box:.2f}" '
+                f'fill="{fill_attr}" stroke="{color}" stroke-width="1"/>'
+            )
+            ref_x = length - trim
+        elif arrow == "classic" or arrow == "classicThin":
+            notch = length * 0.26
+            body = (
+                f'<polygon points="0,0 {length:.2f},{half_w:.2f} 0,{h_box:.2f} {notch:.2f},{half_w:.2f}" '
+                f'fill="{fill_attr}" stroke="{color}" stroke-width="0.5" stroke-linejoin="round"/>'
+            )
+            ref_x = length - trim
+        else:  # block / blockThin / default
+            body = (
+                f'<polygon points="0,0 {length:.2f},{half_w:.2f} 0,{h_box:.2f}" '
+                f'fill="{fill_attr}" stroke="{color}" stroke-width="0.5" stroke-linejoin="round"/>'
+            )
+            ref_x = length - trim
+        defs_parts.append(
+            f'<marker id="{mid}" markerWidth="{length:.2f}" markerHeight="{h_box:.2f}" '
+            f'refX="{ref_x:.2f}" refY="{half_w:.2f}" orient="auto-start-reverse" markerUnits="userSpaceOnUse">'
+            f'{body}</marker>'
+        )
+        return mid, trim
+
+    def _font_stack(st: dict[str, Any]) -> str:
+        base = "'PingFang SC', 'Source Han Sans SC', 'Noto Sans CJK SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif"
+        ff = st.get("fontFamily")
+        if ff and isinstance(ff, str) and ff.lower() not in ("default", "none"):
+            q = f"'{ff}'" if (" " in ff and "'" not in ff) else ff
+            return f"{q}, {base}"
+        return base
+
+    def _render_label_fo(ax: float, ay: float, w: float, h: float, val: str, st: dict[str, Any]) -> str:
+        if not val or not str(val).strip():
+            return ""
+        is_html = st.get("html") == "1"
+        font_sz = st.get("fontSize", "12")
+        try:
+            font_sz_f = float(font_sz)
+        except (TypeError, ValueError):
+            font_sz_f = 12.0
+        font_color = st.get("fontColor", "#1E293B")
+        if font_color in ("default", "none", True):
+            font_color = "#1E293B"
+        try:
+            fstyle = int(st.get("fontStyle", 0))
+        except (TypeError, ValueError):
+            fstyle = 0
+        fw = "700" if (fstyle & 1) else "400"
+        fs = "italic" if (fstyle & 2) else "normal"
+        td = "underline" if (fstyle & 4) else "none"
+        align = st.get("align", "center")
+        if align not in ("left", "center", "right"):
+            align = "center"
+        valign = st.get("verticalAlign", "middle")
+        justify = {"top": "flex-start", "middle": "center", "bottom": "flex-end"}.get(valign, "center")
+        try:
+            sp = float(st.get("spacing", 2))
+        except ValueError:
+            sp = 2.0
+        try:
+            pt = sp + float(st.get("spacingTop", 0))
+            pb = sp + float(st.get("spacingBottom", 0))
+            pl = max(sp + float(st.get("spacingLeft", 0)), 4.0 if w >= 40 else 1.0)
+            pr = max(sp + float(st.get("spacingRight", 0)), 4.0 if w >= 40 else 1.0)
+        except ValueError:
+            pt = pb = 2.0
+            pl = pr = 4.0
+
+        inner_html = val if is_html else html_lib.escape(val).replace("\n", "<br/>")
+        ff_css = _font_stack(st).replace('"', "'")
+        style_css = (
+            f"width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;"
+            f"justify-content:{justify};text-align:{align};"
+            f"padding:{pt:.1f}px {pr:.1f}px {pb:.1f}px {pl:.1f}px;"
+            f"font-family:{ff_css};font-size:{font_sz_f:g}px;font-weight:{fw};"
+            f"font-style:{fs};text-decoration:{td};color:{font_color};"
+            f"line-height:1.4;word-break:break-word;overflow-wrap:break-word;"
+        )
+        return (
+            f'<foreignObject x="{ax:.2f}" y="{ay:.2f}" width="{w:.2f}" height="{h:.2f}" overflow="visible">'
+            f'<div xmlns="http://www.w3.org/1999/xhtml" class="dio-lbl" style="{style_css}">'
+            f'<div>{inner_html}</div></div></foreignObject>'
+        )
+
+    def _anchor_point(
+        box: tuple[float, float, float, float],
+        other_cx: float,
+        other_cy: float,
+        px_key: str,
+        py_key: str,
+        dx_key: str,
+        dy_key: str,
+        perim_spacing: float,
+        st: dict[str, Any],
+    ) -> tuple[float, float, str]:
+        bx, by, bw, bh = box
+        cx, cy = bx + bw / 2.0, by + bh / 2.0
+        if px_key in st or py_key in st:
+            rx = float(st.get(px_key, 0.5))
+            ry = float(st.get(py_key, 0.5))
+            odx = float(st.get(dx_key, 0) or 0)
+            ody = float(st.get(dy_key, 0) or 0)
+            x = bx + rx * bw + odx
+            y = by + ry * bh + ody
+            if ry <= 0.01:
+                return x, y - perim_spacing, "top"
+            if ry >= 0.99:
+                return x, y + perim_spacing, "bottom"
+            if rx <= 0.01:
+                return x - perim_spacing, y, "left"
+            if rx >= 0.99:
+                return x + perim_spacing, y, "right"
+            return x, y, "center"
+        dx = other_cx - cx
+        dy = other_cy - cy
+        if abs(dy) >= abs(dx):
+            if dy >= 0:
+                return cx, by + bh + perim_spacing, "bottom"
+            return cx, by - perim_spacing, "top"
+        if dx >= 0:
+            return bx + bw + perim_spacing, cy, "right"
+        return bx - perim_spacing, cy, "left"
+
+    def _edge_path_d(pts: list[tuple[float, float]], rounded: bool) -> str:
+        if len(pts) < 2:
+            return ""
+        if not rounded or len(pts) == 2:
+            cmds = [f"M {pts[0][0]:.2f},{pts[0][1]:.2f}"]
+            cmds.extend(f"L {x:.2f},{y:.2f}" for x, y in pts[1:])
+            return " ".join(cmds)
+        cmds = [f"M {pts[0][0]:.2f},{pts[0][1]:.2f}"]
+        for i in range(1, len(pts) - 1):
+            p0, p1, p2 = pts[i - 1], pts[i], pts[i + 1]
+            v1x, v1y = p1[0] - p0[0], p1[1] - p0[1]
+            v2x, v2y = p2[0] - p1[0], p2[1] - p1[1]
+            l1, l2 = math.hypot(v1x, v1y), math.hypot(v2x, v2y)
+            if l1 < 1e-3 or l2 < 1e-3:
+                cmds.append(f"L {p1[0]:.2f},{p1[1]:.2f}")
+                continue
+            r = min(8.0, l1 * 0.45, l2 * 0.45)
+            ax = p1[0] - (v1x / l1) * r
+            ay = p1[1] - (v1y / l1) * r
+            bx = p1[0] + (v2x / l2) * r
+            by = p1[1] + (v2y / l2) * r
+            cmds.append(f"L {ax:.2f},{ay:.2f} Q {p1[0]:.2f},{p1[1]:.2f} {bx:.2f},{by:.2f}")
+        cmds.append(f"L {pts[-1][0]:.2f},{pts[-1][1]:.2f}")
+        return " ".join(cmds)
+
+    # Render cells in exact XML document order (preserves Z-order)
+    for c in cells:
+        cid = c["id"]
+        st = c["style"]
+
+        if c["vertex"] and cid in abs_boxes:
+            ax, ay, w, h = abs_boxes[cid]
+            if w <= 0 or h <= 0:
+                continue
+            is_text = bool(st.get("text"))
+            fill = st.get("fillColor", "none" if is_text else "#FFFFFF")
+            stroke = st.get("strokeColor", "none" if is_text else "#000000")
+            if fill == "default":
+                fill = "#FFFFFF"
+            if stroke == "default":
+                stroke = "#000000"
+            if fill == "none" and stroke == "none" and not str(c["value"]).strip():
+                continue
+
+            try:
+                sw = float(st.get("strokeWidth", 1))
+            except ValueError:
+                sw = 1.0
+            try:
+                op = float(st.get("opacity", 100)) / 100.0
+            except ValueError:
+                op = 1.0
+            try:
+                fop = float(st.get("fillOpacity", 100)) / 100.0
+            except ValueError:
+                fop = 1.0
+
+            fill_ref = fill
+            grad = st.get("gradientColor")
+            if grad and grad not in ("none", "default") and fill != "none":
+                gid = f"grad_{_safe_id(cid)}"
+                gdir = str(st.get("gradientDirection", "south")).lower()
+                coords = {
+                    "south": ("0%", "0%", "0%", "100%"),
+                    "north": ("0%", "100%", "0%", "0%"),
+                    "east": ("0%", "0%", "100%", "0%"),
+                    "west": ("100%", "0%", "0%", "0%"),
+                }.get(gdir, ("0%", "0%", "0%", "100%"))
+                defs_parts.append(
+                    f'<linearGradient id="{gid}" x1="{coords[0]}" y1="{coords[1]}" x2="{coords[2]}" y2="{coords[3]}">'
+                    f'<stop offset="0%" stop-color="{fill}"/><stop offset="100%" stop-color="{grad}"/></linearGradient>'
+                )
+                fill_ref = f"url(#{gid})"
+
+            dash_attr = ""
+            if st.get("dashed") == "1":
+                dp = str(st.get("dashPattern", "6 4")).replace(" ", ",")
+                dash_attr = f' stroke-dasharray="{dp}"'
+
+            use_shadow = (st.get("shadow") == "1") or (model_shadow and st.get("shadow") != "0")
+            filter_attr = ' filter="url(#dio-shadow)"' if (use_shadow and fill != "none") else ""
+            op_attr = f' opacity="{op:.3f}"' if op < 0.999 else ""
+            fop_attr = f' fill-opacity="{fop:.3f}"' if fop < 0.999 else ""
+            stroke_attrs = (
+                f'stroke="{stroke}" stroke-width="{sw:g}"{dash_attr}'
+                if stroke != "none" and sw > 0
+                else 'stroke="none"'
+            )
+            common = f'fill="{fill_ref}"{fop_attr} {stroke_attrs}{filter_attr}'
+
+            shape = str(st.get("shape", ""))
+            shape_svg = ""
+            if st.get("ellipse") or shape == "ellipse":
+                shape_svg = f'<ellipse cx="{ax + w/2:.2f}" cy="{ay + h/2:.2f}" rx="{w/2:.2f}" ry="{h/2:.2f}" {common}/>'
+            elif st.get("rhombus") or shape == "rhombus":
+                pts = f"{ax+w/2:.2f},{ay:.2f} {ax+w:.2f},{ay+h/2:.2f} {ax+w/2:.2f},{ay+h:.2f} {ax:.2f},{ay+h/2:.2f}"
+                shape_svg = f'<polygon points="{pts}" {common}/>'
+            elif st.get("triangle") or shape == "triangle":
+                pts = f"{ax:.2f},{ay:.2f} {ax+w:.2f},{ay+h/2:.2f} {ax:.2f},{ay+h:.2f}"
+                shape_svg = f'<polygon points="{pts}" {common}/>'
+            elif shape == "cylinder3":
+                try:
+                    cap = min(float(st.get("size", 15)), h * 0.45)
+                except ValueError:
+                    cap = min(15.0, h * 0.45)
+                ry, rx = cap / 2.0, w / 2.0
+                d_body = (
+                    f"M {ax:.2f},{ay+ry:.2f} A {rx:.2f},{ry:.2f} 0 0,1 {ax+w:.2f},{ay+ry:.2f} "
+                    f"L {ax+w:.2f},{ay+h-ry:.2f} A {rx:.2f},{ry:.2f} 0 0,1 {ax:.2f},{ay+h-ry:.2f} Z"
+                )
+                d_rim = f"M {ax:.2f},{ay+ry:.2f} A {rx:.2f},{ry:.2f} 0 0,0 {ax+w:.2f},{ay+ry:.2f}"
+                shape_svg = f'<path d="{d_body}" {common}/><path d="{d_rim}" fill="none" {stroke_attrs}/>'
+            elif shape == "mxgraph.arrows2.arrow":
+                try:
+                    dy_f = float(st.get("dy", 0.6))
+                    dx_px = min(float(st.get("dx", 20)), w)
+                    notch = float(st.get("notch", 0))
+                except ValueError:
+                    dy_f, dx_px, notch = 0.6, min(20.0, w), 0.0
+                yt = ay + h * (1.0 - dy_f) / 2.0
+                yb = ay + h * (1.0 + dy_f) / 2.0
+                xh = max(ax, ax + w - dx_px)
+                poly_pts = [
+                    (ax, yt), (xh, yt), (xh, ay), (ax + w, ay + h / 2.0),
+                    (xh, ay + h), (xh, yb), (ax, yb),
+                ]
+                if notch > 0:
+                    poly_pts.append((ax + notch, ay + h / 2.0))
+                pts_str = " ".join(f"{px:.2f},{py:.2f}" for px, py in poly_pts)
+                shape_svg = f'<polygon points="{pts_str}" stroke-linejoin="round" {common}/>'
+            elif not (fill == "none" and stroke == "none"):
+                r = 0.0
+                if st.get("rounded") == "1":
+                    if st.get("absoluteArcSize") == "1":
+                        try:
+                            r = min(float(st.get("arcSize", 20)) / 2.0, min(w, h) / 2.0)
+                        except ValueError:
+                            r = min(10.0, min(w, h) / 2.0)
+                    elif "arcSize" in st:
+                        try:
+                            arc = float(st["arcSize"])
+                            r = min(w * arc / 100.0, h * arc / 100.0, min(w, h) / 2.0)
+                        except ValueError:
+                            r = min(w * 0.15, h * 0.15, 12.0)
+                    else:
+                        r = min(w * 0.15, h * 0.15, 12.0)
+                rx_attr = f' rx="{r:.2f}" ry="{r:.2f}"' if r > 0 else ""
+                shape_svg = f'<rect x="{ax:.2f}" y="{ay:.2f}" width="{w:.2f}" height="{h:.2f}"{rx_attr} {common}/>'
+
+            lbl_svg = _render_label_fo(ax, ay, w, h, c["value"], st)
+            rot_attr = ""
+            if "rotation" in st:
+                try:
+                    rot = float(st["rotation"])
+                    if abs(rot) > 0.01:
+                        rot_attr = f' transform="rotate({rot:g} {ax+w/2:.2f} {ay+h/2:.2f})"'
+                except ValueError:
+                    pass
+            svg_elements.append(f'<g id="cell_{_safe_id(cid)}"{op_attr}{rot_attr}>{shape_svg}{lbl_svg}</g>')
+
+        elif c["edge"]:
+            g = c["geom"]
+            waypoints: list[tuple[float, float]] = []
+            src_pt: tuple[float, float] | None = None
+            tgt_pt: tuple[float, float] | None = None
+            if g is not None:
+                sp_el = g.find("mxPoint[@as='sourcePoint']")
+                tp_el = g.find("mxPoint[@as='targetPoint']")
+                if sp_el is not None:
+                    src_pt = (float(sp_el.get("x", 0) or 0), float(sp_el.get("y", 0) or 0))
+                if tp_el is not None:
+                    tgt_pt = (float(tp_el.get("x", 0) or 0), float(tp_el.get("y", 0) or 0))
+                arr = g.find("Array[@as='points']")
+                if arr is not None:
+                    for mp in arr.findall("mxPoint"):
+                        try:
+                            waypoints.append((float(mp.get("x", 0) or 0), float(mp.get("y", 0) or 0)))
+                        except ValueError:
+                            pass
+
+            src_box = abs_boxes.get(c["source"]) if c["source"] else None
+            tgt_box = abs_boxes.get(c["target"]) if c["target"] else None
+            if (src_box is None and src_pt is None) or (tgt_box is None and tgt_pt is None):
+                continue
+
+            try:
+                sp_pad = float(st.get("sourcePerimeterSpacing", 0) or 0)
+                tp_pad = float(st.get("targetPerimeterSpacing", 0) or 0)
+            except ValueError:
+                sp_pad, tp_pad = 0.0, 0.0
+
+            tgt_ref_x = waypoints[0][0] if waypoints else (tgt_pt[0] if tgt_pt else tgt_box[0] + tgt_box[2] / 2.0)
+            tgt_ref_y = waypoints[0][1] if waypoints else (tgt_pt[1] if tgt_pt else tgt_box[1] + tgt_box[3] / 2.0)
+            src_ref_x = waypoints[-1][0] if waypoints else (src_pt[0] if src_pt else src_box[0] + src_box[2] / 2.0)
+            src_ref_y = waypoints[-1][1] if waypoints else (src_pt[1] if src_pt else src_box[1] + src_box[3] / 2.0)
+
+            if src_box is not None:
+                sx, sy, s_side = _anchor_point(src_box, tgt_ref_x, tgt_ref_y, "exitX", "exitY", "exitDx", "exitDy", sp_pad, st)
+            else:
+                sx, sy, s_side = src_pt[0], src_pt[1], "center"
+            if tgt_box is not None:
+                tx, ty, t_side = _anchor_point(tgt_box, src_ref_x, src_ref_y, "entryX", "entryY", "entryDx", "entryDy", tp_pad, st)
+            else:
+                tx, ty, t_side = tgt_pt[0], tgt_pt[1], "center"
+
+            pts: list[tuple[float, float]] = [(sx, sy)]
+            if waypoints:
+                pts.extend(waypoints)
+            elif st.get("edgeStyle") in ("orthogonalEdgeStyle", "elbowEdgeStyle") and abs(sx - tx) > 1.0 and abs(sy - ty) > 1.0:
+                if s_side in ("top", "bottom"):
+                    mid_y = (sy + ty) / 2.0
+                    pts.extend([(sx, mid_y), (tx, mid_y)])
+                else:
+                    mid_x = (sx + tx) / 2.0
+                    pts.extend([(mid_x, sy), (mid_x, ty)])
+            pts.append((tx, ty))
+
+            stroke = st.get("strokeColor", "#334155")
+            if stroke in ("default", "none", True):
+                stroke = "#334155"
+            try:
+                sw = float(st.get("strokeWidth", 1.5))
+            except ValueError:
+                sw = 1.5
+            dash_attr = ""
+            if st.get("dashed") == "1":
+                dp = str(st.get("dashPattern", "6 4")).replace(" ", ",")
+                dash_attr = f' stroke-dasharray="{dp}"'
+
+            end_arrow = str(st.get("endArrow", "classic"))
+            start_arrow = str(st.get("startArrow", "none"))
+            end_fill = st.get("endFill", "1") != "0"
+            start_fill = st.get("startFill", "1") != "0"
+            try:
+                end_sz = float(st.get("endSize", 6))
+                start_sz = float(st.get("startSize", 6))
+            except ValueError:
+                end_sz, start_sz = 6.0, 6.0
+
+            mk_attrs = ""
+            end_trim = 0.0
+            start_trim = 0.0
+            if end_arrow != "none":
+                mid, end_trim = _ensure_marker(end_arrow, stroke, end_fill, end_sz, sw)
+                mk_attrs += f' marker-end="url(#{mid})"'
+            if start_arrow != "none":
+                mid, start_trim = _ensure_marker(start_arrow, stroke, start_fill, start_sz, sw)
+                mk_attrs += f' marker-start="url(#{mid})"'
+
+            draw_pts = list(pts)
+            if end_trim > 0 and len(draw_pts) >= 2:
+                p_prev, p_last = draw_pts[-2], draw_pts[-1]
+                vx, vy = p_last[0] - p_prev[0], p_last[1] - p_prev[1]
+                seg_l = math.hypot(vx, vy)
+                if seg_l > end_trim + 1.0:
+                    draw_pts[-1] = (p_last[0] - (vx / seg_l) * end_trim, p_last[1] - (vy / seg_l) * end_trim)
+            if start_trim > 0 and len(draw_pts) >= 2:
+                p_first, p_next = draw_pts[0], draw_pts[1]
+                vx, vy = p_next[0] - p_first[0], p_next[1] - p_first[1]
+                seg_l = math.hypot(vx, vy)
+                if seg_l > start_trim + 1.0:
+                    draw_pts[0] = (p_first[0] + (vx / seg_l) * start_trim, p_first[1] + (vy / seg_l) * start_trim)
+
+            d_path = _edge_path_d(draw_pts, rounded=(st.get("rounded") == "1"))
+            linecap = "butt" if (end_trim > 0 or start_trim > 0) else "round"
+            edge_svg = (
+                f'<path d="{d_path}" fill="none" stroke="{stroke}" stroke-width="{sw:g}" '
+                f'stroke-linecap="{linecap}" stroke-linejoin="round"{dash_attr}{mk_attrs}/>'
+            )
+            if str(c["value"]).strip():
+                mid_i = len(pts) // 2
+                mx = (pts[mid_i - 1][0] + pts[mid_i][0]) / 2.0
+                my = (pts[mid_i - 1][1] + pts[mid_i][1]) / 2.0
+                lbl_bg = st.get("labelBackgroundColor", "#FFFFFF")
+                bg_css = f"background:{lbl_bg};padding:1px 6px;border-radius:4px;" if lbl_bg != "none" else ""
+                inner = c["value"] if st.get("html") == "1" else html_lib.escape(c["value"])
+                fsize = st.get("fontSize", "12")
+                fcol = st.get("fontColor", "#334155")
+                edge_svg += (
+                    f'<foreignObject x="{mx - 90:.2f}" y="{my - 14:.2f}" width="180" height="28" overflow="visible">'
+                    f'<div xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:flex;align-items:center;'
+                    f'justify-content:center;font-family:{_font_stack(st).replace(chr(34), chr(39))};font-size:{fsize}px;color:{fcol};">'
+                    f'<span style="{bg_css}">{inner}</span></div></foreignObject>'
+                )
+            svg_elements.append(f'<g id="edge_{_safe_id(cid)}">{edge_svg}</g>')
+
+    html_doc = (
+        "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"/>\n"
+        "<style>\n"
+        f"html, body {{ margin:0; padding:0; width:{canvas_w}px; height:{canvas_h}px; overflow:hidden; background:#FFFFFF; "
+        "-webkit-font-smoothing:antialiased; text-rendering:geometricPrecision; }\n"
+        ".dio-lbl p, .dio-lbl div { margin:0; padding:0; }\n"
+        "</style></head><body>\n"
+        f"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{canvas_w}\" height=\"{canvas_h}\" "
+        f"viewBox=\"0 0 {canvas_w} {canvas_h}\" style=\"display:block;background:#FFFFFF;\">\n"
+        f"<defs>{''.join(defs_parts)}</defs>\n"
+        f"<rect x=\"0\" y=\"0\" width=\"{canvas_w}\" height=\"{canvas_h}\" fill=\"#FFFFFF\"/>\n"
+        f"{''.join(svg_elements)}\n"
+        "</svg></body></html>\n"
+    )
+    return html_doc, canvas_w, canvas_h
+
+
+def render_drawio_to_png(drawio_path: Path, png_path: Path, scale: int = 2) -> tuple[bool, str]:
+    """Render .drawio XML to a crisp high-DPI PNG via standalone HTML+SVG + headless Edge/Chrome (or draw.io CLI)."""
+    png_path.parent.mkdir(parents=True, exist_ok=True)
+    browser = _find_headless_browser()
+    if browser:
+        try:
+            html_doc, cw, ch = _drawio_to_html(drawio_path)
+        except Exception as e:
+            return False, f"XML 转 HTML+SVG 失败: {e}"
+        with tempfile.TemporaryDirectory(prefix="figtool_drawio_") as td:
+            html_file = Path(td) / "preview.html"
+            html_file.write_text(html_doc, encoding="utf-8")
+            cmd = [
+                browser,
+                "--headless=new",
+                "--disable-gpu",
+                "--hide-scrollbars",
+                "--no-sandbox",
+                f"--force-device-scale-factor={max(1, int(scale))}",
+                f"--window-size={cw},{ch}",
+                f"--screenshot={png_path.resolve()}",
+                html_file.resolve().as_uri(),
+            ]
+            try:
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+                if proc.returncode == 0 and png_path.exists() and png_path.stat().st_size > 0:
+                    return True, f"Rendered {cw * scale}×{ch * scale}px via {Path(browser).name}"
+                # Retry with legacy --headless flag if --headless=new isn't supported
+                cmd[1] = "--headless"
+                proc2 = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+                if proc2.returncode == 0 and png_path.exists() and png_path.stat().st_size > 0:
+                    return True, f"Rendered {cw * scale}×{ch * scale}px via {Path(browser).name}"
+                err_txt = (proc2.stderr or proc.stderr or "").strip()[:240]
+                return False, f"无头浏览器截图失败 ({Path(browser).name}): {err_txt}"
+            except Exception as e:
+                return False, f"调用无头浏览器失败: {e}"
+
+    # Fallback: draw.io desktop CLI if installed
+    dio_cli = shutil.which("drawio")
+    if dio_cli:
+        try:
+            proc = subprocess.run(
+                [dio_cli, "-x", "-f", "png", "-s", str(max(1, int(scale))), "-o", str(png_path.resolve()), str(drawio_path.resolve())],
+                capture_output=True,
+                text=True,
+                timeout=90,
+            )
+            if proc.returncode == 0 and png_path.exists() and png_path.stat().st_size > 0:
+                return True, f"Rendered via draw.io CLI ({dio_cli})"
+        except Exception as e:
+            return False, f"draw.io CLI 渲染失败: {e}"
+
+    return False, (
+        "未检测到本机 Microsoft Edge / Google Chrome 或 draw.io CLI，已跳过 PNG 渲染；"
+        "请安装 Edge/Chrome 或 draw.io CLI，或直接将 .drawio 文件拖入 https://app.diagrams.net 预览导出"
+    )
+
+
+def cmd_drawio_check(args: argparse.Namespace) -> int:
+    path = Path(args.file)
+    if not path.exists():
+        print(f"ERROR: file not found: {path}", file=sys.stderr)
+        return 2
+    issues, meta = check_drawio(path)
+    png_out: Path | None = None
+    if getattr(args, "render", None):
+        has_xml_err = any(i.category in ("drawio-xml-error", "drawio-empty-graph") for i in issues)
+        if not has_xml_err:
+            target_png = Path(args.render).resolve()
+            ok, msg = render_drawio_to_png(path, target_png, scale=getattr(args, "scale", 2))
+            if ok:
+                png_out = target_png
+                meta["render_info"] = msg
+            else:
+                print(f"NOTE: {msg}", file=sys.stderr)
+                meta["render_info"] = msg
+    return _format_report(str(path), issues, meta, png_out, args.json, verbose=args.verbose)
+
+
+# =====================================================================
 # CLI ENTRYPOINT
 # =====================================================================
 
@@ -1387,6 +2677,14 @@ def main() -> int:
     p_bld.add_argument("-v", "--verbose", action="store_true", help="Show all warnings/candidates without truncation")
     p_bld.add_argument("--json", action="store_true")
     p_bld.set_defaults(func=cmd_build)
+
+    p_dio = sub.add_parser("drawio-check", help="XML/Z-order/overlap/typography check on .drawio (+ optional --render PNG)")
+    p_dio.add_argument("file")
+    p_dio.add_argument("--render", metavar="OUT_PNG", help="Render crisp 2x DPI preview PNG via standalone HTML+SVG + headless Edge/Chrome")
+    p_dio.add_argument("--scale", type=int, default=2, help="Device scale factor for --render (default: 2)")
+    p_dio.add_argument("-v", "--verbose", action="store_true", help="Show all warnings/candidates without truncation")
+    p_dio.add_argument("--json", action="store_true")
+    p_dio.set_defaults(func=cmd_drawio_check)
 
     p_dif = sub.add_parser("diff", help="3x3 block SSIM diff for figure replication")
     p_dif.add_argument("ref")

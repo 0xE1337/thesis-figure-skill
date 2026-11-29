@@ -1,560 +1,269 @@
-## draw.io 科研展示图
+# draw.io 科研展示图与技术路线图规范
 
-### 何时使用
+> **何时加载**：仅当用户明确要求“可拖拽编辑 / draw.io / 渐变汇报路线图 / 科研展示图”，或参考图包含多阶段汇报路线图、3D 透视/同心嵌套/倒金字塔等视觉结构时加载。下文 `<SKILL_DIR>` 指 `SKILL.md` 所在目录。
+>
+> **文档结构说明**：
+> - **Part 1（主流程，默认交付）**：原生 `.drawio` XML 出版级排版规范（严格画布-字号比、反单调视觉节奏、配色、6 种布局模式、连线与三层 Z-order、`figtool.py drawio-check --render` 校验与高 DPI 渲染）。
+> - **Part 2（可选附录）**：仅当需要额外交付浏览器 `.html` 预览或绘制 draw.io 原生较难表达的 3D 透视梯形/空心描边大字时，再参考 HTML + CSS + SVG 片段。**切勿把 CSS 属性混写进原生 draw.io XML。**
 
-用户提及"技术路线图""研究框架""科研展示"，或参考图有3D透视/同心嵌套/倒金字塔/散布关键词等视觉效果。
+---
 
-### HTML 预览技术选型（关键教训）
+## Part 1：原生 draw.io XML 出版级规范（主流程）
 
-**纯 CSS Flexbox/Grid 适合**：三层横向分区（模式A）、流水线链条（模式C）、三栏展开（模式E）——这些都是**规则矩形布局**。
+### 1.1 画布-字号比与排版铁律（对齐 `03_layered_roadmap` / `04_sidebar_center` 标杆）
 
-**必须用 SVG 的场景**：3D 透视梯形/菱形嵌套（模式B）、散布关键词自由定位、放射线装饰、弧形连接线。**禁止用 CSS clip-path + preserveAspectRatio="none" 模拟梯形**——高度不可控会导致布局崩溃。
+draw.io 图最常见的“廉价感”根源是**画布盲目撑大（1500px+）配 11px 蚂蚁字、卡片大而空、层级千篇一律**。所有原生 `.drawio` 图必须严格遵守以下硬指标：
 
-**CSS + 内嵌 SVG 混合模式**（模式F 专用）：整体页面用 CSS Flexbox 布局（行、侧栏、中心区），但在需要精确绘制的子区域内嵌 `<svg>` 元素——如 3D 圆柱体网络节点、树状连线、汇聚箭头。**规则**：
-- CSS 负责宏观布局（行排列、侧栏、区块间距）
-- SVG 负责微观精确绘制（圆柱体、连线、箭头、圆点）
-- **SVG 和相邻 CSS 元素的对齐**：SVG 高度必须和相邻 flex 容器的高度一致，相邻 flex 容器内的子元素用 `justify-content: space-between` + 固定 `height`（等于 SVG 高度）实现等分，确保 SVG 内元素的 y 坐标和 CSS 子元素的垂直中心对齐（反复踩坑的规则）
+1. **画布宽度上限（锁死有效阅读比例）**：
+   - **竖版分层路线图**（对标 `03_layered_roadmap.png`）：`pageWidth` 严格控制在 **`1000–1160px`**（推荐 `1060px`），总高度约 `1200–1500px`（纵横比约 `1:1.15`–`1:1.45`）。
+   - **横版三栏/侧栏中心架构图**（对标 `04_sidebar_center.png`）：`pageWidth` 严格控制在 **`1160–1280px`**（推荐 `1200px`），总高度约 `720–860px`。
+   - **严禁把画布撑大到 `1500px+` 配 `11–12px` 小字**——缩进 A4 论文页面后文字会立刻糊成芝麻。
+2. **强制字号阶梯与下限（HARD BAN `< 12px`）**：
+   | 层级角色 | 强制字号 | 字重 / 行距 |
+   |---|---|---|
+   | 顶部主标题横幅 | **`20–24px`** | Bold（`fontStyle=1`），白字居中 |
+   | 架构过渡横幅 / 分区总标题条 | **`15–16px`** | Bold（`fontStyle=1`） |
+   | 卡片标题 / 竖排侧栏导航 | **`14–16px`** | Bold（`fontStyle=1`） |
+   | 卡片正文描述 / 子模块条目 | **`13–14px`** | Regular，`line-height: 1.4–1.5` |
+   | 底部技术关键词 / 胶囊标签 | **`12–13px`** | Regular 或 SemiBold |
+   - **硬性禁令**：全图严禁任何 **`< 12px`** 的正文或标签字号，且必须满足 **`fontSize / pageWidth ≥ 0.0095`**（由 `figtool.py drawio-check` 的 `drawio-tiny-font` 自动审查）。
+3. **卡片饱满度（零“巨型空盒”）**：
+   - 每张卡片的高度必须贴合其文字内容，**内容占卡片面积 65–80%**，内边距控制在 **`12–16px`**。
+   - 例：标题（15px）+ 2 行正文（13.5px）的标准卡片高 **`88–104px`**；Hero 栏内的 2 行子模块卡片高 **`52–62px`**。绝不允许 2 行字装在 `140px` 高的空壳大框里。
+4. **反单调视觉节奏（Anti-Monotony）**：
+   - **严禁把 4–5 个阶段画成一模一样的“四行同款格子复制粘贴”**！应参考 `03_layered_roadmap.png` 为不同语义层级赋予鲜明的视觉节奏：
+     1. **背景/驱动层**：浅主色圆角底框 + 3 张清爽**白底细边框卡片**；
+     2. **痛点/挑战层**：**暖琥珀对比底框**（`#FFFBEB` 底 + `#F59E0B` 框）+ 暖橙标题卡片（`#C2410C`），瞬间打破视觉疲劳、凸显问题导向；
+     3. **总体架构/流程层**：**虚线底框** + 3 个**实色浅填流程卡片**，卡片间用**粗实心块箭头**（`shape=mxgraph.arrows2.arrow`）自左向右串联；
+     4. **承上启下横幅**：通栏**深色实心过渡横幅**（白字居中），把宏观框架自然过渡到核心方法区；
+     5. **核心技术方案（Hero 主视觉区）**：居中大号浅灰白外框 + 中央主色大标题条 + **3 列虚线子栏**（每列顶置实色列标题条 + 3 张紧凑白底子模块卡片 + 栏底 1 行 `12.5–13px` 精炼技术关键词）；其中**最核心创新列采用亮橙强调色**（`#EA580C` 标题条 + `#FFF7ED` 淡橙虚线栏），形成无可替代的视觉焦点；
+     6. **示范应用与展望层**：浅主色底框 + **2 张宽幅平衡卡片**（如典型示范场景 + 核心量化指标），干脆收尾。
+5. **洁净垂直主干与克制侧栏**：
+   - 推荐**自顶向下（`↓`）自然阅读顺序**，层间用居中的**单支短箭头（净空 `24–32px`）**简洁串联，避免跨层乱线与多线缠绕。
+   - **避免用多轨反馈走廊吞噬 20–30% 画布宽度**（除非用户明确要求绘制多级回流闭环）；常规学术技术路线图优先采用左右对称的**细窄立式导航条**（宽 `36–42px`，左侧深主色白字、右侧浅暖灰深字），既呼应论文各章节结构又不挤压核心内容区。
 
-**SVG 实现规则**：
-- 整张图用单个 `<svg viewBox="0 0 W H">` 包裹，所有元素（梯形、文字、标签、侧栏）都在 SVG 内用绝对坐标
-- **不混用 SVG 和 CSS 布局**——要么全 SVG（模式B/D），要么全 CSS（模式A/C/E），**模式F 除外**（模式F 用 CSS 整体布局 + 局部 SVG 绘制精确图形）
-- 3D 透视梯形用 `<polygon>` 画4个面（前面板+顶面+左侧面+右侧面），不同透明度 fill 模拟光影
-- 文字用 `<text>` + `text-anchor="middle"` 精确定位
-- 竖排文字用 `writing-mode="tb"`
+---
 
-### 配色方案
+### 1.2 配色方案（默认方案 A：学术蓝灰 + 暖琥珀对比 + 亮橙核心高亮，无阴影）
 
-**不要每张图都用紫色主题**——根据论文领域选择合适的配色方案。以下提供 4 套经过审美验证的配色，每套都包含主色、辅色、强调色、背景色：
+**不要每张图都用紫色主题**——根据论文领域在 Step 1（4 行图契约）中选定 1 套配色方案（默认 **方案 A**），全图只用一套方案，不跨方案混搭：
 
-**方案 A：学术蓝灰**（适合：计算机网络、系统架构、工程类）
-- 主色：#1565C0（深蓝）→ 标题横幅、主分组框边框
-- 辅色：#E3F2FD（浅蓝）→ 分组框背景、卡片背景
-- 强调色：#FF6F00（琥珀橙）→ 核心模块、编号圆、强调标签
-- 中性色：#ECEFF1/#CFD8DC（蓝灰）→ 辅助区域、子分组
-- 文字：#1A237E（深蓝黑）→ 标题；#37474F（深灰蓝）→ 正文
-- 标题胶囊：fillColor=#1565C0; gradientColor=#1976D2; fontColor=#FFFFFF
+**方案 A：学术蓝灰（默认）**（适合：计算机网络、系统架构、低空/空天工程、通用工科）
+- 主色：`#1565C0` / `#0D47A1`（学术深蓝）→ 顶部主标题横幅、过渡横幅、左侧导航条、常规列标题
+- 浅主色：`#EFF6FF` / `#DBEAFE`（冰蓝）→ 背景层/架构层/展望层容器底色、流程卡片填充
+- 对比色（痛点/问题层）：`#FFFBEB` 底 + `#F59E0B` 边框 + `#C2410C` 标题（暖琥珀）
+- 核心强调色（Hero 创新列，克制仅用 1 列）：`#EA580C`（亮橙标题）+ `#FFF7ED`（淡橙虚线栏）+ `#FB923C`（橙虚线框）
+- 中性色：`#F8FAFC` / `#F1F5F9` / `#CBD5E1`（冷灰）→ Hero 外框、右侧浅灰导航条
+- 文字：`#0F172A` / `#1E293B`（深炭黑）→ 卡片标题；`#334155` / `#475569` → 正文描述
 
-**方案 B：粉紫渐变**（适合：AI/深度学习、数据科学、生物信息）
-- 主色：#7B1FA2（深紫）→ 标题横幅
-- 辅色：#F3E5F5（浅紫）/ #FCE4EC（浅粉）→ 背景
-- 强调色：#C2185B（品红）→ 空心字、强调标签
-- 标题胶囊：fillColor=#5C6BC0; gradientColor=#7986CB; fontColor=#FFFFFF
-- 编号圆：fillColor=#FFD54F; strokeColor=#E65100（金黄）
+**方案 B：翠绿自然**（对标 `03_layered_roadmap.png`，适合：物联网、智慧农业、环境科学、生态能源）
+- 主色：`#2E7D32` / `#1B5E20`（深森林绿）→ 顶部主标题、过渡横幅、左侧导航条
+- 浅主色：`#EDF7ED` / `#C8E6C9` → 容器底色与流程填充
+- 对比色（痛点层）：`#FFFBEB` 底 + `#F59E0B` 边框 + `#C2410C` 标题
+- 核心强调色（Hero 创新列）：`#E65100` 标题 + `#FFF3E0` 虚线栏
+- 右侧导航条：`#EFEBE9` 底 + `#795548` 文字
 
-**方案 C：翠绿自然**（适合：物联网、智慧农业、环境科学、可持续发展）
-- 主色：#2E7D32（深绿）→ 标题横幅
-- 辅色：#E8F5E9（浅绿）/ #F1F8E9（浅黄绿）→ 背景
-- 强调色：#E65100（深橙）→ 核心模块、警告标签
-- 中性色：#EFEBE9（暖灰）→ 辅助区域
-- 标题胶囊：fillColor=#2E7D32; gradientColor=#43A047; fontColor=#FFFFFF
+**方案 C：科技深蓝灰**（对标 `04_sidebar_center.png`，适合：网络安全、密码学、区块链、系统内核）
+- 主色：`#263238` / `#1E293B`（深石板灰）→ 顶部主标题、核心暗色引擎
+- 辅色：`#EEF2FF`（淡靛蓝，左栏）+ `#ECFEFF`（淡青绿，右栏）
+- 强调色：`#0F766E`（青绿引擎头）+ `#DC2626`（警示红输出胶囊）
 
-**方案 D：科技深色**（适合：安全、密码学、区块链、网络攻防）
-- 主色：#263238（深蓝灰）→ 标题横幅
-- 辅色：#ECEFF1（冰灰）/ #E8EAF6（淡蓝灰）→ 背景
-- 强调色：#D32F2F（警示红）→ 安全告警、攻击路径
-- 辅助强调：#00897B（青绿）→ 防御措施、安全模块
-- 标题胶囊：fillColor=#263238; gradientColor=#37474F; fontColor=#FFFFFF
+**方案 D：雅致靛紫**（适合：AI/大模型、深度学习、生物信息）
+- 主色：`#4338CA` / `#5B21B6`（深靛紫）→ 顶部主标题、左侧导航条
+- 浅主色：`#EEF2FF` / `#F5F3FF` → 背景容器
+- 核心强调色：`#DB2777`（玫瑰红）或 `#EA580C`（暖橙）
 
-**配色选择规则**：
-1. 在画图指令的"领域识别"步骤中确定论文领域
-2. 按上表选择最匹配的方案（默认方案A，不再默认紫色）
-3. 整图只用一套方案的颜色，不要跨方案混搭
-4. 如果用户有明确的颜色偏好或参考图，优先按用户要求
+**配色审美铁律**：
+- 每图只用 1 套主色系 + 1 个暖色强调点，**默认 `shadow="0"`**（清爽现代学术扁平风，拒绝廉价灰黑重阴影）。
+- **同心嵌套/洋葱图**必须采用 ColorBrewer 单色系渐变（外浅内深，核心白字、外层深字）：
+  - Blues：`#eff3ff` → `#bdd7e7` → `#6baed6` → `#3182bd` → `#08519c`
+  - Greens：`#edf8e9` → `#bae4b3` → `#74c476` → `#31a354` → `#006d2c`
+  - Purples：`#f2f0f7` → `#cbc9e2` → `#9e9ac8` → `#756bb1` → `#54278f`
 
-**配色审美原则**：
-- **同一张图最多用 3 种主色**（主色+辅色+强调色），过多颜色显得杂乱
-- **强调色只用在 1-2 个核心元素上**，不要到处都是强调色
-- **背景色要够浅**（接近白色），保证文字对比度
-- **相邻分组用同色系深浅区分**，而非不同色系——如浅蓝/中蓝/深蓝，而非蓝/绿/橙
-- **同心嵌套图必须用 ColorBrewer 单色系渐变**：学术论文中同心/洋葱图的标准做法是**同一色相从浅到深**（sequential palette），不是多色跳跃。核心更深更饱和，外层逐渐变浅——这符合视觉层级（深=重要）且灰度打印也能区分。**人眼必须能在 0.5 秒内分辨出每个层级**。
-  - **推荐色板**（按论文领域选择，从外层到核心）：
-    - Blues（计算机/工程/通用）：`#eff3ff` → `#bdd7e7` → `#6baed6` → `#3182bd` → `#08519c`
-    - Greens（物联网/农业/环境）：`#edf8e9` → `#bae4b3` → `#74c476` → `#31a354` → `#006d2c`
-    - Purples（AI/生物信息/数据科学）：`#f2f0f7` → `#cbc9e2` → `#9e9ac8` → `#756bb1` → `#54278f`
-    - BuPu（安全/密码学，蓝到紫渐变）：`#edf8fb` → `#b3cde3` → `#8c96c6` → `#8856a7` → `#810f7c`
-  - 3 层取索引 0/2/4，4 层取 0/1/3/4，5 层全取
-  - 核心层（最深色）的文字用 `#FFFFFF` 白色，其他层用 `#1A237E` 或 `#333333` 深色
-  - **禁止**：多色跳跃（粉+灰蓝+深紫）、全图同一浅色、自创配色——ColorBrewer 色板经过色觉无障碍和灰度打印验证，不要自己发明颜色
+---
 
-如用户要求用 TikZ 统一色板，则按 drawBlueFill/Line 等映射。
+### 1.3 6 种布局模式（A–F）
 
-### 5 种布局模式
+| 模式 | 典型结构 | 推荐画布宽度 | 适用场景 |
+|------|---------|-------------|---------|
+| **模式 A：三层横向分区** | 三栏横向并列，编号圆或块箭头分隔 | `1100–1200px` | 三大核心研究板块横向对比 |
+| **模式 B：3D 透视倒金字塔 / 同心嵌套** | 多层矩形/梯形逐层内收（环带边距 `≥ 40px`） | `1000–1160px` | 层次抽象模型、多级安全/洋葱模型 |
+| **模式 C：流水线链条** | 紧凑模块 + 实心块箭头水平串联 | `1100–1240px` | 线性方法组件拼接 |
+| **模式 D：左右侧栏 + 中心嵌套** | 对标 `04_sidebar_center.png`：双侧竖条+4卡 → 中心多层嵌套引擎 | `1160–1280px` | 攻防检测、平台级多引擎融合架构 |
+| **模式 E：总论-展开-归纳** | 顶部总标题 → 左竖排分区 + 右三栏卡片 → 底部双卡归纳 | `1040–1160px` | 开题报告/基金申请书总体思路 |
+| **模式 F：分层技术路线图（★主力模式）** | 对标 `03_layered_roadmap.png`：顶栏主标题 + 双侧立式导航条 + 5 层异构视觉节奏（背景白卡 → 暖琥珀痛点 → 填色块箭头流程 → 深色过渡横幅 → 三列虚线 Hero 含 1 橙色核心列 → 双宽展望卡） | **`1000–1160px`** | **学位论文技术路线图、课题总体方案（首选）** |
 
-**模式 A：三层横向分区**（纯CSS）
-- Flexbox 三栏布局，编号圆分隔
+---
 
-**模式 B：3D 透视倒金字塔 / 同心嵌套**（纯SVG）★最复杂
-- 多层梯形/矩形嵌套，从外到内收窄
-- **层间间距必须足够**：外层元素和内层边框之间至少 40px 间距——如果中间层的模块靠近内层边框，它们的文字就会和内层模块重叠。**渲染后检查**：每个层的元素是否都完全在自己层的区域内，没有侵入相邻层？
-- **子模块在环带空间内居中**：每层的子模块卡片必须在该层环带的可用空间内**水平和垂直居中**，上下左右边距大致相等。常见问题：子模块偏左偏上、一侧留白过大另一侧紧贴边框。**计算方法**：该层环带的内边界和外边界之间的中线就是子模块的 y 中心；子模块组的整体宽度在环带水平方向居中。渲染后检查：每个子模块到最近层边界的距离是否大致相等？
-- 每层梯形4面：`<polygon>` 前面板 + 顶面 + 左右侧面
-- 梯形坐标计算：外层上边 `(x1,y1)-(x2,y1)` 宽，下边 `(x1+offset, y2)-(x2-offset, y2)` 窄
-- 散布关键词用 `<text>` 自由定位在梯形内部/周围
-- 左右侧栏在 SVG 内用 `writing-mode="tb"` 竖排
+### 1.4 原生 draw.io XML 布局硬性规则
 
-**模式 C：流水线链条**（纯CSS）
-- Flexbox 圆形节点 + 加号水平排列
+1. **论文总标题置顶**：整图最上方为深色主标题横幅（`height=54–62px`，`fontSize=20–22px` 粗体白字），与下方各层严格同宽居中对齐。
+2. **正立竖排文字铁律（跨端零翻车，自动化硬检 `drawio-bad-vertical`）**：
+   - **严禁对含中文节点使用 `horizontal=0;` 或 `rotation=-90;` / `rotation=90;`**——在 draw.io 中这会让中文**横躺倒立、自下而上**，`figtool.py drawio-check` 会直接报 `ERROR:drawio-bad-vertical` 拦截！
+   - **唯一跨端稳妥的正立从上到下写法**：使用 `html=1;whiteSpace=wrap;align=center;verticalAlign=middle;` 并在 `value` 中逐字 `<br>`（XML 中转义为 `&lt;br&gt;`）：
+     ```xml
+     <mxCell id="nav_l1" value="研&lt;br&gt;究&lt;br&gt;背&lt;br&gt;景"
+       style="rounded=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;"
+       vertex="1" parent="1">
+       <mxGeometry x="28" y="106" width="38" height="114" as="geometry"/>
+     </mxCell>
+     ```
+3. **严格居中与同行等 `y` / 等高对齐**：
+   - 所有主干层级共享完全相同的 `x` 与 `width`（例如 `x="84" width="892"`），与顶部标题横幅对齐；左右立式导航条对称置于两侧（例如左侧 `x="28" width="38"`，右侧 `x="994" width="38"`），且与对应层容器严格等 `y`、等高（或垂直居中对齐）。
+   - 同一行的所有卡片 `y` 与 `height` 严格一致，水平连接箭头绝对水平。
+4. **呼吸感间距分级**：
+   - **纯竖直单箭头层间净空**：**`24–32px`**（短而利落的居中 `↓` 箭头，紧致不松散，对标 `03_layered_roadmap.png`）；
+   - **含水平文字标签或扇出折线的层间净空**：**`56–72px`**，保证折线 waypoint 与文字标签不碰上下边框；
+   - **容器内边距与卡片间隙**：分组框内边距 `14–18px`、同行卡片间隙 `16–20px`、Hero 栏内子卡片纵向间隙 `10–12px`。
+5. **关键词与标签归位**：
+   - 绝不在画布空白处零散漂浮无归属小字碎片。
+   - 关键技术栈可采用两种整洁形式之一：（a）锚定在 Hero 栏底部的单行居中技术关键词（`fontSize=12.5–13px`，如 `RTK · 5G-A ISAC · 多普勒雷达`，对标 `03_layered_roadmap.png`）；（b）作为卡片子 cell（`parent="<card_id>"`、`fontSize ≥ 12px`）内嵌于卡片底部。
+6. **原生形状与渐变写法**：
+   - 流程块箭头优先用原生 `shape=mxgraph.arrows2.arrow;dy=0.45;dx=14;notch=0;`；3D 数据库用原生 `shape=cylinder3;size=14;`。
+   - 原生渐变写法（切勿写 CSS `linear-gradient`）：`fillColor=#0D47A1;gradientColor=#1976D2;gradientDirection=south;`。
 
-**模式 D：左右侧栏 + 中心嵌套**（纯SVG，配合模式B使用）
-- 侧栏在 SVG 左右两侧，竖排文字+强调标签
-- 弧形装饰线从中心发散到两侧：`<path d="M ... Q ..." />`
+---
 
-**模式 E：总论-展开-归纳**（纯CSS）
-- 顶部强调框 → 三栏 → 底部箭头流程
-- 左侧编号圆（一/二/三）+ 空心描边竖排分区标题
-- 每层用 Flexbox 分左侧栏（side）+ 右侧内容（body）
-
-**模式 F：分层技术路线图**（draw.io XML 实现）★常见论文配图
-> draw.io XML 的模式F注意事项：3D 圆柱体用椭圆+矩形拼接时需注意接缝（侧面矩形的 fill 必须与椭圆一致且无 stroke，靠左右竖线勾勒轮廓）。空心描边字在 draw.io 中用 `fontColor=none;strokeColor=#7B1FA2;` 近似实现，效果不如 SVG 但可接受。
-
-**模式F 布局硬性要求**：
-- **论文总标题必须在最顶部**——整张图第一行就是论文标题（深色渐变横幅），不能被"研究背景"等子标题挡在下面
-- **左右侧竖排标签必须是竖排文字，阅读方向从上到下**。在 draw.io XML 中：
-  - 用 `horizontal=0;` 实现竖排，但注意 draw.io 的 `horizontal=0` 默认是从下往上读（逆时针90度旋转），这**不是**我们要的效果
-  - **正确做法**：用 `rotation=-90;` 或 `vertical-align:middle;` + 每个字之间用 `<br>` 换行（如 `研<br>究<br>背<br>景`），确保从上往下阅读
-  - **禁止**：文字需要歪头/翻转才能阅读的方向
-- 典型从上到下顺序：论文标题 → 研究背景 → 问题提出 → 研究框架 → 主题横幅 → 研究内容 → 结论展望
-- **所有内容区域必须水平居中**——标题横幅、子标题、卡片行、研究内容框都以页面中轴线对称。如果某一行只有 2 个卡片而其他行有 3 个，这 2 个卡片也要在该行内居中，不能左对齐。**研究内容区域的课题网格尤其重要**：2×2 或 2×1 的课题框组必须在研究内容容器内水平居中，左右边距相等。**计算方法**：`课题组左边界x = 容器左边界x + (容器宽度 - 课题组总宽度) / 2`。如果左边距明显小于右边距（差 > 20px），说明课题组偏左了。树状分叉点的 x 坐标应等于课题组的水平中心，不是容器的中心——这样分叉才对称
-- **框内字体应尽量填满框**——如果框还有空间，字体不应该太小（fontSize ≥ 11）。框的大小是为内容服务的，不是内容迁就框的大小
-- **太短的箭头直接删除**——如果两个元素上下紧挨（间距 < 30px），不需要画向下箭头，垂直排列本身已经暗示了方向。只看到箭头头看不到线段的箭头是多余的
-- **箭头与框之间必须有间距**——箭头尖端和目标框边缘之间至少留 8px 间距（draw.io 中设 `targetPerimeterSpacing=8`），否则箭头看起来"贴在框上"分不清。同理箭头弯折点和框之间也要留足空间——弯折后到箭头尖之间至少 40px 的直线段
-- **文字标签不能与箭头线重叠**——连线上的标签和独立文字标签如果和箭头线重叠，读者无法区分文字和连线。渲染后逐个标签检查：有没有箭头线穿过这个标签的文字？有就移动标签位置或调整连线路径
-- **draw.io 连线也遵守"能直就直"**——如果两个框的中心 x 坐标相同（上下对齐），连线必须是垂直直线，不要用 orthogonalEdgeStyle 产生的多余弯折。手动设置 waypoint 或使用 `edgeStyle=none` 确保直连
-- 典型结构：研究背景 → 问题提出 → 研究框架 → 论文主题横幅 → 研究内容（含网络节点图）→ 结论展望
-- 左侧紫色竖排分区标签 + 右侧浅灰竖排注释标签
-- 中间内容区：CSS Flexbox 行布局，每行用 `.row > .side-left + .center + .side-right`
-- 渐变色标题胶囊（蓝紫渐变白字）、深紫渐变主标题/主题横幅
-- **3D 圆柱体网络节点**用内嵌 SVG 绘制（见下方模板）
-- **树状连线**（一个父框分出多条竖线连到子框）用内嵌 SVG 绘制
-- 研究内容区块用 dashed border 虚线框包裹
-- **关键对齐规则**：SVG 内圆点/连线 y 坐标必须和相邻 CSS 卡片的垂直中心对齐——做法：CSS 侧栏容器设 `height` = SVG高度，`justify-content: space-between`，每个卡片设固定 `height` + `display:flex; align-items:center`
-
-### draw.io 路线图最低复杂度标准
-
-draw.io 路线图（尤其是模式F）的价值在于**丰富的视觉层次和装饰性**。如果画出来只是简单的色块+箭头，不如直接用 TikZ。
-
-**最低复杂度要求**（不满足则不应该选 draw.io）：
-- **层级数量 ≥ 4**：简单的 3 阶段串联用 TikZ 就够了，draw.io 应该用在更复杂的场景
-- **视觉元素种类 ≥ 5**：必须包含以下元素中的至少 5 种：
-  - 渐变色标题胶囊
-  - 左/右侧竖排分区标签
-  - 空心描边字
-  - 虚线框分组
-  - 3D 圆柱体/立体元素
-  - 树状连线（父框分叉到多个子框）
-  - 技术标签胶囊（卡片内部的小圆角标签，如 `RAG`、`LLM`，**必须放在卡片内部**，不能散落在卡片外面）
-  - 编号圆
-  - 深色横幅（紫底白字）
-  - 箭头形五边形框
-  - 汇聚箭头
-- **布局层次 ≥ 3 级**：如"分区标签 → 内容卡片 → 卡片内子元素"，不能只有单层平铺
-- **连线类型 ≥ 2 种**：如"实线数据流 + 虚线反馈回路"，不能全部用同一种箭头
-
-**对照参考图（10_layered_roadmap.png）的标杆**：
-- 6 个层级（研究背景→问题提出→研究框架→主题横幅→研究内容→结论展望）
-- 左侧紫色竖排标签 + 右侧灰色竖排标签
-- 3D 圆柱体网络节点（GAN/CNN/GRU/RNN/GNN/LSTM）
-- 树状连线（父框→子框分叉）
-- 空心描边字分区标题
-- 深紫渐变横幅
-- 技术标签胶囊（卡片内部小圆角标签）
-- 多研究内容区块并排
-
-**禁止"散布关键词"**：之前的规则允许在卡片外面散布小号斜体英文关键词（如 *Knowledge Graph*、*NER*）作为装饰。实测效果极差——字太小、不居中、像随意丢在图上的碎片。**如果关键词有信息量，放进卡片内部作为技术标签胶囊**（小圆角橙底白字，如 `RAG` `LLM`）；如果纯装饰无信息量，直接删掉。不要在卡片外面散落任何独立的小文字。
-
-**如果用户要求的图内容确实简单（如只有3个阶段4个模块），则应该用 TikZ 而非 draw.io**——draw.io 的优势是装饰性，用它画简单图是大材小用。
-
-### 视觉花样库（从真实参考图总结）
-
-**SVG 3D 圆柱体网络节点**（模式F核心元素）——用于展示 GAN/CNN/RNN 等网络模型：
-```html
-<!-- 单个3D圆柱体：底面椭圆+侧面矩形+顶面椭圆+文字 -->
-<g>
-  <ellipse cx="90" cy="42" rx="36" ry="9" fill="#c4b0d8" stroke="#8a6ca6" stroke-width="1"/>
-  <rect x="54" y="22" width="72" height="20" fill="#c4b0d8" stroke="none"/>
-  <line x1="54" y1="22" x2="54" y2="42" stroke="#8a6ca6" stroke-width="1"/>
-  <line x1="126" y1="22" x2="126" y2="42" stroke="#8a6ca6" stroke-width="1"/>
-  <ellipse cx="90" cy="22" rx="36" ry="9" fill="#d8ccec" stroke="#8a6ca6" stroke-width="1"/>
-  <text x="90" y="36" text-anchor="middle" font-size="12" font-weight="700"
-    fill="#4a2070" font-family="sans-serif">GAN</text>
-</g>
-```
-- 结构：底椭圆（深色）→ 侧面矩形（同色无边框）→ 左右竖线 → 顶椭圆（浅色）→ 文字
-- 每对节点中间用 `⇔` 符号连接
-- 左右两侧用圆点 `<circle r="4">` + 横线 `<line>` 连接到外部侧栏卡片
-- **⚠️ SVG 圆点+横线必须精确连接到侧栏卡片**（反复踩坑）：
-  - 横线的起点 x = SVG 左/右边界（如 x=0 或 x=SVG宽度）
-  - 横线的终点必须**延伸到 SVG 外部**，与相邻 CSS 侧栏卡片的垂直中心在同一 y 坐标
-  - 如果横线看起来"没接上"——通常是 SVG viewBox 裁掉了超出范围的线。解决方法：增大 SVG viewBox 宽度，或用 `overflow: visible` 允许线条超出 SVG 边界
-  - **每条横线的 y 坐标必须等于对应圆柱体的垂直中心 y**，不能有偏差
-- **6色区分**：紫(GAN)、蓝(CNN)、绿(GRU)、橙(RNN)、黄(GNN)、粉红(LSTM)
-- 3行×2列布局，行间距约56px，SVG总高170px
-- **与CSS侧栏对齐**：相邻 `.rc-side` 容器必须设 `height: 170px`（=SVG高度）+ `justify-content: space-between`，每个 `.rc-side-item` 设 `height: 44px` + `display:flex; align-items:center`
-
-**SVG 树状连线**（模式F核心元素）——一个父框分叉连到多个子框：
-```html
-<!-- 父框底部中心 → 垂直线 → 水平线 → 3条垂直分支 → 3个子框 -->
-<line x1="96" y1="52" x2="96" y2="64" stroke="#999" stroke-width="1"/>
-<line x1="26" y1="64" x2="166" y2="64" stroke="#999" stroke-width="1"/>
-<line x1="26" y1="64" x2="26" y2="70" stroke="#999" stroke-width="1"/>
-<line x1="96" y1="64" x2="96" y2="70" stroke="#999" stroke-width="1"/>
-<line x1="166" y1="64" x2="166" y2="70" stroke="#999" stroke-width="1"/>
-<!-- 子框 -->
-<rect x="2" y="70" width="48" height="26" rx="4" fill="#f5f2ee" stroke="#d0c8c0"/>
-```
-- 父框中心 x 坐标 = 水平线中点
-- 3个子框等间距分布在水平线下方
-- 连线颜色 `#999`，stroke-width 1-1.2
-
-**SVG 汇聚箭头**——左右两条线汇聚到中间一点并带向下箭头：
-```html
-<svg width="680" height="22" viewBox="0 0 680 22">
-  <line x1="95" y1="0" x2="95" y2="10" stroke="#999" stroke-width="1.3"/>
-  <line x1="95" y1="10" x2="340" y2="10" stroke="#999" stroke-width="1.3"/>
-  <line x1="585" y1="0" x2="585" y2="10" stroke="#999" stroke-width="1.3"/>
-  <line x1="585" y1="10" x2="340" y2="10" stroke="#999" stroke-width="1.3"/>
-  <polygon points="340,18 336,10 344,10" fill="#999"/>
-</svg>
-```
-
-**空心描边大字**（SVG实现）——科研展示图的常见装饰手法，用于分区标题或栏目标题：
-```html
-<svg width="44" height="155" viewBox="0 0 44 155">
-  <text x="22" y="32" text-anchor="middle" font-size="28" font-weight="900"
-    fill="none" stroke="#C2185B" stroke-width="0.7"
-    font-family="Microsoft YaHei,PingFang SC,sans-serif">标</text>
-  <text x="22" y="68" ...>题</text>
-</svg>
-```
-- **关键参数**：`fill="none"` + `stroke` + `stroke-width`
-- **stroke-width 必须控制在 0.6-0.8**，过粗（≥1.2）会导致笔画间隙被填满，字变模糊不清
-- **stroke 颜色必须足够深**（如 `#7B1FA2` 或 `#C2185B`），浅色描边（如 `#ccc`）在白色/浅灰背景上几乎不可见
-- 字号 26-30 适合分区标题，字号 22-26 适合栏目标题
-- **渲染后必须检查空心字可读性**：在截图中缩放到实际显示大小，如果需要凑近看才能辨认，说明字号太小或描边太细
-- 字间距（dy）约为字号的 1.2-1.3 倍
-- 空心字只用于装饰性标题，正文内容不用
-
-**金黄渐变编号圆**：
-```css
-.num-circle {
-  background: linear-gradient(135deg, #FFD54F, #FFB300);
-  border: 3px solid #E65100;
-  box-shadow: 0 2px 6px rgba(230,81,0,0.25);
-}
-```
-
-**左侧粉红竖条装饰**（CSS伪元素）：
-```css
-.side::before {
-  content: '';
-  position: absolute;
-  left: 6px; top: 0; bottom: 0;
-  width: 5px;
-  background: linear-gradient(to bottom, #E91E63, #F48FB1);
-  border-radius: 3px;
-}
-```
-
-**深色渐变横幅**（白字，强阴影）——用于一级标题/核心发现：
-```css
-.banner {
-  background: linear-gradient(135deg, #7B1FA2 0%, #9C27B0 40%, #8E24AA 100%);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(123,31,162,0.3);
-}
-```
-
-**悬浮标题胶囊**（深色底白字，浮在卡片顶部）：
-```css
-.col-card { padding: 30px 12px 14px; position: relative; }
-.ct {
-  position: absolute;
-  top: -4px;  /* 不能太高（-16px会遮挡），保持在卡片顶边附近 */
-  left: 50%;
-  transform: translateX(-50%);
-  background: linear-gradient(135deg, #5C6BC0, #7986CB);
-  color: #fff;
-  white-space: nowrap;
-}
-```
-
-**带左竖条的标题框**（蓝色/棕色两种风格）：
-```html
-<div class="titled-box">
-  <div class="bar bar-blue"></div>  <!-- 5-6px宽竖条 -->
-  <div class="tb-inner tb-blue">智能表面</div>
-</div>
-```
-- 蓝色系：`bar #5C6BC0`, `bg #E8EAF6`, `text #283593`, `border #9FA8DA`
-- 棕色系：`bar #8D6E63`, `bg #EFEBE9`, `text #4E342E`, `border #BCAAA4`
-- 粉色系（强调）：`bg #FCE4EC`, `text #C2185B`, `border #F48FB1`
-
-**箭头形五边形框**（SVG polygon）——用于流程串联：
-```html
-<div class="af">
-  <svg viewBox="0 0 100 54" preserveAspectRatio="none">
-    <!-- 第一个框（无左缺口） -->
-    <polygon points="0,2 88,2 99,27 88,52 0,52" fill="#f5f2ee" stroke="#ccc"/>
-    <!-- 后续框（有左缺口） -->
-    <polygon points="2,2 88,2 99,27 88,52 2,52 13,27" fill="#f0ede6" stroke="#ccc"/>
-  </svg>
-  <div class="txt">文字内容</div>
-</div>
-```
-
-**渐变箭头流**（底部总结流程）——用 SVG polygon + linearGradient：
-- 粉→蓝→紫渐变，每段有尖角箭头过渡
-- 第一段：右侧尖角，左侧平
-- 后续段：左右均有尖角/缺口
-
-**流水线圆形节点**：
-- 圆形带粉紫渐变：`background: linear-gradient(145deg, #F0E8F5, #E8DDF0)`
-- 边框紫色：`border: 2.5px solid #8E6CA8`
-- 背景长条：在圆形节点后面加一条渐变长条（opacity 0.25）增加连贯感
-
-**竖排多列内容**（如"卫星遥感/航空遥感/农业遥感"）——**必须用 CSS grid 对齐**：
-```css
-.tag-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 4px 16px;
-  text-align: center;
-}
-```
-禁止用 flex + 自由文字排列——会导致列不对齐。
-
-### 3D 透视梯形绘制模板（模式B核心）
-
-```svg
-<!-- 外层梯形（最大，上宽下窄） -->
-<polygon points="130,155 730,155 660,650 200,650"
-    fill="rgba(245,240,248,0.35)" stroke="#ccc" stroke-width="1.2"/>
-<!-- 顶面（3D厚度） -->
-<polygon points="130,155 730,155 750,140 150,140"
-    fill="rgba(230,220,235,0.2)" stroke="#ccc" stroke-width="0.8"/>
-<!-- 左侧面 -->
-<polygon points="130,155 150,140 220,635 200,650"
-    fill="rgba(220,210,225,0.15)" stroke="#ccc" stroke-width="0.5"/>
-<!-- 右侧面 -->
-<polygon points="730,155 750,140 680,635 660,650"
-    fill="rgba(220,210,225,0.15)" stroke="#ccc" stroke-width="0.5"/>
-```
-
-每层内收比例约 8-12%，层间 y 间距约 50-70px。
-
-### XML 骨架
+### 1.5 原生 XML 骨架与出版级 style 速查（默认方案 A，`shadow="0"`）
 
 ```xml
+<?xml version="1.0" encoding="utf-8"?>
 <mxfile host="app.diagrams.net">
-  <diagram name="路线图" id="roadmap">
-    <mxGraphModel dx="1422" dy="900" grid="1" gridSize="10"
+  <diagram name="技术路线图" id="roadmap">
+    <mxGraphModel dx="1060" dy="1380" grid="1" gridSize="10"
         guides="1" tooltips="1" connect="1" arrows="1"
         fold="1" page="1" pageScale="1"
-        pageWidth="1200" pageHeight="1600" math="0" shadow="1">
+        pageWidth="1060" pageHeight="1380" math="0" shadow="0">
       <root>
         <mxCell id="0"/>
         <mxCell id="1" parent="0"/>
-        <!-- 节点和连线 -->
+        <!-- Layer 1: 背景分组容器（所有 *_bg 最先定义，嵌套外框先于内框） -->
+        <!-- Layer 2: 所有连线 edge（位于背景之上、前景卡片之下） -->
+        <!-- Layer 3: 前景标题横幅、左右竖排导航条、内容卡片、块箭头、关键词 -->
       </root>
     </mxGraphModel>
   </diagram>
 </mxfile>
 ```
 
-### 常用 style 速查
-
-| 元素 | 关键 style 片段 |
+| 元素 | 推荐原生 XML `style`（默认方案 A，字号 `≥ 12.5px`，无阴影） |
 |------|---------------|
-| 主标题框 | `rounded=1;fillColor=#FCE4EC;strokeColor=#C2185B;strokeWidth=3;shadow=1;` |
-| 深色横幅（紫底白字） | `rounded=1;fillColor=#7B1FA2;strokeColor=#9C27B0;fontColor=#FFFFFF;fontSize=18;fontStyle=1;shadow=1;` |
-| 横幅（蓝灰） | `rounded=1;fillColor=#E8EAF6;strokeColor=#7986CB;strokeWidth=2;arcSize=40;` |
-| 横幅（紫灰） | `rounded=1;fillColor=#E0D8F0;strokeColor=#A090C0;strokeWidth=2;arcSize=40;` |
-| 标题胶囊（蓝底白字） | `rounded=1;fillColor=#5C6BC0;strokeColor=#7986CB;fontColor=#FFFFFF;fontStyle=1;shadow=1;` |
-| 标题胶囊（棕色系） | `rounded=1;fillColor=#EFEBE9;strokeColor=#BCAAA4;fontColor=#4E342E;fontStyle=1;` |
-| 强调标签（粉色） | `rounded=1;fillColor=#FCE4EC;strokeColor=#F48FB1;fontColor=#C2185B;fontStyle=1;arcSize=30;` |
-| 内容卡片 | `rounded=1;fillColor=#FFFFFF;strokeColor=#BDBDBD;shadow=1;` |
-| 编号圆（金黄） | `ellipse;fillColor=#FFD54F;strokeColor=#E65100;fontColor=#E65100;fontStyle=1;strokeWidth=3;` |
-| 散布关键词（强调色） | `text;html=1;fontColor=【方案强调色】;fontStyle=3;fontSize=9;` |
-| 散布关键词（灰） | `text;html=1;fontColor=#888;fontStyle=2;fontSize=9;` |
-| 竖排文字 | `text;html=1;horizontal=0;fontSize=10;fontStyle=1;` |
-| 入口/出口框 | `rounded=1;fillColor=#FFFFFF;strokeColor=#999;fontSize=12;` |
-| 链条圆（粉紫渐变） | `ellipse;fillColor=#F0E8F5;strokeColor=#8E6CA8;fontStyle=1;fontColor=#4A148C;strokeWidth=2;` |
-| 链条加号 | `text;fillColor=none;strokeColor=none;fontColor=#E65100;fontSize=20;fontStyle=1;` |
-| 链条加号（强调） | `text;fillColor=none;strokeColor=none;fontColor=#C2185B;fontSize=24;fontStyle=1;` |
-| 箭头形框 | 用 HTML 的 SVG polygon 实现，draw.io 中用 `shape=mxgraph.arrows2.arrow;` |
+| 顶部主标题横幅 | `rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#1565C0;gradientColor=#0D47A1;gradientDirection=south;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=21;fontStyle=1;shadow=0;` |
+| 过渡桥梁横幅 | `rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#0D47A1;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=16;fontStyle=1;shadow=0;` |
+| 浅主色层级容器（背景） | `rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#93C5FD;strokeWidth=1.5;shadow=0;` |
+| 暖琥珀痛点容器（背景） | `rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=1.5;shadow=0;` |
+| 虚线架构/Hero 子栏容器 | `rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#60A5FA;strokeWidth=1.5;dashed=1;dashPattern=6 4;shadow=0;` |
+| 核心创新橙色子栏容器 | `rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#FB923C;strokeWidth=1.5;dashed=1;dashPattern=6 4;shadow=0;` |
+| 常规白底内容卡片 | `rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;strokeWidth=1.4;fontColor=#1E293B;fontSize=14;spacing=6;shadow=0;` |
+| 暖琥珀痛点卡片 | `rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FBBF24;strokeWidth=1.4;fontColor=#1E293B;fontSize=14;spacing=6;shadow=0;` |
+| 填色流程卡片（架构层） | `rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#3B82F6;strokeWidth=1.5;fontColor=#1E3A8A;fontSize=14;spacing=6;shadow=0;` |
+| Hero 栏实色列标题条 | 常规蓝：`fillColor=#1565C0;strokeColor=#0D47A1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;` / 核心橙：`fillColor=#EA580C;strokeColor=#C2410C;fontColor=#FFFFFF;fontSize=15;fontStyle=1;` |
+| Hero 子模块卡片 | `rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.2;fontColor=#1E293B;fontSize=13.5;spacing=6;shadow=0;` |
+| 栏底技术关键词 | `text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#2563EB;fontSize=12.5;fontStyle=1;`（橙列用 `#EA580C`） |
+| 左侧深色立式导航条 | `rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;`（逐字 `<br>`） |
+| 右侧浅灰立式导航条 | `rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#F1F5F9;strokeColor=#CBD5E1;strokeWidth=1;fontColor=#64748B;fontSize=14;fontStyle=1;shadow=0;`（逐字 `<br>`） |
+| 实心块流程箭头 | `shape=mxgraph.arrows2.arrow;dy=0.45;dx=14;notch=0;whiteSpace=wrap;html=1;fillColor=#3B82F6;strokeColor=none;shadow=0;` |
+| 主干居中竖直短箭头 | `edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=2;targetPerimeterSpacing=2;strokeColor=#1565C0;strokeWidth=2.4;endArrow=classic;endFill=1;endSize=8;` |
 
-### 交付物
+---
 
-每次必须同时交付：
-1. **`.drawio` XML 文件**——可在 app.diagrams.net 打开编辑
-2. **预览图（PNG）**——用 `drawio -x -f pdf -o output.pdf input.drawio && pdftoppm -png -r 300 output.pdf preview` 导出（draw.io CLI 的 PNG 直出在部分环境有兼容问题，走 PDF 中转更稳定）。如果 `drawio` 命令不可用，提示用户 `brew install --cask drawio`
-3. **（可选）`.html` 预览文件**——对于使用 HTML+CSS+SVG 模式（模式A-F）的图，同时交付 HTML 预览
+### 1.6 连线路由与三层 Z-order 铁律
 
-### 评分与迭代（draw.io 模式）
+1. **三层 Z-order（最常见翻车点）**：XML 中 `<mxCell>` 的出现顺序决定前后层级（后定义的盖在先定义的上面），必须严格遵守 **背景 < 连线 < 前景**：
+   - **第一层（最先）**：所有背景/分组容器（`*_bg`，外层容器先于内层容器）；
+   - **第二层（中间）**：所有 `edge="1"` 连线；
+   - **第三层（最后）**：所有前景标题横幅、左右侧栏、内容卡片、块箭头、子胶囊及关键词。
+2. **显式出入点与“能直就直”**：
+   - 垂直居中对齐的相邻层直接用 `edgeStyle=none;exitX=0.5;exitY=1;entryX=0.5;entryY=0;`，杜绝多余折弯；
+   - 同行流程串联优先用粗实心块箭头（`shape=mxgraph.arrows2.arrow`）或绝对水平直线（`exitX=1;exitY=0.5;entryX=0;entryY=0.5;`）。
+3. **绝不穿框、绝不穿字**：
+   - 仅在确实需要跨多阶段回流时，才在外侧留 `≥ 24px` 净空轨走正交虚线，且每条折线横向错开 `≥ 20px` 零交叉；非必要不堆砌复杂侧边回路，保持学术图表的高雅克制。
 
-draw.io / HTML 预览图**同样需要评分迭代**，和 TikZ 流程一致。由于 HTML 无法自动编译验证，需要更严格的人工审查。
+---
 
-**评分流程**：生成 HTML 后，逐项对照以下六维度打分（各 1-5 分）：
+### 1.7 一键结构硬检与 2× 高 DPI 浏览器矢量渲染
 
-| 维度 | 检查要点 |
-|------|---------|
-| 完整性 | 原图/文案中的所有模块、标签、连线是否都已包含，无遗漏 |
-| 准确性 | 文字内容正确无误，模块归属关系与原图一致 |
-| 布局合理 | 各区域间距均匀，不拥挤不松散，层次分明 |
-| 视觉花样 | 是否复刻了原图的装饰元素（空心字、竖条、渐变、阴影、箭头形框等），不能过于素淡 |
-| 配色统一 | 同类元素颜色一致，不出现随意配色，整体和谐 |
-| 文字可读 | 字号合适、无重叠遮挡、空心字清晰、多列文字对齐 |
+每次 draw.io 任务需交付：**`.drawio` 原生 XML 文件**（可直接于 [app.diagrams.net](https://app.diagrams.net) 打开拖拽编辑）+ **高 DPI 预览 PNG**。
 
-**评分规则**：
-- **总分 = 30 且无缺陷** → 交付给用户
-- **总分 < 30** → 必须继续迭代修复，不展示给用户
-- **总分 < 25** → 重大问题，回到分析阶段重新设计
+#### 推荐一键命令（检验 + 高 DPI 渲染一步完成）
 
-**常见扣分项**（draw.io 模式特有）：
-- 空心描边字模糊不清（stroke-width 过粗）→ 文字可读 -2
-- 多列竖排文字错位（未用 grid）→ 布局合理 -2
-- 悬浮标题遮盖卡片边框或超出容器 → 布局合理 -1
-- 缺少原图中的装饰元素（竖条、渐变横幅、箭头框等）→ 视觉花样 -2
-- 左侧分区标题字号过大，喧宾夺主 → 文字可读 -1
-- 箭头形框尖角方向不统一 → 布局合理 -1
-- HTML 在窄屏下溢出 → 布局合理 -1
+```bash
+python <SKILL_DIR>/scripts/figtool.py drawio-check <file.drawio> --render <out.png>
+```
 
-**紧凑度是模式F的核心要求**——学术路线图应信息密度高、空间利用率高。以下间距参考值（基于参考图 10_layered_roadmap.png 实测）：
-- 层级之间间距：8-12px（不要超过 15px）
-- **阶段间连接箭头长度：20-40px**——箭头太长会让阶段之间出现大面积空白，整个路线图看起来"散"而不紧凑。阶段标题栏之间的垂直间距不超过标题栏高度的 1.5 倍
-- 卡片内 padding：6-10px（不要超过 14px）
-- 行间 gap：6-8px
-- 侧栏与内容区间距：4-6px
-- 研究内容虚线框内 padding：8-12px
-- **如果渲染后发现大面积留白，首先缩减 padding/margin/gap，而非增加内容填充**
+该命令自动执行 **7 项结构与排版硬检**，并直接生成 **2× DPI 浏览器矢量渲染预览图**：
+1. `drawio-xml-error`（ERROR）：XML 合法性检查（附行号）
+2. `drawio-missing-id` / `drawio-duplicate-id`（ERROR）：`mxCell` ID 完整性与唯一性
+3. `drawio-broken-parent` / `drawio-broken-edge`（ERROR）：断链 `parent` / `source` / `target` 检测
+4. `drawio-zorder`（ERROR）：严格三层 Z-order（背景 `<` 连线 `<` 前景）
+5. `drawio-overlap` / `drawio-child-overflow`（ERROR）：前景/兄弟框重叠与子元素溢出父框
+6. `drawio-tiny-font`（WARN）：**字号底线与画布比例检查**（拦截任何 `< 12px` 文字或 `fontSize / canvas_width < 0.0095` 的微型字，含内联 HTML `font-size`）
+7. `drawio-bad-vertical`（ERROR）：**中文竖排方向硬检**（拦截含中文节点上的 `horizontal=0` 与 `rotation=-90` 等非法旋转）
 
-**竖排文字方向**：左侧时间标注（如"3个月""4个月"）必须**从上到下自然阅读**。在 draw.io 中使用 `horizontal=0` + `rotation=-90`（或 `writingMode=vertical-lr`）。渲染后检查：是否需要歪头才能读竖排文字？需要歪头就是方向反了
+**高质量渲染机制（严禁使用粗糙 PIL 位图冒充预览）**：
+- `--render <out.png>` 将 `.drawio` XML（所有圆角矩形、虚线框、原生渐变、箭头/块箭头/圆柱体、HTML `<br>`/`<b>`/`<span>` 富文本）精确编译为独立 **HTML + SVG**，调用本机无头 Edge/Chrome（`--headless=new --force-device-scale-factor=2`）以系统原生无衬线字体（PingFang SC / Source Han Sans SC / Microsoft YaHei / Helvetica Neue）与 2× 抗锯齿矢量输出高清 PNG；
+- 若本机安装了 `drawio` 桌面 CLI 也可直接矢量导出（`drawio -x -f png -s 2 -o out.png input.drawio` 或转 PDF）；若浏览器与 `drawio` CLI 均未安装，工具会友好提示用户拖入 [app.diagrams.net](https://app.diagrams.net) 预览导出。
 
-**常见扣分项**（模式F 分层技术路线图特有）：
-- SVG 圆柱体圆点与侧栏卡片垂直不对齐 → 布局合理 -2
-- 3D 圆柱体缺少顶面椭圆（看起来像扁平矩形而非立体） → 视觉花样 -2
-- 树状连线的水平分叉线不居中或子框间距不均 → 布局合理 -1
-- 参考图无底部数据库圆柱却多画了（过度添加元素） → 准确性 -1
-- 左右侧栏宽度不统一或竖排文字溢出 → 布局合理 -1
-- 紧凑模式下仍有大面积空白（padding/margin 未缩减）→ 布局合理 -1
+> 交付前务必达到 **`[PASS] ... | hard=0 cand=0 warn=0`**，并用 `read_file` 亲眼审查生成的 `<out.png>`！
 
-**迭代要求**：
-- 每次修改后说明改了什么
-- 针对扣分项精确修复，最小化改动
-- 如果用户提供了截图反馈，优先修复截图中指出的问题
+---
 
-### draw.io XML 连线最佳实践（与 TikZ 的关键差异）
+### 1.8 异常导向 5 镜头视觉审查与交付前自检清单
 
-draw.io XML 模式下的连线规则**不同于 TikZ**，以下是专项指导：
+打开 `--render` 导出的高清 PNG，对照 `03_layered_roadmap.png` / `04_sidebar_center.png` 的出版级质感执行 **5 镜头目检**（只列缺陷并精准修补）：
 
-**orthogonalEdgeStyle 自动路由**：
-- draw.io 的 `orthogonalEdgeStyle` 会自动寻路，但只在节点不密集时效果好
-- 当多条连线汇聚到同一节点时，自动路由可能产生重叠——此时需用 `exitX/exitY/entryX/entryY` 精确控制出入点
-- **禁止手动 waypoints 穿越框体**：即使 waypoint 坐标在框体内部，orthogonalEdgeStyle 也不会绕开——它只按 waypoints 走
+1. **第一印象与节奏感**：是否一眼读出“顶栏总题 → 层次递进 → Hero 核心亮点 → 结论收尾”的韵律？各层视觉形态是否有变化（非 4 行机械复刻）？核心创新列是否清晰跳脱？
+2. **字号比例与饱满度**：缩小到论文页面宽度时所有文字是否清晰醒目？卡片内容是否贴合（65–80% 填满，无大块空洞白底）？画布宽度是否克制在 `1000–1280px`？
+3. **对齐、连线与零穿框**：顶栏/各层容器/左右导航条是否严格对称对齐？居中竖直箭头与水平块箭头是否笔直无歪斜？所有元素零重叠、零被背景遮挡？
+4. **中文正立竖排与零溢出**：左右导航条中文是否正立居中从上到下？卡片内所有中英文混排是否换行舒适、零裁切溢出？
+5. **配色克制与原生可编辑**：是否严格遵守单一配色方案 + `shadow="0"`？所有模块均为原生 `mxCell`（打开 `app.diagrams.net` 可逐个拖拽微调）？
 
-**连线不穿越分组框和文字**（最常见问题）：
-- 跨分组的连线必须从源节点的边缘出发（如 `exitY=1` 表示从底部出），经过分组间的 gap 区域，再进入目标分组
-- **分组间 gap ≥ 60px**（推荐 80px）：gap 太窄会导致连线标签和分组框重叠
-- 跨分组连线的中转 waypoint 的 y 坐标必须在 gap 区域内（源分组底部 y < waypoint y < 目标分组顶部 y）
-- **连线不能穿过任何文字标签**——包括节点内文字、分组框标题、连线标签。渲染后逐条检查每条连线路径上是否有文字被遮挡
-- **连线标签不能骑在节点文字上**——标签只放在连线经过空白区域的段上
+**draw.io 交付前自检清单**：
+- [ ] `python <SKILL_DIR>/scripts/figtool.py drawio-check <file.drawio> --render <out.png>` 返回 **`[PASS] ... | hard=0 cand=0 warn=0`**
+- [ ] 画布宽度 `1000–1160px`（竖版）或 `1160–1280px`（横版），全图最小字号 `≥ 12px` 且 `fontSize / canvas_width ≥ 0.0095`
+- [ ] 具备反单调视觉节奏（如白卡 → 暖琥珀痛点 → 填色块箭头流程 → 深色过渡横幅 → 三列虚线 Hero 含 1 橙色核心列 → 双宽总结卡）
+- [ ] 卡片高度紧贴文字（65–80% 内容饱满度，无空洞大盒）
+- [ ] 左右立式导航条采用 `html=1;` + 逐字 `<br>` 正立排版（零 `horizontal=0` / `rotation=-90`）
+- [ ] 默认 `shadow="0"`，单一配色方案，三层 Z-order 严格为 背景 < 连线 < 前景
+- [ ] 已用 `read_file` 亲眼复核 `--render` 生成的 2× 高 DPI PNG 预览图
 
-**扇出/汇聚连线**：
-- 多条线从同一节点出发时，使用不同的 `exitX` 值（如 0.2, 0.5, 0.8）分散出口，避免所有线从同一点出发
-- 汇聚到同一节点时同理，使用不同的 `entryX` 值
-- **禁止**多条线共享同一 rail y 坐标——至少错开 15-20px
+---
 
-**反馈回路走框外**：
-- 反馈回路（从下层回到上层）必须走分组框外侧（x > 分组框右边界 + 20px）
-- 分组框右边界需预留反馈回路空间，pageWidth 相应增加
+## Part 2：可选 HTML + CSS + SVG 预览与特殊装饰附录
 
-**文字溢出防护**：
-- 节点 width 必须 ≥ 文字估算宽度 + 20px 余量（英文约 7px/字符，中文约 14px/字符）
-- 长标签用 `whiteSpace=wrap;html=1;` 允许自动换行
-- 中英文混合标签统一用"英文\n中文注释"格式或全部用括号混排，整图一致
+> **仅当**用户额外需要浏览器交互预览，或需要 draw.io 原生较难表达的 **3D 透视梯形 / 空心描边大字 / 复杂渐变箭头流** 时才参考本附录。**常规 draw.io XML 交付无需阅读本部分。**
 
-**draw.io 渐变色**（与 CSS 不同）：
-- draw.io XML 不支持 CSS `linear-gradient`，必须用原生属性：
-  ```
-  fillColor=#5C6BC0;gradientColor=#9575CD;gradientDirection=south;
-  ```
-- `gradientDirection` 可选值：`south`（默认，上→下）、`east`（左→右）、`north`（下→上）、`west`（右→左）
-- 双色渐变：`fillColor` = 起始色，`gradientColor` = 结束色
+### 2.1 HTML 预览技术选型
 
-**画图指令中的 rail 分配对 draw.io 不完全适用**：
-- TikZ 需要精确的 rail x 坐标，但 draw.io 的 orthogonalEdgeStyle 会自动路由
-- 在 draw.io 画图指令中，将"rail 分配"替换为"连线出入点分配"——明确每条线的 exitX/exitY/entryX/entryY
+- **纯 CSS Flexbox/Grid 适合**：规则矩形布局（模式 A、C、E）。
+- **纯 SVG 适合**：3D 透视梯形/同心嵌套（模式 B、D）、弧形装饰线。**禁止用 CSS `clip-path` + `preserveAspectRatio="none"` 模拟梯形**（高度不可控）。整图用单个 `<svg viewBox="0 0 W H">`，竖排用 `writing-mode="tb"`，文字用 `<text text-anchor="middle">`。
+- **CSS + 局部内嵌 SVG 混合**（仅当模式 F 额外做 HTML 预览且需自绘 SVG 节点时）：CSS 负责宏观行/侧栏布局，内嵌 `<svg>` 负责精确节点与树状连线；相邻 CSS 侧栏容器 `height` 必须等于 SVG 高度，配合 `justify-content: space-between` 使子卡片与 SVG 圆点 y 中心严格对齐（SVG 横线伸出时开 `overflow: visible`）。
+- **竖排多列内容**（如多列标签矩阵）必须用 `display: grid; grid-template-columns: repeat(3, 1fr);` 对齐，禁止 flex 自由换行导致错列。
 
-### 自检
+### 2.2 常用 SVG 装饰片段参考
 
-- HTML 预览在浏览器中布局正常，无溢出/错位
-- SVG 梯形的坐标逐层内收，视觉上形成透视感
-- 散布关键词不压盖核心文字
-- 侧栏竖排文字与中心嵌套等高对齐
-- draw.io XML 层级完整，id 唯一
-- 配色一致（HTML 和 drawio 用同一套颜色值）
-- **空心描边字清晰可读**：stroke-width ≤ 0.8，字号 ≥ 26，笔画间隙明显可见
-- **左侧分区标题字号适中**：不能比右侧内容区主标题更大，通常 font-size 26-30
-- **多列竖排内容用 grid 对齐**：禁止 flex 自由排列导致列错位
-- **箭头形框的尖角方向统一**：第一个框左平右尖，后续框左凹右尖
-- **视觉花样丰富度**：检查是否包含了参考图中的装饰元素（竖条、渐变、阴影、空心字等），避免输出过于素淡
+**3D 透视梯形（模式 B）**：每层 4 个 `<polygon>`（前面板 + 顶面 + 左右侧面），每层内收约 8–12%，环带间距 ≥ 40px，子模块在环带内水平垂直居中：
+```svg
+<polygon points="130,155 730,155 660,650 200,650" fill="rgba(227,242,253,0.45)" stroke="#90CAF9" stroke-width="1.2"/>
+<polygon points="130,155 730,155 750,140 150,140" fill="rgba(187,222,251,0.35)" stroke="#90CAF9" stroke-width="0.8"/>
+<polygon points="130,155 150,140 220,635 200,650" fill="rgba(144,202,249,0.25)" stroke="#90CAF9" stroke-width="0.5"/>
+<polygon points="730,155 750,140 680,635 660,650" fill="rgba(144,202,249,0.25)" stroke="#90CAF9" stroke-width="0.5"/>
+```
 
-### draw.io XML 结构验证（编译替代方案）
+**空心描边大字（分区装饰标题）**：`stroke-width` 严格控制在 `0.6–0.8`（过粗会糊成一团），字号 `26–30`，字间距约为字号的 `1.2–1.3` 倍，描边色需够深（如 `#1565C0` 或 `#C2185B`）：
+```html
+<svg width="44" height="145" viewBox="0 0 44 145">
+  <text x="22" y="32" text-anchor="middle" font-size="28" font-weight="900"
+    fill="none" stroke="#1565C0" stroke-width="0.7"
+    font-family="PingFang SC,Source Han Sans SC,Microsoft YaHei,sans-serif">研</text>
+  <text x="22" y="68" text-anchor="middle" font-size="28" font-weight="900"
+    fill="none" stroke="#1565C0" stroke-width="0.7"
+    font-family="PingFang SC,Source Han Sans SC,Microsoft YaHei,sans-serif">究</text>
+</svg>
+```
 
-draw.io 无法像 TikZ 一样自动编译验证，需手动检查：
-1. **XML 合法性**：`xmllint --noout file.drawio` 检查语法
-2. **ID 唯一性**：检查所有 mxCell 的 id 不重复
-3. **坐标重叠检测**：检查两个非父子关系节点的矩形区域是否重叠（x, y, width, height）
-4. **连线完整性**：所有 edge 的 source 和 target 均指向存在的节点 id
-5. **文字溢出估算**：节点 width ≥ 文字长度估算 + 20px
-6. **分组间 gap**：相邻分组框之间间距 ≥ 60px
-7. **连线不穿越分组**：跨分组连线的 waypoint y 坐标在 gap 区域内
-8. **Z-order（图层顺序，三层结构）**：draw.io 的视觉层次必须是**背景 < 连线 < 框体/文字**（后定义的在上层）。XML 中 mxCell 的定义顺序决定 z-order：
-   - **第一层（最先定义）**：区域背景色填充（layer background）——半透明背景矩形
-   - **第二层（中间定义）**：edge（连线/箭头）
-   - **第三层（最后定义）**：vertex（模块框、文字标签、标题）
+**SVG 3D 圆柱体（HTML 预览版）**：底椭圆（深）→ 无边框侧面矩形 → 左右竖线 → 顶椭圆（浅）→ 文字；在原生 `.drawio` 中直接用 `shape=cylinder3` 即可。
 
-   **最常见的错误**：背景色 mxCell 定义在 edge 之后，导致背景色覆盖在箭头上方——箭头被背景"吃掉了"。必须确保背景在最前面定义。
+**SVG 箭头形五边形流（底部总结流程）**：首块左平右尖（`0,2 88,2 99,27 88,52 0,52`），后续块左凹右尖（`2,2 88,2 99,27 88,52 2,52 13,27`），确保尖角方向一致；在原生 `.drawio` 中用 `shape=mxgraph.arrows2.arrow`。
 
-   **文字必须可读**：框内文字的字号必须足够大（≥ 11px），在 300dpi PNG 中清晰可读。如果框小字多，宁可缩短文字也不要缩小字号
-
-### 水平箭头需要 y 对齐
-
-**如果你希望 A 到 B 之间是一条水平直线，A 和 B 的 y 坐标必须完全相同。** draw.io 中经常出现的问题：左右两个模块框的 y 差了 10-20px，导致连线是一条微斜线而不是水平线。人眼对"几乎水平但不完全水平"极其敏感。
-
-**做法**：画图指令阶段就规划好同一行模块的 y 坐标一致。在 XML 中确保同行框的 `y` 属性完全相同。
-
-### 自检清单（draw.io XML 通用）
-
-- [ ] xmllint 验证通过，ID 唯一
-- [ ] **同行模块 y 坐标完全一致**（确保水平箭头是水平的）
-- [ ] **所有节点 width ≥ 文字估算宽度 + 20px**
-- [ ] **分组间 gap ≥ 60px**（推荐 80px）
-- [ ] 跨分组连线的 waypoint y 在 gap 区域内
-- [ ] 反馈回路走分组框外侧
-- [ ] 渐变色用 `fillColor` + `gradientColor` + `gradientDirection`（非 CSS gradient）
-- [ ] 全局 shadow 与节点级 shadow 不冲突（散布文字等装饰节点不应有阴影）
-- [ ] 连线数量与画图指令一致
-- [ ] 中英文混合标签格式统一（全部用同一种格式）
-- [ ] **渲染后视觉审查**（必须用 drawio 导出 PNG 后查看）：
-  - [ ] 所有连线标签在导出的 PNG 中可读（字号 ≥ 11px）
-  - [ ] 反馈回路标签清晰可辨，不被框体遮挡
-  - [ ] 整图纵横比 ≤ 1:2（过长则增加 pageWidth 或压缩 pageHeight）
-  - [ ] **紧凑度**：各区域间距是否过大？是否存在大面积留白？学术配图应紧凑饱满
-  - [ ] 阶段间连线走向自然，无不必要的折线
-
-### 自检清单（模式F 分层技术路线图专用）
-
-- [ ] 左侧紫色竖排标签与右侧灰色竖排标签等高对齐
-- [ ] SVG 3D 圆柱体的圆点 y 坐标与相邻 CSS 侧栏卡片垂直中心对齐（最常见错位问题）
-- [ ] 侧栏卡片容器设 `height` = SVG高度，用 `justify-content: space-between` 均分
-- [ ] 树状连线的父框中心 x = 水平分叉线中点，子框等间距分布
-- [ ] 汇聚箭头左右两条线的起点 x 坐标分别对齐上方左右列的中心
-- [ ] 论文主题横幅横跨整个中心区，两侧标签（多学科/跨模态）用 `position:absolute` 定位
-- [ ] 研究内容虚线框内三栏（左侧栏+SVG中心+右侧栏）垂直居中对齐
-- [ ] 两个研究内容区块之间有下箭头过渡
-- [ ] 结论展望区的3个卡片等宽等高
-- [ ] **紧凑但不挤压**——间距刚好能区分层次，但**不能因为追求紧凑导致元素重叠**。检查：
-  - 每个框/卡片与上方元素之间至少有 4px 间隙（不能贴在一起或重叠）
-  - 标题胶囊如果用 `position:absolute; top:-Npx` 悬浮，不能遮挡上方区域的内容
-  - 编号圆/标签与相邻文字不重叠
+**HTML 预览补充检查**：浏览器打开无横向溢出；SVG 圆点/连线与相邻 CSS 侧栏垂直中心对齐；悬浮标题胶囊（如 `top:-4px`）不遮挡上方内容；HTML 配色与对应 `.drawio` XML 完全一致。

@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net" agent="thesis-figure-skill" version="24.7.17">
+  <diagram name="城市低空无人机集群数字孪生技术路线" id="low-altitude-roadmap">
+    <mxGraphModel dx="1060" dy="1184" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1060" pageHeight="1184" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- ==================== LAYER 1: BACKGROUND CONTAINERS ==================== -->
+        <mxCell id="t1_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#93C5FD;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="108" width="892" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="256" width="892" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#F0F7FF;strokeColor=#60A5FA;strokeWidth=1.5;dashed=1;dashPattern=6 4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="404" width="892" height="116" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=20;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="614" width="892" height="376" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#60A5FA;strokeWidth=1.5;dashed=1;dashPattern=6 4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="103" y="682" width="272" height="292" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#FB923C;strokeWidth=1.6;dashed=1;dashPattern=6 4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="394" y="682" width="272" height="292" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#60A5FA;strokeWidth=1.5;dashed=1;dashPattern=6 4;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="685" y="682" width="272" height="292" as="geometry"/>
+        </mxCell>
+        <mxCell id="t5_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#93C5FD;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="1016" width="892" height="142" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== LAYER 2: SPINE CONNECTORS (EDGES) ==================== -->
+        <mxCell id="e_banner_t1" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="main_banner" target="t1_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_t1_t2" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t1_bg" target="t2_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_t2_t3" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t2_bg" target="t3_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_t3_bridge" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="t3_bg" target="bridge_banner">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_bridge_hero" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="bridge_banner" target="hero_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_hero_t5" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=3;targetPerimeterSpacing=3;strokeColor=#1565C0;strokeWidth=2.6;endArrow=classic;endFill=1;endSize=7.5;" edge="1" parent="1" source="hero_bg" target="t5_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== LAYER 3: FOREGROUND CONTENT ==================== -->
+        <!-- Main Title Banner -->
+        <mxCell id="main_banner" value="面向城市低空经济无人机集群的多层级数字孪生管控技术路线" style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#1976D2;gradientColor=#0D47A1;gradientDirection=south;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=21;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="24" width="892" height="56" as="geometry"/>
+        </mxCell>
+
+        <!-- Left Dark Vertical Navigation Pills (Upright CJK via <br>) -->
+        <mxCell id="nav_l1" value="&lt;div style='line-height:1.45;'&gt;研&lt;br&gt;究&lt;br&gt;背&lt;br&gt;景&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="28" y="108" width="38" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l2" value="&lt;div style='line-height:1.45;'&gt;核&lt;br&gt;心&lt;br&gt;痛&lt;br&gt;点&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="28" y="256" width="38" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l3" value="&lt;div style='line-height:1.45;'&gt;总&lt;br&gt;体&lt;br&gt;架&lt;br&gt;构&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="28" y="404" width="38" height="116" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l4" value="&lt;div style='line-height:1.75;'&gt;核&lt;br&gt;心&lt;br&gt;技&lt;br&gt;术&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="28" y="672" width="38" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l5" value="&lt;div style='line-height:1.5;'&gt;示&lt;br&gt;范&lt;br&gt;展&lt;br&gt;望&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="28" y="1016" width="38" height="142" as="geometry"/>
+        </mxCell>
+
+        <!-- Right Soft Gray Vertical Navigation Pills (Symmetric Framing) -->
+        <mxCell id="nav_r1" value="&lt;div style='line-height:1.45;'&gt;战&lt;br&gt;略&lt;br&gt;驱&lt;br&gt;动&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#F1F5F9;strokeColor=#CBD5E1;strokeWidth=1;fontColor=#64748B;fontSize=14;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="994" y="108" width="38" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_r2" value="&lt;div style='line-height:1.45;'&gt;瓶&lt;br&gt;颈&lt;br&gt;分&lt;br&gt;析&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#F1F5F9;strokeColor=#CBD5E1;strokeWidth=1;fontColor=#64748B;fontSize=14;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="994" y="256" width="38" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_r3" value="&lt;div style='line-height:1.45;'&gt;方&lt;br&gt;法&lt;br&gt;框&lt;br&gt;架&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#F1F5F9;strokeColor=#CBD5E1;strokeWidth=1;fontColor=#64748B;fontSize=14;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="994" y="404" width="38" height="116" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_r4" value="&lt;div style='line-height:1.75;'&gt;关&lt;br&gt;键&lt;br&gt;创&lt;br&gt;新&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#F1F5F9;strokeColor=#CBD5E1;strokeWidth=1;fontColor=#64748B;fontSize=14;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="994" y="672" width="38" height="260" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_r5" value="&lt;div style='line-height:1.5;'&gt;应&lt;br&gt;用&lt;br&gt;指&lt;br&gt;标&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#F1F5F9;strokeColor=#CBD5E1;strokeWidth=1;fontColor=#64748B;fontSize=14;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="994" y="1016" width="38" height="142" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 1 Cards: Background & Demand (Crisp White Bordered Cards) -->
+        <mxCell id="t1_c1" value="&lt;div style='margin-bottom:4px;font-size:15px;font-weight:700;color:#0F172A;'&gt;政策与空域开放&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13.5px;color:#475569;'&gt;低空经济纳入国家战略&lt;br/&gt;城市 300m 以下空域加速开放&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="103" y="122" width="272" height="94" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1_c2" value="&lt;div style='margin-bottom:4px;font-size:15px;font-weight:700;color:#0F172A;'&gt;通信与感知演进&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13.5px;color:#475569;'&gt;5G-A 通感一体与北斗 RTK&lt;br/&gt;支撑高密度低空实时互联&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="394" y="122" width="272" height="94" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1_c3" value="&lt;div style='margin-bottom:4px;font-size:15px;font-weight:700;color:#0F172A;'&gt;城市集群需求&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13.5px;color:#475569;'&gt;医疗急救、高层消防与物流&lt;br/&gt;呼唤常态化集群自主管控&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="685" y="122" width="272" height="94" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 2 Cards: Pain Points (Warm Amber Contrast) -->
+        <mxCell id="t2_c1" value="&lt;div style='margin-bottom:4px;font-size:15px;font-weight:700;color:#C2410C;'&gt;低空感知受限&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13.5px;color:#475569;'&gt;城市峡谷多径遮挡严重&lt;br/&gt;微尺度风切变监测滞后&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FBBF24;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="103" y="270" width="272" height="94" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2_c2" value="&lt;div style='margin-bottom:4px;font-size:15px;font-weight:700;color:#C2410C;'&gt;虚实映射失真&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13.5px;color:#475569;'&gt;多旋翼气动耦合强非线性&lt;br/&gt;大规模集群孪生同步困难&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FBBF24;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="394" y="270" width="272" height="94" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2_c3" value="&lt;div style='margin-bottom:4px;font-size:15px;font-weight:700;color:#C2410C;'&gt;安全避碰滞后&lt;/div&gt;&lt;div style='line-height:1.45;font-size:13.5px;color:#475569;'&gt;高密度航路时空冲突频发&lt;br/&gt;失联与低电应急仲裁偏慢&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FBBF24;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="685" y="270" width="272" height="94" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 3 Flow Boxes & Solid Block Arrows -->
+        <mxCell id="t3_f1" value="&lt;div style='margin-bottom:3px;font-size:15px;font-weight:700;color:#1E3A8A;'&gt;感知通信底座&lt;/div&gt;&lt;div style='line-height:1.42;font-size:13.5px;color:#334155;'&gt;北斗 RTK · 5G-A ISAC&lt;br/&gt;低空三维气象风场反演&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#3B82F6;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="103" y="418" width="252" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_arr1" value="" style="shape=mxgraph.arrows2.arrow;dy=0.45;dx=14;notch=0;whiteSpace=wrap;html=1;fillColor=#3B82F6;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="363" y="450" width="33" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_f2" value="&lt;div style='margin-bottom:3px;font-size:15px;font-weight:700;color:#1E3A8A;'&gt;数字孪生中枢&lt;/div&gt;&lt;div style='line-height:1.42;font-size:13.5px;color:#334155;'&gt;多层网格空域体素建模&lt;br/&gt;集群动力学虚实实时同步&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#3B82F6;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="404" y="418" width="252" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_arr2" value="" style="shape=mxgraph.arrows2.arrow;dy=0.45;dx=14;notch=0;whiteSpace=wrap;html=1;fillColor=#3B82F6;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="664" y="450" width="33" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3_f3" value="&lt;div style='margin-bottom:3px;font-size:15px;font-weight:700;color:#1E3A8A;'&gt;协同管控决策&lt;/div&gt;&lt;div style='line-height:1.42;font-size:13.5px;color:#334155;'&gt;4D 冲突消解与节能寻优&lt;br/&gt;分级应急安全闭环仲裁&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#DBEAFE;strokeColor=#3B82F6;strokeWidth=1.5;align=center;verticalAlign=middle;spacing=8;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="705" y="418" width="252" height="88" as="geometry"/>
+        </mxCell>
+
+        <!-- Full-Width Dark Bridge Banner -->
+        <mxCell id="bridge_banner" value="多源感知 — 虚实孪生 — 智能规划 — 安全闭环 四维协同架构" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#0D47A1;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=16;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="544" width="892" height="46" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 4 Hero Section Title Bar -->
+        <mxCell id="hero_title" value="核心研究内容与关键技术方案" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#1E88E5;strokeColor=#1976D2;strokeWidth=1;fontColor=#FFFFFF;fontSize=16;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="260" y="630" width="540" height="38" as="geometry"/>
+        </mxCell>
+
+        <!-- Hero Column 1: Sensing & ISAC (Blue) -->
+        <mxCell id="hero_c1_hdr" value="低空感知与通感一体" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="117" y="696" width="244" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_m1" value="&lt;div style='line-height:1.42;'&gt;星地增强北斗 RTK 定位&lt;br/&gt;与全网高精时间统一授时&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.2;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="117" y="742" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_m2" value="&lt;div style='line-height:1.42;'&gt;5G-A 通感一体广域覆盖&lt;br/&gt;与合作/非合作目标探测&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.2;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="117" y="810" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_m3" value="&lt;div style='line-height:1.42;'&gt;低空多普勒气象雷达&lt;br/&gt;微尺度三维风场动态反演&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.2;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="117" y="878" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c1_kw" value="RTK · 5G-A ISAC · 气象雷达" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#2563EB;fontSize=12.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="113" y="942" width="252" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Hero Column 2: Digital Twin & Intelligent Planning (VIBRANT ORANGE CORE ACCENT) -->
+        <mxCell id="hero_c2_hdr" value="虚实孪生与智能决策" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#EA580C;strokeColor=#C2410C;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="408" y="696" width="244" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_m1" value="&lt;div style='line-height:1.42;'&gt;多层体素城市空域建模&lt;br/&gt;与净空禁飞区语义索引&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FDBA74;strokeWidth=1.3;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="408" y="742" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_m2" value="&lt;div style='line-height:1.42;'&gt;6-DoF 集群动力学推演&lt;br/&gt;与毫秒级双向增量同步&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FDBA74;strokeWidth=1.3;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="408" y="810" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_m3" value="&lt;div style='line-height:1.42;'&gt;4D 时空走廊冲突消解&lt;br/&gt;与风场感知能耗最优航路&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FDBA74;strokeWidth=1.3;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="408" y="878" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c2_kw" value="Voxel · 6-DoF · 分布式 CBS · A*" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#EA580C;fontSize=12.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="404" y="942" width="252" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Hero Column 3: Safety Envelope & Swarm Control (Blue) -->
+        <mxCell id="hero_c3_hdr" value="安全保障与集群控制" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="699" y="696" width="244" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_m1" value="&lt;div style='line-height:1.42;'&gt;动态安全包络边界约束&lt;br/&gt;与孪生异常漂移在线校正&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.2;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="699" y="742" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_m2" value="&lt;div style='line-height:1.42;'&gt;失联与低电分级接管&lt;br/&gt;及应急返航容错仲裁&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.2;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="699" y="810" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_m3" value="&lt;div style='line-height:1.42;'&gt;实测态势评估反馈闭环&lt;br/&gt;与全域航路策略动态调优&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#93C5FD;strokeWidth=1.2;fontColor=#1E293B;fontSize=13.5;align=center;verticalAlign=middle;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="699" y="878" width="244" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="hero_c3_kw" value="安全包络 · 容错仲裁 · 闭环调优" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#2563EB;fontSize=12.5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="695" y="942" width="252" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Tier 5 Summary Cards: Demo Scenarios & Target KPIs (2 Wide Balanced Cards) -->
+        <mxCell id="t5_c1" value="&lt;div style='margin-bottom:5px;font-size:15px;font-weight:700;color:#0F172A;'&gt;典型示范应用场景&lt;/div&gt;&lt;div style='line-height:1.52;font-size:13.5px;color:#334155;'&gt;&lt;b style='color:#1565C0;'&gt;医疗急救配送&lt;/b&gt;：优先空域走廊与恒温精准投送&lt;br/&gt;&lt;b style='color:#1565C0;'&gt;高层消防巡检&lt;/b&gt;：三维立面扫描与红外多机协同&lt;br/&gt;&lt;b style='color:#1565C0;'&gt;城市物流调度&lt;/b&gt;：多枢纽波次编队与高峰动态均衡&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="103" y="1030" width="418" height="114" as="geometry"/>
+        </mxCell>
+        <mxCell id="t5_c2" value="&lt;div style='margin-bottom:5px;font-size:15px;font-weight:700;color:#0F172A;'&gt;核心量化性能指标&lt;/div&gt;&lt;div style='line-height:1.52;font-size:13.5px;color:#334155;'&gt;感知孪生：定位 &lt;b style='color:#0D47A1;'&gt;≤ 0.1 m&lt;/b&gt; · 网格 &lt;b style='color:#0D47A1;'&gt;≤ 0.5 m&lt;/b&gt; · 同步 &lt;b style='color:#0D47A1;'&gt;≤ 50 ms&lt;/b&gt;&lt;br/&gt;规划安全：消解 &lt;b style='color:#EA580C;'&gt;≥ 99.9%&lt;/b&gt; · 节能 &lt;b style='color:#EA580C;'&gt;≥ 18%&lt;/b&gt; · 仲裁 &lt;b style='color:#EA580C;'&gt;≤ 150 ms&lt;/b&gt;&lt;br/&gt;示范效能：急救 &lt;b style='color:#0D47A1;'&gt;≤ 8 min&lt;/b&gt; · 巡检 &lt;b style='color:#0D47A1;'&gt;≥ 98.5%&lt;/b&gt; · 吞吐 &lt;b style='color:#0D47A1;'&gt;≥ 500/h&lt;/b&gt;&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;strokeWidth=1.4;align=center;verticalAlign=middle;spacing=6;fontSize=14;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="539" y="1030" width="418" height="114" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

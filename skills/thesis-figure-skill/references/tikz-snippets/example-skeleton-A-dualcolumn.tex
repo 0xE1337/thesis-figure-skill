@@ -1,6 +1,12 @@
 % =====================================================================
 % Skeleton A — Dual-Column Symmetric Architecture (Encoder-Decoder / Dual-Stream)
 % =====================================================================
+% 4-LINE FIGURE CONTRACT TEMPLATE (replace with your paper's specifics when reusing):
+% 核心结论：对称双栏架构通过编码端自注意力特征提取与跨栏正交 K,V 桥接，驱动解码端自回归生成与概率预测。
+% 图原型与档位：A双栏 | 复杂 | 目标印刷宽 15.5cm
+% 证据层级：Hero（5秒视觉锚点）=Encoder 多头自注意力与 Decoder 跨注意力模块；支撑=双栏层归一化/FFN、超参卡与输出概率柱图
+% 删除测试：已移除冗余底部总结条/图例，保留每栏唯一信息面板（位置编码波形、注意力/掩码热力图、输出概率分布）
+%
 % LAYOUT MODEL (By-Construction):
 %   Top:     Title + Subtitle (centered via calc midpoint)
 %   Left:    Hyperparams card (top-left) + Encoder Column (bottom-up flow
@@ -8,20 +14,28 @@
 %   Middle:  Orthogonal cross-column bridge (K, V) with rounded corners
 %   Right:   Decoder Column (bottom-up flow with Masked Attn + Cross-Attn +
 %            FFN + Linear/Softmax + embedded Output Probabilities bar chart)
-%   Bottom:  Compact Color Legend
 %
 % WHEN TO USE: Encoder-Decoder models (Transformer, seq2seq), Student-Teacher
 % distillation, Dual-Stream / Symmetric Comparison architectures.
 % CONSTRAINTS:
-% - Rename all stage titles, formulas, hyperparameters, and legend entries.
+% - Rename all stage titles, formulas, hyperparameters, and micro-plot labels.
 % - Keep cross-column bridge orthogonal (`|-` / `-|` with rounded corners=5pt).
+% - Multi-scale zero-crossing nested bridge ordering: when replacing the single
+%   bridge with multi-scale cross-column links, assign higher-origin links to
+%   outer rails and lower-origin links to inner rails (matching target height
+%   order monotonically) so cross-column rails never intersect.
+% - Keep outer residual rails >= 1.0cm clear of zone borders (`\railoff=1.05cm`).
 % - Keep short vertical intra-stack gaps (<1.2cm) on `arrow short`.
+% - Adapting English skeleton to Chinese: avoid `\tiny` on Chinese text (upgrade
+%   to `\scriptsize`/`\footnotesize` for print legibility at 15.5cm), and wrap
+%   long right-column `zone_pill` titles to two lines anchored flush right
+%   (`anchor=south east`) so they clear vertical main-flow arrows.
 % =====================================================================
 
 \documentclass[tikz,border=18pt]{standalone}
 \usepackage{xcolor,tikz,amsmath,amssymb}
 
-% --- Portable Static Sans-Serif Typography ---
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
 \usepackage[UTF8,fontset=none]{ctex}
 \IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
   \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
@@ -33,21 +47,42 @@
       \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
         \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
 
-\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc}
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
 
-% --- Modern Academic Palette ---
+% --- Official draw.io Classic Palette (Synced with tikz-template.tex) ---
 \definecolor{inkMain}{HTML}{000000}
 \definecolor{inkSub}{HTML}{333333}
 \definecolor{inkMuted}{HTML}{555555}
 \definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
-\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
 \definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
 \definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
 \definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
-\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}
-\definecolor{vizBlue}{HTML}{3B82F6}       \definecolor{vizPurple}{HTML}{8B5CF6}
-\definecolor{heatLo}{HTML}{DBEAFE}        \definecolor{heatHi}{HTML}{3B82F6}
-\definecolor{maskLo}{HTML}{EDE9FE}        \definecolor{maskHi}{HTML}{6D28D9}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Clear data-visualization palette
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizTeal}{HTML}{14B8A6}
+\definecolor{vizAmber}{HTML}{F59E0B}
+\definecolor{vizRose}{HTML}{EF4444}
+\definecolor{heatLo}{HTML}{DBEAFE}
+\definecolor{heatMid}{HTML}{93C5FD}
+\definecolor{heatHi}{HTML}{3B82F6}
+\definecolor{maskLo}{HTML}{EDE9FE}
+\definecolor{maskHi}{HTML}{6D28D9}
+
+% Direct draw.io token aliases
+\colorlet{drawBlueFill}{acaBlueFill}     \colorlet{drawBlueLine}{acaBlueLine}
+\colorlet{drawGreenFill}{acaGreenFill}   \colorlet{drawGreenLine}{acaGreenLine}
+\colorlet{drawOrangeFill}{acaOrangeFill} \colorlet{drawOrangeLine}{acaOrangeLine}
+\colorlet{drawPurpleFill}{acaPurpleFill} \colorlet{drawPurpleLine}{acaPurpleLine}
+\colorlet{drawRedFill}{acaRedFill}       \colorlet{drawRedLine}{acaRedLine}
+\colorlet{drawGoldFill}{acaGoldFill}     \colorlet{drawGoldLine}{acaGoldLine}
+\colorlet{drawGreyFill}{acaGreyFill}     \colorlet{drawGreyLine}{acaGreyLine}
 
 \pgfdeclarelayer{background}
 \pgfsetlayers{background,main}
@@ -56,9 +91,49 @@
 \newlength{\colw}\setlength{\colw}{5.4cm}
 \def\vgap{0.55cm}
 \def\colsep{3.0cm}
+\def\railoff{1.05cm}
 
+% --- Canonical Styles (Synced with tikz-template.tex + Skeleton A column blocks) ---
 \tikzset{
   every node/.style={font=\sffamily\footnotesize, text=inkMain},
+  base_box/.style={
+    rectangle, rounded corners=4pt, align=center,
+    minimum height=0.85cm, inner xsep=8pt, inner ysep=6pt,
+    line width=0.85pt, text=inkMain,
+  },
+  hero_box/.style={
+    base_box, rounded corners=5pt, line width=1.3pt,
+    fill=acaPurpleFill, draw=acaPurpleLine,
+  },
+  small_box/.style={
+    rectangle, rounded corners=3pt, align=center,
+    minimum height=0.58cm, inner xsep=6pt, inner ysep=4pt,
+    line width=0.7pt, fill=white, draw=acaGreyLine!80,
+    font=\sffamily\scriptsize, text=inkMain,
+  },
+  formula_box/.style={
+    rectangle, rounded corners=4pt, align=center,
+    inner sep=8pt, line width=0.8pt,
+    fill=acaGreyBg, draw=acaGreyLine!75,
+    font=\sffamily\footnotesize, text=inkMain,
+  },
+  blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+  green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
+  orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+  purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+  red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
+  gold_node/.style={base_box, fill=acaGoldFill, draw=acaGoldLine},
+  teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
+  grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+  zone_box/.style={
+    rectangle, rounded corners=6pt, line width=0.8pt,
+    inner sep=10pt,
+  },
+  zone_pill/.style={
+    rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
+    font=\sffamily\scriptsize\bfseries, line width=0.7pt, text=inkMain,
+  },
+  % Skeleton A column-aligned composites
   block/.style={
     rectangle, rounded corners=4pt, align=center,
     text width=\colw - 0.5cm, minimum width=\colw, minimum height=0.72cm,
@@ -74,28 +149,41 @@
     minimum size=0.52cm, inner sep=0pt, font=\sffamily\footnotesize\bfseries,
     text=acaOrangeLine!75!black,
   },
-  zone_pill/.style={
-    rectangle, rounded corners=3pt, inner xsep=7pt, inner ysep=2.5pt,
-    font=\sffamily\scriptsize\bfseries, line width=0.6pt,
-  },
+  % Canonical arrows
   arrow/.style={
     -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
     line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
   },
+  arrow thick/.style={arrow, line width=1.4pt, color=inkMain},
+  arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
   arrow short/.style={
     -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
-    line width=0.85pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    line width=0.8pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
   },
-  bridge/.style={
-    -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
-    line width=1.25pt, rounded corners=5pt, shorten >=2pt, shorten <=1pt,
-    color=acaPurpleLine,
+  axis_arr/.style={
+    -{Stealth[length=3pt 0.8, width'=0pt 0.55]},
+    line width=0.55pt, color=inkMuted,
+  },
+  biarrow/.style={
+    {Stealth[length=4.5pt 1.2, width'=0pt 0.58]}-{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
+    line width=0.95pt, shorten >=2pt, shorten <=2pt, color=inkSub,
   },
   residual/.style={
-    -{Stealth[length=4pt 1.2, width'=0pt 0.58]},
-    line width=0.8pt, densely dashed, rounded corners=5pt,
-    shorten >=2pt, color=acaGreenLine,
+    -{Stealth[length=4.2pt 1.2, width'=0pt 0.58]},
+    line width=0.9pt, densely dashed, rounded corners=5pt,
+    shorten >=2pt, color=acaPurpleLine!80!black,
   },
+  leader/.style={
+    densely dotted, line width=0.55pt, color=inkMuted,
+    shorten >=2pt, shorten <=2pt,
+  },
+  fan_trunk/.style={line width=0.95pt, color=inkSub},
+  fan_stub/.style={
+    -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+    line width=0.95pt, shorten >=2pt, shorten <=0pt, color=inkSub,
+  },
+  tag/.style={font=\sffamily\scriptsize, text=inkSub, inner sep=2pt},
+  annot/.style={font=\sffamily\scriptsize, text=inkMuted, inner sep=2pt},
 }
 
 \begin{document}
@@ -289,19 +377,19 @@
   \draw[arrow short] (\a.north) -- (\b.south);
 }
 
-% Orthogonal Residual Skip Connections (outer rails)
-\coordinate (encRail) at ($(zEnc.west)+(-0.45,0)$);
-\draw[residual] ($(enc_pe.north)+(0,0.22)$) -| (encRail) |- (enc_norm1.west);
-\draw[residual] ($(enc_norm1.north)+(0,0.20)$) -| (encRail) |- (enc_norm2.west);
+% Orthogonal Residual Skip Connections (outer rails >= 1.0cm clear of zones)
+\coordinate (encRail) at ($(zEnc.west)+(-\railoff,0)$);
+\draw[residual, color=acaGreenLine!85!black] ($(enc_pe.north)+(0,0.22)$) -| (encRail) |- (enc_norm1.west);
+\draw[residual, color=acaGreenLine!85!black] ($(enc_norm1.north)+(0,0.20)$) -| (encRail) |- (enc_norm2.west);
 
-\coordinate (decRail) at ($(zDec.east)+(0.45,0)$);
-\draw[residual] ($(dec_plus.north)+(0,0.22)$) -| (decRail) |- (dec_norm1.east);
-\draw[residual] ($(dec_norm1.north)+(0,0.20)$) -| (decRail) |- (dec_norm2.east);
-\draw[residual] ($(dec_norm2.north)+(0,0.20)$) -| (decRail) |- (dec_norm3.east);
+\coordinate (decRail) at ($(zDec.east)+(\railoff,0)$);
+\draw[residual, color=acaGreenLine!85!black] ($(dec_plus.north)+(0,0.22)$) -| (decRail) |- (dec_norm1.east);
+\draw[residual, color=acaGreenLine!85!black] ($(dec_norm1.north)+(0,0.20)$) -| (decRail) |- (dec_norm2.east);
+\draw[residual, color=acaGreenLine!85!black] ($(dec_norm2.north)+(0,0.20)$) -| (decRail) |- (dec_norm3.east);
 
-% Orthogonal Cross-Column Bridge (Encoder -> Decoder Cross-Attention)
+% Orthogonal Cross-Column Bridge (canonical `arrow thick`, Encoder -> Decoder Cross-Attention)
 \coordinate (midRail) at ($(zEnc.east)!0.5!(zDec.west)$);
-\draw[bridge] (enc_stack.east) -| (midRail) |- (dec_xattn.west);
+\draw[arrow thick, rounded corners=5pt, color=acaPurpleLine] (enc_stack.east) -| (midRail) |- (dec_xattn.west);
 \node[font=\sffamily\scriptsize\bfseries, text=acaPurpleLine!65!black,
       fill=white, fill opacity=0.92, text opacity=1, inner sep=3pt]
   at (midRail |- dec_norm2) {$K, V$};

@@ -56,7 +56,7 @@
   ```
 - **分叉连接点**：若使用 junction dot，所有接入/接出 dot 的线段不带 tip，只有抵达目标框的最终段带 tip。
 - **长距离 U 型回环（> 10cm）**：拆成“无箭头出发段 + 无箭头长主干 + 带箭头终点段”三段并共享命名 `\coordinate`，避免单条超长 `rounded corners` 畸变。
-- **连线标签防撞**：标签放直线段外侧空白（`above=2pt` / `right=3pt`），跨栏连线放起点同栏内（`pos=0.22`）避开分栏边线；默认透明背景，仅与竖线重叠时用 `fill=white, fill opacity=0.88`。
+- **连线标签防撞**：标签放直线段外侧空白（`above=2pt` / `right=3pt`），跨栏连线放起点同栏内（`pos=0.22`）避开分栏边线；**外侧竖轨标签优先放在轨线与分区框之间的空白走廊侧**（`left=3pt` / `right=3pt`，无遮挡且零边框撞线告警），仅当确实无走廊空间必须压线时，才加 `fill=white, fill opacity=0.92, inner sep=1.5pt`。
 - **框内补充说明**：写进框内第二行（`\\ {\scriptsize\color{inkSub} 说明}`），不要悬在框正下方被向下连线刺穿。
 
 ---
@@ -88,3 +88,4 @@
 | 宏名含数字+字母（`\v1x`） | 被解析为 `1*x` | 改全字母驼峰（`\vOneX`） |
 | 含 `⟦ ⟧`（`\llbracket`） | Undefined control sequence | 引入 `\usepackage{stmaryrd}` |
 | 含中文长 y 轴标题（≥4 字） | 旋转后与刻度重叠 | 水平放在 y 轴顶端上方（`anchor=south`） |
+| `align=left/right` 写在 `text width=` 之前 | `text width=` 会把对齐重置为两端对齐，中文退化为丑陋拉宽间距 | 必须将 `align=flush left` / `align=flush right`（或 `align=left/right`）写在 `text width=...` **之后** |

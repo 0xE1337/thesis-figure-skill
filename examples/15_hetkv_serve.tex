@@ -1,0 +1,603 @@
+% 核心结论：HetKV-Serve 通过前缀感知路由、基于热度评分的细粒度分级页表迁移与异步双缓冲 DMA 计算-通信重叠调度，在 32K–128K 长上下文推理下显著降低首字延迟并提升解码吞吐。
+% 图原型与档位：独立原创（三层异构系统架构 + 右侧流水线展开 + 底部定量面板） | 复杂 | 目标印刷宽 15.5cm
+% 证据层级：视觉锚点 = 中层分层异构 KV 调度引擎（含页表、热度公式、DMA 预取与右侧甘特重叠微图）；支撑 = 顶层前缀感知路由、底层三级异构存储池（cylinder）与底部 TTFT/吞吐定量对比曲线
+% 删除测试：去掉右侧甘特微图将无法直观验证计算与通信重叠如何消除停顿；去掉底部双曲线面板将缺少 32K–128K 量化收益证据，四个区域各答唯一问题、无重复总结条。
+
+\documentclass[tikz,border=14pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+% bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors (Authentic draw.io high-contrast text, zero haze) ---
+\definecolor{inkMain}{HTML}{000000}       % Crisp pure black box/body text
+\definecolor{inkSub}{HTML}{333333}        % Dark neutral arrows & subtitles
+\definecolor{inkMuted}{HTML}{555555}      % Clear axis ticks & secondary notes
+
+% --- Official draw.io Classic Palette (Exact Standard Hex Pairs) ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% Clear data-visualization palette (original cool/crisp contrast for embedded plots)
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizTeal}{HTML}{14B8A6}
+\definecolor{vizAmber}{HTML}{F59E0B}
+\definecolor{vizRose}{HTML}{EF4444}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Canonical Styles (Single Source of Truth) ---
+\tikzset{
+    every node/.style={font=\sffamily\footnotesize, text=inkMain},
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.85cm, inner xsep=6pt, inner ysep=5.5pt,
+        line width=0.85pt, text=inkMain,
+    },
+    hero_box/.style={
+        base_box, rounded corners=5pt, line width=1.3pt,
+        fill=acaPurpleFill, draw=acaPurpleLine,
+    },
+    blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+    green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
+    orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+    red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
+    gold_node/.style={base_box, fill=acaGoldFill, draw=acaGoldLine},
+    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
+    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+    white_sub/.style={
+        rectangle, rounded corners=3pt, align=center,
+        fill=white, draw=acaPurpleLine!75, line width=0.7pt,
+        inner xsep=5.5pt, inner ysep=3.5pt, text=inkMain,
+    },
+    zone_box/.style={
+        rectangle, rounded corners=6pt, line width=0.85pt,
+        inner sep=8pt,
+    },
+    zone_pill/.style={
+        rectangle, rounded corners=4pt, inner xsep=5.5pt, inner ysep=4pt,
+        font=\sffamily\footnotesize\bfseries, line width=0.8pt,
+        align=center, text=inkMain,
+    },
+    tier_cyl/.style={
+        cylinder, shape border rotate=90, aspect=0.20,
+        align=center, line width=0.95pt, text=inkMain,
+        minimum width=4.25cm, text width=3.85cm, minimum height=2.15cm,
+        inner xsep=4pt, inner ysep=5pt,
+    },
+    chip/.style={
+        rectangle, rounded corners=2.5pt, inner xsep=4.5pt, inner ysep=2.2pt,
+        font=\sffamily\footnotesize, line width=0.65pt, text=inkMain,
+    },
+    % Canonical arrows: tip scales automatically with line width
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+    },
+    arrow thick/.style={arrow, line width=1.4pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.8pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    },
+    biarrow/.style={
+        {Stealth[length=4.5pt 1.2, width'=0pt 0.58]}-{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
+        line width=0.95pt, shorten >=2pt, shorten <=2pt, color=inkSub,
+    },
+    residual/.style={
+        -{Stealth[length=4.2pt 1.2, width'=0pt 0.58]},
+        line width=0.9pt, densely dashed, rounded corners=5pt,
+        shorten >=2pt, color=acaPurpleLine!80!black,
+    },
+    leader/.style={
+        densely dotted, line width=0.55pt, color=inkMuted,
+        shorten >=2pt, shorten <=2pt,
+    },
+    fan_trunk/.style={line width=0.95pt, color=inkSub},
+    fan_stub/.style={
+        -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=0pt, color=inkSub,
+    },
+    tag/.style={font=\sffamily\footnotesize, text=inkSub, inner sep=2pt},
+    annot/.style={font=\sffamily\footnotesize, text=inkMuted, inner sep=2pt},
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=0.55cm and 0.48cm]
+
+% =====================================================================
+% Rhythm Constants (By-Construction Single Source of Truth)
+% =====================================================================
+\def\topGap{0.46cm}        % Horizontal gap between Layer 1 modules
+\def\layerGapOneTwo{1.30cm}% Vertical gap between Layer 1 and Layer 2
+\def\layerGapTwoThr{1.92cm}% Vertical gap between dma_sched and L3 cylinders (leaves clear room above z3_zone!)
+\def\engineGap{0.44cm}     % Internal gap inside Hero Engine
+\def\ganttGap{0.48cm}      % Gap between Hero Engine and right Gantt panel
+\def\panelGap{0.75cm}      % Gap between Layer 3 and bottom quantitative panel
+\def\railOffset{0.80cm}    % Right outer feedback rail clearance from zones
+\def\pillGap{0.32cm}       % Gap between left uniform layer pills and zone west edge
+
+% =====================================================================
+% LAYER 1: 请求接入与前缀感知路由层 (Top Band)
+% =====================================================================
+\node[blue_node, minimum width=2.95cm, minimum height=2.00cm, text width=2.65cm]
+  (req_in) at (0,0)
+  {{\small\bfseries 长上下文推理请求}\\[4pt]
+   {\footnotesize 32K–128K Token 序列}\\[2pt]
+   {\footnotesize\color{inkSub} 共享前缀 + 多轮对话}};
+
+% Radix Prefix Tree box (left-aligned branch leaves -> equal clean stub lengths)
+\node[blue_node, minimum width=5.45cm, minimum height=2.00cm, right=\topGap of req_in]
+  (radix_tree) {};
+\node[anchor=north, font=\sffamily\small\bfseries, text=inkMain]
+  at ($(radix_tree.north)+(0,-0.12)$)
+  {前缀基数树索引（Radix Tree）};
+
+\begin{scope}[shift={(radix_tree.center)}]
+  \node[chip, fill=white, draw=acaBlueLine]          (rt_root) at (-2.12, -0.26) {Root};
+  \node[chip, fill=acaBlueBg, draw=acaBlueLine]      (rt_p0)   at (-0.64, -0.26) {共享前缀 $P_0$};
+  \node[chip, fill=acaGreenFill, draw=acaGreenLine, anchor=west] (rt_hit)  at (0.64,  0.06) {命中 KV 块};
+  \node[chip, fill=acaGreyFill, draw=acaGreyLine,   anchor=west] (rt_miss) at (0.64, -0.58) {增量后缀计算};
+  \draw[arrow short] (rt_root.east) -- (rt_p0.west);
+  \coordinate (rt_sp) at ($(rt_p0.east)+(0.22,0)$);
+  \draw[fan_trunk, line width=0.75pt] (rt_p0.east) -- (rt_sp);
+  \draw[fan_trunk, line width=0.75pt] (rt_sp |- rt_hit.west) -- (rt_sp |- rt_miss.west);
+  \draw[arrow short] (rt_sp |- rt_hit.west) -- (rt_hit.west);
+  \draw[arrow short] (rt_sp |- rt_miss.west) -- (rt_miss.west);
+\end{scope}
+
+% Clean line breaks (zero mid-word wrapping!)
+\node[blue_node, minimum width=4.00cm, minimum height=2.00cm, text width=3.70cm, right=\topGap of radix_tree]
+  (router)
+  {{\small\bfseries 前缀与显存水位路由器}\\[4pt]
+   {\footnotesize 评估 KV 命中率与 HBM 水位}\\[2pt]
+   {\footnotesize\color{inkSub} 选择最优实例并下发任务}};
+
+\node[blue_node, minimum width=2.95cm, minimum height=2.00cm, text width=2.65cm, right=\topGap of router]
+  (workers)
+  {{\small\bfseries 异构计算实例池}\\[4pt]
+   {\footnotesize GPU 实例 $0 \dots N$}\\[2pt]
+   {\footnotesize\color{inkSub} Prefill / Decode 执行}};
+
+% Layer 1 internal horizontal arrows (straight, short gap -> arrow short)
+\draw[arrow short] (req_in.east) -- (radix_tree.west);
+\draw[arrow short] (radix_tree.east) -- (router.west);
+\draw[arrow short] (router.east) -- (workers.west);
+
+% Horizontal Left/Right Alignment Reference Anchors (By-Construction)
+\coordinate (anchor_L) at (req_in.west);
+\coordinate (anchor_R) at (workers.east);
+
+% =====================================================================
+% LAYER 2: 中层核心（分层异构 KV 调度引擎） + 右侧计算-通信重叠甘特微图
+% =====================================================================
+\node[purple_node, minimum width=4.60cm, minimum height=2.28cm, anchor=north west]
+  (paged_table) at ($(req_in.south west)+(0, -\layerGapOneTwo - 0.56cm)$) {};
+\node[anchor=north, font=\sffamily\small\bfseries, text=inkMain]
+  at ($(paged_table.north)+(0,-0.12)$) {细粒度页表管理器};
+\node[anchor=north, font=\sffamily\footnotesize, text=inkSub]
+  at ($(paged_table.north)+(0,-0.50)$) {Paged KV Table（块页映射）};
+\begin{scope}[shift={(paged_table.center)}]
+  \node[white_sub, minimum width=4.15cm, minimum height=0.92cm, align=left] (pt_map) at (0, -0.44)
+    {{\footnotesize \textbf{L1 页}：HBM 槽位 + 引用计数}\\[2pt]
+     {\footnotesize \textbf{L2/L3 页}：锁页偏移 / NVMe 块号}};
+\end{scope}
+
+% Tiered Migration Planner right of Paged KV Table
+\node[purple_node, minimum width=4.85cm, minimum height=2.28cm, right=\engineGap of paged_table]
+  (migrator) {};
+\node[anchor=north, font=\sffamily\small\bfseries, text=inkMain]
+  at ($(migrator.north)+(0,-0.12)$) {跨层热度迁移决策器};
+\begin{scope}[shift={(migrator.center)}]
+  \node[white_sub, minimum width=4.40cm, minimum height=0.66cm] (score_box) at (0, 0.08)
+    {$S_p = \alpha \cdot \mathrm{freq}_p + \beta \cdot \mathrm{recency}_p^{-1}$};
+  \node[chip, fill=acaOrangeFill, draw=acaOrangeLine] (b_hot)  at (-1.45, -0.68) {Hot 热页};
+  \node[chip, fill=acaBlueFill,   draw=acaBlueLine]   (b_warm) at ( 0.00, -0.68) {Warm 温页};
+  \node[chip, fill=acaGreyFill,   draw=acaGreyLine]   (b_cold) at ( 1.47, -0.68) {Cold 冷页};
+\end{scope}
+
+\draw[arrow short] (paged_table.east) -- (migrator.west);
+
+% Async DMA Prefetch Scheduler spanning beneath Paged Table & Migrator
+\coordinate (dma_mid_x) at ($(paged_table.south west)!0.5!(migrator.south east)$);
+\node[purple_node, minimum width=9.89cm, minimum height=1.52cm, anchor=north]
+  (dma_sched) at ($(dma_mid_x)+(0,-0.66)$) {};
+\node[anchor=north, font=\sffamily\small\bfseries, text=inkMain]
+  at ($(dma_sched.north)+(0,-0.12)$) {异步 DMA 预取调度器（Async DMA Prefetch Scheduler）};
+\begin{scope}[shift={(dma_sched.center)}]
+  \node[white_sub, minimum width=2.82cm] (dma_c1) at (-3.18, -0.27) {下层 KV 步前预测};
+  \node[white_sub, minimum width=2.98cm] (dma_c2) at ( 0.00, -0.27) {Ping-Pong 双缓冲池};
+  \node[white_sub, minimum width=2.82cm] (dma_c3) at ( 3.18, -0.27) {PCIe / NVMe 流编排};
+  \draw[arrow short] (dma_c1.east) -- (dma_c2.west);
+  \draw[arrow short] (dma_c2.east) -- (dma_c3.west);
+\end{scope}
+
+% Internal vertical short arrows inside Hero Engine
+\draw[arrow short] (paged_table.south) -- (paged_table.south |- dma_sched.north)
+  node[midway, right=3pt, tag] {物理页句柄};
+\draw[arrow short] (migrator.south) -- (migrator.south |- dma_sched.north)
+  node[midway, right=3pt, tag] {晋升/逐出计划};
+
+% =====================================================================
+% LAYER 3: 底层（三级异构存储池，cylinder 存储符号 + 同基线对齐）
+% =====================================================================
+% Anchor cylinder TOP explicitly below dma_sched so inter-layer gap is roomy (~1.25cm between zones!)
+\coordinate (z3_mid_y) at ($(dma_sched.south)+(0, -\layerGapTwoThr - 1.08cm)$);
+
+\node[tier_cyl, fill=acaOrangeFill, draw=acaOrangeLine, anchor=west]
+  (l1_hbm) at ($(anchor_L |- z3_mid_y)+(0.45cm, 0)$)
+  {{\small\bfseries L1 GPU HBM}\\[3pt]
+   {\footnotesize 带宽 3.2 TB/s · 热页}\\[2pt]
+   {\footnotesize\color{inkSub} 活跃注意力 KV 块}};
+
+\coordinate (mid_canvas_x) at ($(anchor_L)!0.5!(anchor_R)$);
+\node[tier_cyl, fill=acaBlueFill, draw=acaBlueLine]
+  (l2_dram) at (mid_canvas_x |- l1_hbm.center)
+  {{\small\bfseries L2 主机 DRAM}\\[3pt]
+   {\footnotesize PCIe Gen5 64 GB/s · 温页}\\[2pt]
+   {\footnotesize\color{inkSub} 锁页双缓冲池}};
+
+\node[tier_cyl, fill=acaGreyFill, draw=acaGreyLine, anchor=east]
+  (l3_nvme) at ($(anchor_R |- l1_hbm.center)+(-0.45cm, 0)$)
+  {{\small\bfseries L3 NVMe SSD 阵列}\\[3pt]
+   {\footnotesize 带宽 14 GB/s · 冷页}\\[2pt]
+   {\footnotesize\color{inkSub} 持久化长上下文}};
+
+% Bidirectional orthogonal promotion / eviction channels between storage tiers
+\draw[arrow, color=acaGreenLine!70!black]
+  ($(l2_dram.west)+(0, 0.28)$) -- ($(l1_hbm.east)+(0, 0.28)$)
+  node[midway, above=2pt, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!60!black] {热页晋升};
+\draw[arrow, color=acaRedLine!80!black]
+  ($(l1_hbm.east)+(0, -0.28)$) -- ($(l2_dram.west)+(0, -0.28)$)
+  node[midway, below=2pt, font=\sffamily\footnotesize, text=acaRedLine!70!black] {冷页逐出};
+
+\draw[arrow, color=acaGreenLine!70!black]
+  ($(l3_nvme.west)+(0, 0.28)$) -- ($(l2_dram.east)+(0, 0.28)$)
+  node[midway, above=2pt, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!60!black] {热页晋升};
+\draw[arrow, color=acaRedLine!80!black]
+  ($(l2_dram.east)+(0, -0.28)$) -- ($(l3_nvme.west)+(0, -0.28)$)
+  node[midway, below=2pt, font=\sffamily\footnotesize, text=acaRedLine!70!black] {冷页逐出};
+
+% =====================================================================
+% BACKGROUND ZONES (Built BEFORE right Gantt & bottom panel so edges snap flush!)
+% =====================================================================
+\begin{pgfonlayer}{background}
+  \node[zone_box, fill=acaBlueBg, draw=acaBlueLine,
+        fit=(anchor_L |- req_in.south)(anchor_R |- req_in.north)(req_in)(radix_tree)(router)(workers)]
+        (z1_zone) {};
+
+  \node[zone_box, fill=acaPurpleBg, draw=acaPurpleLine, line width=1.35pt,
+        fit=(anchor_L |- dma_sched.south)(paged_table)(migrator)(dma_sched)]
+        (z2_engine) {};
+
+  \node[zone_box, fill=acaGreyBg, draw=acaGreyLine,
+        fit=(anchor_L |- l1_hbm.south)(anchor_R |- l1_hbm.north)(l1_hbm)(l2_dram)(l3_nvme)]
+        (z3_zone) {};
+\end{pgfonlayer}
+
+% =====================================================================
+% LAYER 2 RIGHT EXPANSION: 计算-通信重叠甘特流水线微图 (Flush with z2_engine & z1_zone.east!)
+% =====================================================================
+\coordinate (gantt_nw) at ($(z2_engine.north east)+(\ganttGap, 0)$);
+\coordinate (gantt_se) at (z1_zone.east |- z2_engine.south);
+\node[rectangle, rounded corners=6pt, fill=white, draw=acaTealLine, line width=1.05pt,
+      fit=(gantt_nw)(gantt_se), inner sep=0pt] (gantt_card) {};
+
+\node[zone_pill, fill=acaTealFill, draw=acaTealLine, text=acaTealLine!65!black,
+      anchor=north, inner ysep=2.5pt]
+  (pill_gantt) at ($(gantt_card.north)+(0, -0.14)$)
+  {计算与通信重叠甘特流水线};
+
+\begin{scope}[shift={(gantt_card.center)}]
+  % gantt_card width ≈ 6.38cm, height ≈ 5.02cm -> x in [-3.10, +3.10], y in [-2.42, +2.42]
+  % Timeline x0 = -1.48, Compute = 0.90cm, DMA = 0.82cm -> 3 serial layers = 4.34cm (-1.48 to +2.86)
+
+  % === (1) Serial Sync Offload ===
+  \node[anchor=west, font=\sffamily\footnotesize\bfseries, text=acaRedLine!70!black]
+    at (-2.96, 1.54) {(1) 串行同步卸载（存在等待停顿）};
+
+  \node[anchor=east, font=\sffamily\footnotesize, text=inkMain] at (-1.56, 1.02) {Compute};
+  \node[anchor=east, font=\sffamily\footnotesize, text=inkMain] at (-1.56, 0.42) {PCIe DMA};
+
+  \draw[inkMuted!45, line width=0.5pt] (-1.48, 0.72) -- (2.94, 0.72);
+
+  % Serial Compute & Stall blocks
+  \fill[vizBlue!22, draw=vizBlue, line width=0.7pt, rounded corners=1.5pt] (-1.48, 0.78) rectangle (-0.58, 1.26);
+  \node[font=\sffamily\footnotesize] at (-1.03, 1.02) {$L_i$};
+
+  \fill[acaRedFill, draw=acaRedLine, densely dashed, line width=0.7pt, rounded corners=1.5pt] (-0.58, 0.78) rectangle (0.24, 1.26);
+  \node[font=\sffamily\footnotesize, text=acaRedLine!75!black] at (-0.17, 1.02) {Stall};
+
+  \fill[vizBlue!22, draw=vizBlue, line width=0.7pt, rounded corners=1.5pt] (0.24, 0.78) rectangle (1.14, 1.26);
+  \node[font=\sffamily\footnotesize] at (0.69, 1.02) {$L_{i+1}$};
+
+  \fill[acaRedFill, draw=acaRedLine, densely dashed, line width=0.7pt, rounded corners=1.5pt] (1.14, 0.78) rectangle (1.96, 1.26);
+  \node[font=\sffamily\footnotesize, text=acaRedLine!75!black] at (1.55, 1.02) {Stall};
+
+  \fill[vizBlue!22, draw=vizBlue, line width=0.7pt, rounded corners=1.5pt] (1.96, 0.78) rectangle (2.86, 1.26);
+  \node[font=\sffamily\footnotesize] at (2.41, 1.02) {$L_{i+2}$};
+
+  % Serial DMA blocks
+  \fill[vizTeal!22, draw=acaTealLine, line width=0.7pt, rounded corners=1.5pt] (-0.58, 0.18) rectangle (0.24, 0.66);
+  \node[font=\sffamily\footnotesize] at (-0.17, 0.42) {$L_{i+1}$};
+
+  \fill[vizTeal!22, draw=acaTealLine, line width=0.7pt, rounded corners=1.5pt] (1.14, 0.18) rectangle (1.96, 0.66);
+  \node[font=\sffamily\footnotesize] at (1.55, 0.42) {$L_{i+2}$};
+
+  % Separator divider
+  \draw[acaGreyLine!45, densely dashed, line width=0.6pt] (-2.96, -0.02) -- (2.96, -0.02);
+
+  % === (2) Async Double-Buffer Overlap (HetKV-Serve) ===
+  \node[anchor=west, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!65!black]
+    at (-2.96, -0.32) {(2) 异步双缓冲预取重叠（HetKV-Serve）};
+
+  \node[anchor=east, font=\sffamily\footnotesize, text=inkMain] at (-1.56, -0.84) {Compute};
+  \node[anchor=east, font=\sffamily\footnotesize, text=inkMain] at (-1.56, -1.44) {PCIe DMA};
+
+  \draw[inkMuted!45, line width=0.5pt] (-1.48, -1.14) -- (2.94, -1.14);
+
+  % Overlapped Compute blocks: 3 layers finish at -1.48 + 3*0.90 = 1.22 (vs 2.86 -> saves 1.64/4.34 = 37.8% ≈ 38%!)
+  \fill[vizBlue!22, draw=vizBlue, line width=0.7pt, rounded corners=1.5pt] (-1.48, -1.08) rectangle (-0.58, -0.60);
+  \node[font=\sffamily\footnotesize] at (-1.03, -0.84) {$L_i$};
+
+  \fill[vizBlue!22, draw=vizBlue, line width=0.7pt, rounded corners=1.5pt] (-0.58, -1.08) rectangle (0.32, -0.60);
+  \node[font=\sffamily\footnotesize] at (-0.13, -0.84) {$L_{i+1}$};
+
+  \fill[vizBlue!22, draw=vizBlue, line width=0.7pt, rounded corners=1.5pt] (0.32, -1.08) rectangle (1.22, -0.60);
+  \node[font=\sffamily\footnotesize] at (0.77, -0.84) {$L_{i+2}$};
+
+  \fill[vizBlue!14, draw=vizBlue!75, densely dashed, line width=0.65pt, rounded corners=1.5pt] (1.22, -1.08) rectangle (2.12, -0.60);
+  \node[font=\sffamily\footnotesize, text=inkSub] at (1.67, -0.84) {$L_{i+3}$};
+
+  % Overlapped DMA prefetch blocks (0.82cm wide, hidden beneath compute)
+  \fill[vizTeal!22, draw=acaTealLine, line width=0.7pt, rounded corners=1.5pt] (-1.44, -1.68) rectangle (-0.62, -1.20);
+  \node[font=\sffamily\footnotesize] at (-1.03, -1.44) {$L_{i+1}$};
+
+  \fill[vizTeal!22, draw=acaTealLine, line width=0.7pt, rounded corners=1.5pt] (-0.54, -1.68) rectangle (0.28, -1.20);
+  \node[font=\sffamily\footnotesize] at (-0.13, -1.44) {$L_{i+2}$};
+
+  \fill[vizTeal!22, draw=acaTealLine, line width=0.7pt, rounded corners=1.5pt] (0.36, -1.68) rectangle (1.18, -1.20);
+  \node[font=\sffamily\footnotesize] at (0.77, -1.44) {$L_{i+3}$};
+
+  \fill[acaOrangeFill, draw=acaOrangeLine, line width=0.7pt, rounded corners=1.5pt] (1.26, -1.68) rectangle (2.08, -1.20);
+  \node[font=\sffamily\footnotesize] at (1.67, -1.44) {逐出};
+
+  % Vertical comparison guides (3-layer completion: x=1.22 vs x=2.86 -> saves 1.64/4.34 = 37.8%!)
+  \draw[acaGreenLine!80!black, densely dotted, line width=0.8pt] (1.22, -1.82) -- (1.22, -0.58);
+  \draw[acaRedLine!80!black, densely dotted, line width=0.8pt] (2.86, -1.82) -- (2.86, 0.76);
+
+  % Bottom timeline row: LEFT = time axis, RIGHT = time-saved bracket
+  \draw[arrow thin, color=inkSub] (-1.48, -1.94) -- (0.10, -1.94);
+  \node[anchor=north, font=\sffamily\footnotesize, text=inkSub] at (-0.69, -1.98) {时间 $t$};
+
+  \draw[biarrow, color=acaGreenLine!70!black, line width=0.85pt] (1.24, -1.94) -- (2.84, -1.94);
+  \node[anchor=north, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!60!black]
+    at (2.04, -1.98) {步时延 $-38\%$};
+\end{scope}
+
+% =====================================================================
+% BAND 4: 底部紧凑定量性能微图 (Flush left/right with z1_zone & z3_zone!)
+% =====================================================================
+\coordinate (p4_nw) at ($(z3_zone.south west)+(0, -\panelGap)$);
+\coordinate (p4_se) at ($(z3_zone.south east)+(0, -\panelGap - 4.90cm)$);
+\node[rectangle, rounded corners=6pt, fill=white, draw=acaGreyLine!80, line width=0.85pt,
+      fit=(p4_nw)(p4_se), inner sep=0pt] (perf_panel) {};
+
+% Top bar: concise sample-data note on left, unified legend cleanly inside right
+\node[anchor=west, font=\sffamily\footnotesize\bfseries, text=inkMain]
+  at ($(perf_panel.north west)+(0.40, -0.35)$)
+  {32K–128K 上下文长度定量对比（示例数据，可直接替换为实测值）};
+
+\begin{scope}[shift={($(perf_panel.north east)+(-0.40, -0.35)$)}]
+  \draw[vizBlue, line width=1.45pt] (-6.35, 0) -- (-5.72, 0);
+  \fill[vizBlue] (-6.035, 0) circle (2.3pt);
+  \node[anchor=west, font=\sffamily\footnotesize\bfseries, text=inkMain] at (-5.64, 0) {HetKV-Serve（本文）};
+
+  \draw[vizRose, line width=1.3pt, densely dashed] (-2.75, 0) -- (-2.12, 0);
+  \node[rectangle, fill=vizRose, minimum size=4.4pt, inner sep=0pt] at (-2.435, 0) {};
+  \node[anchor=west, font=\sffamily\footnotesize, text=inkSub] at (-2.04, 0) {vLLM（基线）};
+\end{scope}
+
+\draw[acaGreyLine!25, line width=0.5pt]
+  ($(perf_panel.north west)+(0.35, -0.66)$) -- ($(perf_panel.north east)+(-0.35, -0.66)$);
+
+% --- Left Plot (a): TTFT (ms ↓) ---
+% Half-panel width ≈ 8.65cm; plot shifted +1.50cm with axis 5.85cm -> balanced left/right margins!
+\begin{scope}[shift={($(perf_panel.south west)+(1.50, 1.06)$)}]
+  \draw[arrow thin, color=inkSub] (0,0) -- (5.85,0);
+  \draw[arrow thin, color=inkSub] (0,0) -- (0,2.35);
+  \node[anchor=south west, font=\sffamily\footnotesize\bfseries, text=inkMain]
+    at (-0.28, 2.40) {(a) 首字延迟 TTFT (ms $\downarrow$)};
+
+  % Horizontal gridlines & y-ticks (scale: 1000 ms = 0.50cm -> 4000 ms = 2.00cm)
+  \foreach \yv/\yl in {0.50/1000, 1.00/2000, 1.50/3000, 2.00/4000} {
+    \draw[acaGreyLine!25, densely dashed, line width=0.45pt] (0, \yv) -- (5.65, \yv);
+    \draw[inkSub, line width=0.5pt] (-0.08, \yv) -- (0, \yv);
+    \node[anchor=east, font=\sffamily\footnotesize, text=inkMuted] at (-0.12, \yv) {\yl};
+  }
+  \node[anchor=east, font=\sffamily\footnotesize, text=inkMuted] at (-0.12, 0) {0};
+
+  % X-ticks (32K=0.65, 64K=2.15, 96K=3.65, 128K=5.15)
+  \foreach \xv/\xl in {0.65/32K, 2.15/64K, 3.65/96K, 5.15/128K} {
+    \draw[inkSub, line width=0.5pt] (\xv, 0) -- (\xv, -0.08);
+    \node[anchor=north, font=\sffamily\footnotesize, text=inkMuted] at (\xv, -0.10) {\xl};
+  }
+  \node[anchor=north, font=\sffamily\footnotesize, text=inkSub] at (2.90, -0.49) {上下文长度（Tokens）};
+
+  % vLLM Baseline: 32K=450(0.225), 64K=1250(0.625), 96K=2480(1.240), 128K=4150(2.075)
+  \draw[vizRose, line width=1.3pt, densely dashed]
+    (0.65, 0.225) -- (2.15, 0.625) -- (3.65, 1.240) -- (5.15, 2.075);
+  \foreach \px/\py in {0.65/0.225, 2.15/0.625, 3.65/1.240, 5.15/2.075} {
+    \node[rectangle, fill=vizRose, minimum size=4.4pt, inner sep=0pt] at (\px, \py) {};
+  }
+  \node[anchor=south, font=\sffamily\footnotesize, text=vizRose!85!black] at (5.15, 2.13) {4150};
+
+  % HetKV-Serve: 32K=220(0.110), 64K=490(0.245), 96K=840(0.420), 128K=1280(0.640)
+  \draw[vizBlue, line width=1.45pt]
+    (0.65, 0.110) -- (2.15, 0.245) -- (3.65, 0.420) -- (5.15, 0.640);
+  \foreach \px/\py in {0.65/0.110, 2.15/0.245, 3.65/0.420, 5.15/0.640} {
+    \fill[vizBlue] (\px, \py) circle (2.4pt);
+  }
+  \node[anchor=north, font=\sffamily\footnotesize\bfseries, text=vizBlue!80!black] at (5.15, 0.54) {1280};
+
+  % Reduction annotation at 128K: placed cleanly to the RIGHT of green arrow (zero curve occlusion!)
+  \draw[arrow short, color=acaGreenLine!70!black, line width=0.9pt] (5.15, 1.98) -- (5.15, 0.74);
+  \node[anchor=west, align=left, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!60!black,
+        inner sep=2pt]
+    at (5.26, 1.36) {$-69\%$\\$(3.2\times)$};
+\end{scope}
+
+% Subtle vertical divider between Plot (a) and Plot (b)
+\draw[acaGreyLine!30, line width=0.6pt]
+  ($(perf_panel.north)+(0, -0.80)$) -- ($(perf_panel.south)+(0, 0.26)$);
+
+% --- Right Plot (b): Decode Throughput (tokens/s ↑) ---
+\begin{scope}[shift={($(perf_panel.south)+(1.40, 1.06)$)}]
+  \draw[arrow thin, color=inkSub] (0,0) -- (5.85,0);
+  \draw[arrow thin, color=inkSub] (0,0) -- (0,2.35);
+  \node[anchor=south west, font=\sffamily\footnotesize\bfseries, text=inkMain]
+    at (-0.28, 2.40) {(b) 解码吞吐量 (tokens/s $\uparrow$)};
+
+  % Horizontal gridlines & y-ticks (scale: 500 tok/s = 0.45cm -> 2000 = 1.80cm)
+  \foreach \yv/\yl in {0.45/500, 0.90/1000, 1.35/1500, 1.80/2000} {
+    \draw[acaGreyLine!25, densely dashed, line width=0.45pt] (0, \yv) -- (5.65, \yv);
+    \draw[inkSub, line width=0.5pt] (-0.08, \yv) -- (0, \yv);
+    \node[anchor=east, font=\sffamily\footnotesize, text=inkMuted] at (-0.12, \yv) {\yl};
+  }
+  \node[anchor=east, font=\sffamily\footnotesize, text=inkMuted] at (-0.12, 0) {0};
+
+  % X-ticks
+  \foreach \xv/\xl in {0.65/32K, 2.15/64K, 3.65/96K, 5.15/128K} {
+    \draw[inkSub, line width=0.5pt] (\xv, 0) -- (\xv, -0.08);
+    \node[anchor=north, font=\sffamily\footnotesize, text=inkMuted] at (\xv, -0.10) {\xl};
+  }
+  \node[anchor=north, font=\sffamily\footnotesize, text=inkSub] at (2.90, -0.49) {上下文长度（Tokens）};
+
+  % HetKV-Serve: 32K=2200(1.980), 64K=1960(1.764), 96K=1640(1.476), 128K=1320(1.188)
+  \draw[vizBlue, line width=1.45pt]
+    (0.65, 1.980) -- (2.15, 1.764) -- (3.65, 1.476) -- (5.15, 1.188);
+  \foreach \px/\py in {0.65/1.980, 2.15/1.764, 3.65/1.476, 5.15/1.188} {
+    \fill[vizBlue] (\px, \py) circle (2.4pt);
+  }
+  \node[anchor=south, font=\sffamily\footnotesize\bfseries, text=vizBlue!80!black] at (5.15, 1.25) {1320};
+
+  % vLLM Baseline: 32K=1650(1.485), 64K=1140(1.026), 96K=710(0.639), 128K=410(0.369)
+  \draw[vizRose, line width=1.3pt, densely dashed]
+    (0.65, 1.485) -- (2.15, 1.026) -- (3.65, 0.639) -- (5.15, 0.369);
+  \foreach \px/\py in {0.65/1.485, 2.15/1.026, 3.65/0.639, 5.15/0.369} {
+    \node[rectangle, fill=vizRose, minimum size=4.4pt, inner sep=0pt] at (\px, \py) {};
+  }
+  \node[anchor=west, font=\sffamily\footnotesize, text=vizRose!85!black] at (5.28, 0.37) {410};
+
+  % Gain annotation at 128K: placed cleanly to the RIGHT of green arrow (symmetric with Plot a!)
+  \draw[arrow short, color=acaGreenLine!70!black, line width=0.9pt] (5.15, 0.46) -- (5.15, 1.10);
+  \node[anchor=west, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!60!black,
+        inner sep=2pt]
+    at (5.26, 0.78) {$3.2\times \uparrow$};
+\end{scope}
+
+% =====================================================================
+% UNIFORM-X LEFT LAYER TITLE PILLS (By-Construction, Zero Arrow Crossing!)
+% =====================================================================
+\coordinate (pill_x) at ($(z1_zone.west)+(-\pillGap, 0)$);
+
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine, text=acaBlueLine!65!black,
+      anchor=east, minimum width=1.88cm]
+  (pill_l1) at (pill_x |- z1_zone.center)
+  {顶层\\[2pt]请求接入与\\前缀感知路由};
+
+\node[zone_pill, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.1pt,
+      text=acaPurpleLine!65!black, anchor=east, minimum width=1.88cm]
+  (pill_l2) at (pill_x |- z2_engine.center)
+  {中层核心\\[2pt]分层异构 KV\\调度引擎};
+
+\node[zone_pill, fill=acaGreyFill, draw=acaGreyLine, text=inkMain,
+      anchor=east, minimum width=1.88cm]
+  (pill_l3) at (pill_x |- z3_zone.center)
+  {底层\\[2pt]三级异构\\存储池};
+
+\node[zone_pill, fill=white, draw=acaGreyLine!85, text=inkMain,
+      anchor=east, minimum width=1.88cm]
+  (pill_l4) at (pill_x |- perf_panel.center)
+  {定量面板\\[2pt]TTFT 与吞吐\\对比微图};
+
+% =====================================================================
+% INTER-LAYER ORTHOGONAL DATA FLOW & CONTROL ROUTING
+% =====================================================================
+% 1. Layer 1 -> Layer 2 (Clean orthogonal tracks in inter-layer gap)
+\coordinate (gap12_y) at ($(z1_zone.south)!0.50!(z2_engine.north)$);
+
+\draw[arrow, rounded corners=5pt]
+  (radix_tree.south) -- (radix_tree.south |- gap12_y) -| (paged_table.north)
+  node[pos=0.25, above=2pt, tag] {前缀命中页表索引};
+
+\draw[arrow, rounded corners=5pt]
+  (router.south) -- (router.south |- gap12_y) -| (migrator.north)
+  node[pos=0.25, above=2pt, tag] {调度指令与实例状态};
+
+\draw[arrow]
+  (workers.south) -- (workers.south |- gantt_card.north)
+  node[midway, left=3pt, tag] {计算流执行};
+
+% 2. Hero Engine -> Right Gantt Expansion
+\draw[arrow short, color=acaTealLine!75!black, line width=1.15pt]
+  (dma_sched.east) -- (dma_sched.east -| gantt_card.west);
+
+% 3. Layer 2 (Async DMA Scheduler) -> Layer 3 (1->3 Orthogonal Bus via fan_trunk + fan_stub)
+% Place horizontal bus near upper third of the roomy Layer 2-3 gap, and place labels CLEARLY ABOVE z3_zone.north!
+\coordinate (bus23_y) at ($(z2_engine.south)!0.32!(z3_zone.north)$);
+\coordinate (bus23_sp) at (dma_sched.south |- bus23_y);
+\coordinate (lbl23_y) at ($(bus23_y)!0.48!(z3_zone.north)$);
+
+\draw[fan_trunk] (dma_sched.south) -- (bus23_sp);
+\draw[fan_trunk] (bus23_sp -| l1_hbm.north) -- (bus23_sp -| l3_nvme.north);
+
+\draw[fan_stub] (bus23_sp -| l1_hbm.north) -- (l1_hbm.north);
+\draw[fan_stub] (bus23_sp -| l2_dram.north) -- (l2_dram.north);
+\draw[fan_stub] (bus23_sp -| l3_nvme.north) -- (l3_nvme.north);
+
+% Labels cleanly inside open inter-layer gap (above z3_zone.north, zero border clash!)
+\node[anchor=west, tag] at ($(l1_hbm.north |- lbl23_y)+(0.10, 0)$) {热页读取};
+\node[anchor=west, tag] at ($(l2_dram.north |- lbl23_y)+(0.10, 0)$) {PCIe 异步 DMA};
+\node[anchor=east, tag] at ($(l3_nvme.north |- lbl23_y)+(-0.10, 0)$) {冷页卸载 / 预加载};
+
+% 4. Right Outer Feedback Rail: Storage Pool HBM/DRAM Watermark -> Layer 1 (symmetric outer borders!)
+\coordinate (rail_x)  at ($(z1_zone.east)+(\railOffset, 0)$);
+\coordinate (rail_lo) at (rail_x |- z3_zone.east);
+\coordinate (rail_hi) at (rail_x |- z1_zone.east);
+\draw[residual] (z3_zone.east) -- (rail_lo) -- (rail_hi) -- (z1_zone.east);
+\node[anchor=west, align=left, font=\sffamily\footnotesize, text=acaPurpleLine!75!black]
+  (rail_lbl) at ($(rail_x |- gantt_card.center)+(0.12, 0)$) {显存水位\\与负载\\实时反馈};
+
+% =====================================================================
+% FIGURE TITLE (Optically centered over full figure mass via calc midpoint)
+% =====================================================================
+\coordinate (title_mid) at ($(pill_l1.west)!0.5!(rail_lbl.east)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+  at ($(title_mid |- z1_zone.north)+(0, 0.35)$)
+  {面向异构集群的长上下文大模型 KV-Cache 分级卸载与流水线调度系统（HetKV-Serve）};
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,654 @@
+% 核心结论：EvoFold-Bind 通过耦合 SE(3) 等变协同扩散与能量引导评分修正，并结合无冲突力场弛豫及重采样闭环，从零协同生成高亲和力、无空间冲突的蛋白-配体复合物。
+% 图原型与档位：独立原创（三阶段主流程 + 中心展开骨干 + 3D 口袋几何图 + 2D 能量漏斗等高线微图 + 底部双指标基准面板） | 复杂 | 目标印刷宽 15.5cm
+% 证据层级：视觉主焦点 = Stage 2 耦合 SE(3) 等变协同扩散骨干（L 层等变去噪、不变/等变更新公式与能量漏斗轨迹）；支撑 = Stage 1 3D 结合口袋与 SE(3) 局部标架条件化、Stage 3 物理感知精修与冲突触发重采样闭环、底部 CrossDocked2020 双指标定量对比
+% 删除测试：删去任一模块均会丢失独有信息（几何条件化 / 等变能量引导机制 / 冲突检测精修闭环 / 定量性能优势），无底部重复流水线总结条。
+
+% =====================================================================
+% TikZ Unified Preamble & Canonical Styles (from references/tikz-template.tex)
+% =====================================================================
+\documentclass[tikz,border=18pt]{standalone}
+\usepackage{xcolor,tikz,amsmath,amssymb}
+
+% --- Portable Static Sans-Serif Typography (Never Variable Fonts) ---
+\usepackage[UTF8,fontset=none]{ctex}
+\IfFontExistsTF{Helvetica Neue}{\setsansfont{Helvetica Neue}\setmainfont{Helvetica Neue}}{%
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}\setmainfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}\setmainfont{Liberation Sans}}{%
+      \IfFontExistsTF{DejaVu Sans}{\setsansfont{DejaVu Sans}\setmainfont{DejaVu Sans}}{}}}}
+\IfFontExistsTF{PingFang SC}{\setCJKmainfont{PingFang SC}\setCJKsansfont{PingFang SC}}{%
+  \IfFontExistsTF{Source Han Sans SC}{\setCJKmainfont{Source Han Sans SC}\setCJKsansfont{Source Han Sans SC}}{%
+    \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
+      \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
+        \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+
+\usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}
+
+% --- Crisp Ink Colors ---
+\definecolor{inkMain}{HTML}{000000}
+\definecolor{inkSub}{HTML}{333333}
+\definecolor{inkMuted}{HTML}{555555}
+
+% --- Official draw.io Classic Palette ---
+\definecolor{acaBlueLine}{HTML}{6C8EBF}   \definecolor{acaBlueFill}{HTML}{DAE8FC}   \definecolor{acaBlueBg}{HTML}{F5F9FF}
+\definecolor{acaGreenLine}{HTML}{82B366}  \definecolor{acaGreenFill}{HTML}{D5E8D4}  \definecolor{acaGreenBg}{HTML}{F4FAF4}
+\definecolor{acaOrangeLine}{HTML}{D79B00} \definecolor{acaOrangeFill}{HTML}{FFE6CC} \definecolor{acaOrangeBg}{HTML}{FFFBF4}
+\definecolor{acaPurpleLine}{HTML}{9673A6} \definecolor{acaPurpleFill}{HTML}{E1D5E7} \definecolor{acaPurpleBg}{HTML}{F9F6FB}
+\definecolor{acaRedLine}{HTML}{B85450}    \definecolor{acaRedFill}{HTML}{F8CECC}    \definecolor{acaRedBg}{HTML}{FEF6F6}
+\definecolor{acaGoldLine}{HTML}{D6B656}   \definecolor{acaGoldFill}{HTML}{FFF2CC}   \definecolor{acaGoldBg}{HTML}{FFFDF5}
+\definecolor{acaTealLine}{HTML}{4D9E93}   \definecolor{acaTealFill}{HTML}{D4F0EC}   \definecolor{acaTealBg}{HTML}{F4FBFA}
+\definecolor{acaGreyLine}{HTML}{666666}   \definecolor{acaGreyFill}{HTML}{F5F5F5}   \definecolor{acaGreyBg}{HTML}{FAFAFA}
+
+% --- Clear Data-Visualization Palette ---
+\definecolor{vizBlue}{HTML}{3B82F6}
+\definecolor{vizPurple}{HTML}{8B5CF6}
+\definecolor{vizGreen}{HTML}{22C55E}
+\definecolor{vizTeal}{HTML}{14B8A6}
+\definecolor{vizAmber}{HTML}{F59E0B}
+\definecolor{vizRose}{HTML}{EF4444}
+\definecolor{heatLo}{HTML}{DBEAFE}
+\definecolor{heatMid}{HTML}{93C5FD}
+\definecolor{heatHi}{HTML}{3B82F6}
+\definecolor{maskLo}{HTML}{EDE9FE}
+\definecolor{maskHi}{HTML}{6D28D9}
+
+\pgfdeclarelayer{background}
+\pgfsetlayers{background,main}
+
+% --- Canonical Styles ---
+\tikzset{
+    every node/.style={font=\sffamily\footnotesize, text=inkMain},
+    base_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        minimum height=0.85cm, inner xsep=6pt, inner ysep=5pt,
+        line width=0.85pt, text=inkMain,
+    },
+    hero_box/.style={
+        base_box, rounded corners=5pt, line width=1.3pt,
+        fill=acaPurpleFill, draw=acaPurpleLine,
+    },
+    blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
+    green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
+    orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
+    purple_node/.style={base_box, fill=acaPurpleFill, draw=acaPurpleLine},
+    red_node/.style={base_box, fill=acaRedFill, draw=acaRedLine},
+    gold_node/.style={base_box, fill=acaGoldFill, draw=acaGoldLine},
+    teal_node/.style={base_box, fill=acaTealFill, draw=acaTealLine},
+    grey_node/.style={base_box, fill=acaGreyFill, draw=acaGreyLine},
+    viz_card/.style={
+        rectangle, rounded corners=4.5pt, fill=white,
+        line width=0.85pt, inner sep=0pt,
+    },
+    zone_box/.style={
+        rectangle, rounded corners=6pt, line width=0.85pt,
+        inner sep=8.5pt,
+    },
+    zone_pill/.style={
+        rectangle, rounded corners=3pt, inner xsep=8pt, inner ysep=2.5pt,
+        font=\sffamily\footnotesize\bfseries, line width=0.75pt, text=inkMain,
+    },
+    arrow/.style={
+        -{Stealth[length=5pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=1pt, color=inkSub,
+    },
+    arrow thick/.style={arrow, line width=1.35pt, color=inkMain},
+    arrow thin/.style={arrow, line width=0.65pt, color=inkMuted},
+    arrow short/.style={
+        -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
+        line width=0.8pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    },
+    axis_arr/.style={arrow thin, color=inkSub, shorten >=0pt, shorten <=0pt},
+    biarrow/.style={
+        {Stealth[length=4.5pt 1.2, width'=0pt 0.58]}-{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
+        line width=0.95pt, shorten >=2pt, shorten <=2pt, color=inkSub,
+    },
+    residual/.style={
+        -{Stealth[length=4.2pt 1.2, width'=0pt 0.58]},
+        line width=0.95pt, densely dashed, rounded corners=5pt,
+        shorten >=2pt, color=acaRedLine!85!black,
+    },
+    residual_seg/.style={
+        line width=0.95pt, densely dashed, color=acaRedLine!85!black,
+    },
+    leader/.style={
+        densely dotted, line width=0.55pt, color=inkMuted,
+        shorten >=2pt, shorten <=2pt,
+    },
+    fan_trunk/.style={line width=0.95pt, color=inkSub},
+    fan_stub/.style={
+        -{Stealth[length=4.8pt 1.3, width'=0pt 0.58, sep=0pt 0.4]},
+        line width=0.95pt, shorten >=2pt, shorten <=0pt, color=inkSub,
+    },
+    tag/.style={font=\sffamily\footnotesize, text=inkSub, inner sep=2pt},
+    annot/.style={font=\sffamily\footnotesize, text=inkMuted, inner sep=2pt},
+}
+
+\begin{document}
+\begin{tikzpicture}[node distance=0.45cm and 1.2cm]
+
+% ==================== Rhythm Constants ====================
+\newlength{\wStageOne}    \setlength{\wStageOne}{5.05cm}
+\newlength{\wStageTwoL}   \setlength{\wStageTwoL}{5.30cm}
+\newlength{\wStageTwoR}   \setlength{\wStageTwoR}{4.45cm}
+\newlength{\wStageThree}  \setlength{\wStageThree}{4.30cm}
+\def\gapOneTwo{1.30cm}
+\def\gapTwoLR{0.42cm}
+\def\gapTwoThree{2.70cm}
+
+% ==================== STAGE 1 TOP & STAGE 2 LEFT COLUMN (Primary Height Spine) ====================
+\node[blue_node, minimum width=\wStageOne, text width=4.60cm, minimum height=1.35cm]
+    (s1_pocket) at (0,0) {%
+    {\small\bfseries Target Pocket $E(3)$ Residue Graph}\\[2pt]
+    $\mathcal{G}_P = (\mathcal{V}_P, \mathcal{E}_P, \mathbf{X}_P)$
+};
+
+\node[blue_node, minimum width=\wStageTwoL, text width=4.88cm, minimum height=1.35cm,
+    right=\gapOneTwo of s1_pocket] (s2_intra) {%
+    {\small\bfseries Intra-Pocket\\Geometry Encoding}\\[2pt]
+    RBF distances \& local $SE(3)$ frames on $\mathcal{G}_P$
+};
+
+\node[hero_box, minimum width=\wStageTwoL, text width=4.88cm, minimum height=2.25cm,
+    below=0.45cm of s2_intra] (s2_mp) {%
+    {\small\bfseries Coupled Atom--Residue $SE(3)$ Message Passing}\\[4pt]
+    {\footnotesize\color{inkSub} Invariant:} $\;\mathbf{h}_i \leftarrow \psi_h\big(\mathbf{h}_i, \sum_j \mathbf{m}_{ij}\big)$\\[4pt]
+    {\footnotesize\color{inkSub} Equivariant:} $\;\mathbf{x}_i \leftarrow \mathbf{x}_i + \sum_j \hat{\mathbf{r}}_{ij}\,\psi_x(\mathbf{m}_{ij})$
+};
+
+\node[orange_node, minimum width=\wStageTwoL, text width=4.88cm, minimum height=1.55cm,
+    below=0.45cm of s2_mp] (s2_score) {%
+    {\small\bfseries Energy-Guided Score Correction}\\[3pt]
+    $\tilde{\mathbf{s}}_t = \nabla_{\mathbf{x}} \log p_t(\mathbf{x}) - \eta \nabla_{\mathbf{x}} E_\phi(\mathbf{x}, \mathcal{G}_P)$
+};
+
+
+% ==================== STAGE 1 BOTTOM CARD (Exact Flush Bottom with s2_score by Construction) ====================
+\coordinate (s1VizTL) at ($(s1_pocket.south west)+(0,-0.32)$);
+\coordinate (s1VizBR) at (s1_pocket.south east |- s2_score.south);
+\node[viz_card, draw=acaBlueLine, fit=(s1VizTL)(s1VizBR), inner sep=0pt] (s1_viz) {};
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaBlueLine!60!black, anchor=north]
+    at ($(s1_viz.north)+(0,-0.13)$) {3D Pocket Cavity \& $SE(3)$ Local Frame};
+
+% Embedded 3D Binding Pocket, SE(3) Frame & Noisy Ligand Schematic
+\begin{scope}[shift={($(s1_viz.center)+(0,0.06)$)}]
+    % Cavity backdrop strictly inside s1_viz (width 5.05 -> half=2.525; keep x in [-2.26, 2.26])
+    \fill[acaBlueBg] (-2.26,-1.35) rectangle (2.26,1.52);
+
+    % Concave 3D protein pocket wall (smooth Bezier cavity surface)
+    \fill[acaBlueFill!72]
+        (-2.22, 1.38) .. controls (-1.30, 1.44) and (-0.44, 1.32) .. (0.04, 1.00)
+        .. controls (-0.64, 0.84) and (-1.14, 0.42) .. (-1.16, -0.04)
+        .. controls (-1.18, -0.56) and (-0.50, -0.88) .. (0.58, -0.88)
+        .. controls (1.26, -0.88) and (1.74, -0.66) .. (1.96, -0.36)
+        -- (2.06, -1.18) .. controls (1.08, -1.33) and (-1.38, -1.33) .. (-2.22, -1.20) -- cycle;
+
+    % Crisp concave inner pocket rim
+    \draw[acaBlueLine!90!black, line width=1.15pt]
+        (0.04, 1.00) .. controls (-0.64, 0.84) and (-1.14, 0.42) .. (-1.16, -0.04)
+        .. controls (-1.18, -0.56) and (-0.50, -0.88) .. (0.58, -0.88)
+        .. controls (1.26, -0.88) and (1.74, -0.66) .. (1.96, -0.36);
+
+    % Pocket residue nodes along cavity wall (all consecutive edge angles > 20 deg)
+    \coordinate (res1) at (-0.62, 0.82);
+    \coordinate (res2) at (-1.06, 0.34);
+    \coordinate (res3) at (-1.10, -0.26);
+    \coordinate (res4) at (-0.30, -0.78);
+    \coordinate (res5) at (0.64, -0.86);
+    \coordinate (res6) at (1.50, -0.56);
+
+    % Non-crossing residue backbone / k-NN edges along wall interior
+    \draw[acaBlueLine!65, densely dotted, line width=0.8pt]
+        (res1) -- (res2) -- (res3) -- (res4) (res5) -- (res6);
+    \draw[acaBlueLine!65, densely dotted, line width=0.8pt]
+        (res4) .. controls (0.18, -0.92) .. (res5);
+
+    % Draw residue spheres
+    \foreach \r in {res1,res2,res3,res4,res5,res6} {
+        \fill[acaBlueFill] (\r) circle (3.2pt);
+        \draw[acaBlueLine!85!black, line width=0.85pt] (\r) circle (3.2pt);
+    }
+
+    % Key residue labels (inside pocket wall, clear of cavity & edges)
+    \node[font=\sffamily\footnotesize, text=acaBlueLine!60!black, anchor=east]
+        at ($(res2)+(-0.13,0.06)$) {His};
+    \node[font=\sffamily\footnotesize, text=acaBlueLine!60!black, anchor=east]
+        at ($(res3)+(-0.13,-0.06)$) {Asp};
+    \node[font=\sffamily\footnotesize, text=acaBlueLine!60!black, anchor=north]
+        at ($(res5)+(0,-0.10)$) {Tyr};
+
+    % SE(3) Local Frame Triad anchored at res1 (clean angles, clear of ligand!)
+    \draw[arrow short, color=vizRose!85!black, line width=0.95pt]
+        (res1) -- ($(res1)+(0.44,-0.22)$) node[right=0.5pt, font=\sffamily\footnotesize, text=vizRose!80!black] {$\mathbf{e}_1$};
+    \draw[arrow short, color=acaGreenLine!80!black, line width=0.95pt]
+        (res1) -- ($(res1)+(0.22,0.42)$) node[right=0.5pt, font=\sffamily\footnotesize, text=acaGreenLine!70!black] {$\mathbf{e}_2$};
+    \draw[arrow short, color=vizBlue!85!black, line width=0.95pt]
+        (res1) -- ($(res1)+(-0.44,0.34)$) node[left=0.5pt, font=\sffamily\footnotesize, text=vizBlue!80!black] {$\mathbf{e}_3$};
+    \node[font=\sffamily\footnotesize\bfseries, text=inkSub, anchor=west]
+        at (0.08, 1.24) {$SE(3)\!:\!(\mathbf{R}_i,\mathbf{t}_i)$};
+
+    % Noisy Ligand Atom Graph G_L^(T) inside the open binding cavity
+    \coordinate (lig1) at (0.50, 0.16);
+    \coordinate (lig2) at (1.00, 0.36);
+    \coordinate (lig3) at (1.46, 0.08);
+    \coordinate (lig4) at (1.30, -0.34);
+    \coordinate (lig5) at (0.68, -0.34);
+    \coordinate (lig6) at (1.88, 0.28);
+
+    % Gaussian diffusion noise perturbation halos
+    \foreach \l in {lig1,lig2,lig4,lig6} {
+        \draw[acaOrangeLine!80, densely dashed, line width=0.65pt] (\l) circle (5.8pt);
+    }
+
+    % Non-covalent pocket-ligand interaction edges (non-crossing, clear angles!)
+    \draw[acaTealLine!90!black, densely dashed, line width=0.85pt]
+        (res3) -- (lig1) (res4) -- (lig5) (res5) -- (lig4);
+
+    % Ligand covalent bonds
+    \draw[inkSub, line width=1.1pt]
+        (lig1) -- (lig2) -- (lig3) -- (lig4) -- (lig5) -- (lig1) (lig3) -- (lig6);
+
+    % Ligand atoms (C=purple, N=orange, O=red)
+    \foreach \l in {lig1,lig3,lig5} {
+        \fill[acaPurpleFill] (\l) circle (3.1pt);
+        \draw[acaPurpleLine!85!black, line width=0.85pt] (\l) circle (3.1pt);
+    }
+    \fill[acaOrangeFill] (lig2) circle (3.2pt);
+    \draw[acaOrangeLine!85!black, line width=0.85pt] (lig2) circle (3.2pt);
+    \fill[acaRedFill] (lig4) circle (3.2pt);
+    \draw[acaRedLine!85!black, line width=0.85pt] (lig4) circle (3.2pt);
+    \fill[acaRedFill] (lig6) circle (3.2pt);
+    \draw[acaRedLine!85!black, line width=0.85pt] (lig6) circle (3.2pt);
+
+    % Compact non-overlapping label above ligand
+    \node[font=\sffamily\footnotesize\bfseries, text=acaOrangeLine!65!black, anchor=center]
+        at (1.24, 0.80) {Noisy $\mathcal{G}_L^{(T)}$};
+
+    % Full mathematical conditioning notation for noisy ligand graph (below backdrop)
+    \node[font=\sffamily\footnotesize, text=inkMain, anchor=center]
+        at (0.0, -1.62) {Noisy Ligand: $\;\mathcal{G}_L^{(T)} = (\mathcal{V}_L, \mathbf{X}_L^{(T)})$};
+
+    % Clean, generously spaced bottom legend strip inside s1_viz
+    \fill[acaBlueFill] (-2.16,-1.98) circle (2.8pt);
+    \draw[acaBlueLine!85!black, line width=0.7pt] (-2.16,-1.98) circle (2.8pt);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (-2.04,-1.98) {$\mathcal{V}_P$ (Res.)};
+
+    \fill[acaPurpleFill] (-0.54,-1.98) circle (2.8pt);
+    \draw[acaPurpleLine!85!black, line width=0.7pt] (-0.54,-1.98) circle (2.8pt);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (-0.42,-1.98) {$\mathcal{V}_L$ (Lig.)};
+
+    \draw[acaTealLine!90!black, densely dashed, line width=0.85pt] (0.98,-1.98) -- (1.24,-1.98);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (1.28,-1.98) {H-bond};
+\end{scope}
+
+
+% ==================== STAGE 2 RIGHT COLUMN (Exact Flush Alignment with Left Column) ====================
+\node[purple_node, minimum width=\wStageTwoR, text width=4.05cm, minimum height=1.55cm,
+    anchor=west] (s2_step) at ($(s2_score.east)+(\gapTwoLR,0)$) {%
+    {\small\bfseries Reverse Co-Diffusion}\\[2pt]
+    $\mathbf{x}_{t-1} \leftarrow \mathbf{x}_t + \alpha_t \tilde{\mathbf{s}}_t + \sigma_t \boldsymbol{\epsilon}$\\[1pt]
+    {\footnotesize\color{inkSub} Denoising steps ($t = T \to 0$)}
+};
+
+% 2D Energy Landscape Funnel Card: exact top flush with s2_intra.north & exact gap above s2_step.north
+\coordinate (s2FunTL) at (s2_step.west |- s2_intra.north);
+\coordinate (s2FunBR) at ($(s2_step.north east)+(0,0.36)$);
+\node[viz_card, draw=acaPurpleLine, line width=1.0pt,
+    fit=(s2FunTL)(s2FunBR), inner sep=0pt] (s2_funnel) {};
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!60!black, anchor=north]
+    at ($(s2_funnel.north)+(0,-0.12)$) {Energy Funnel $E_\phi(\mathbf{x}, \mathcal{G}_P)$};
+
+% Embedded 2D Energy Landscape Contour & Funnel Mini-Plot
+\begin{scope}[shift={($(s2_funnel.center)+(0.08,-0.14)$)}]
+    % Clipped contour surface area: x in [-1.62, 1.82], y in [-0.95, 1.15]
+    \begin{scope}
+        \clip (-1.62,-0.95) rectangle (1.82,1.15);
+        \fill[acaBlueBg] (-1.62,-0.95) rectangle (1.82,1.15);
+
+        % Shallow decoy trap (bottom-left)
+        \fill[heatLo!80] (-0.92,-0.32) ellipse [x radius=0.52, y radius=0.34];
+        \draw[acaBlueLine!55, densely dashed, line width=0.55pt]
+            (-0.92,-0.32) ellipse [x radius=0.52, y radius=0.34];
+        \fill[heatMid!42] (-0.94,-0.34) ellipse [x radius=0.26, y radius=0.17];
+
+        % Nested asymmetric energy funnel contours centered at native basin (0.88, -0.24)
+        \fill[heatLo!88]
+            plot[smooth cycle, tension=0.75] coordinates {
+                (-0.40, 0.94) (0.72, 1.05) (1.74, 0.54)
+                (1.80, -0.48) (1.06, -0.94) (-0.12, -0.82) (-0.60, -0.02)
+            };
+        \draw[acaPurpleLine!38, line width=0.45pt]
+            plot[smooth cycle, tension=0.75] coordinates {
+                (-0.40, 0.94) (0.72, 1.05) (1.74, 0.54)
+                (1.80, -0.48) (1.06, -0.94) (-0.12, -0.82) (-0.60, -0.02)
+            };
+
+        \fill[maskLo!95]
+            plot[smooth cycle, tension=0.75] coordinates {
+                (-0.04, 0.62) (0.80, 0.74) (1.56, 0.32)
+                (1.60, -0.44) (1.00, -0.82) (0.14, -0.68) (-0.20, -0.04)
+            };
+        \draw[acaPurpleLine!50, line width=0.45pt]
+            plot[smooth cycle, tension=0.75] coordinates {
+                (-0.04, 0.62) (0.80, 0.74) (1.56, 0.32)
+                (1.60, -0.44) (1.00, -0.82) (0.14, -0.68) (-0.20, -0.04)
+            };
+
+        \fill[vizPurple!25]
+            plot[smooth cycle, tension=0.75] coordinates {
+                (0.30, 0.28) (0.90, 0.38) (1.36, 0.12)
+                (1.40, -0.38) (0.96, -0.68) (0.40, -0.56) (0.16, -0.10)
+            };
+        \draw[acaPurpleLine!68, line width=0.5pt]
+            plot[smooth cycle, tension=0.75] coordinates {
+                (0.30, 0.28) (0.90, 0.38) (1.36, 0.12)
+                (1.40, -0.38) (0.96, -0.68) (0.40, -0.56) (0.16, -0.10)
+            };
+
+        \fill[vizTeal!32]
+            plot[smooth cycle, tension=0.75] coordinates {
+                (0.54, 0.02) (0.94, 0.08) (1.22, -0.10)
+                (1.24, -0.38) (0.94, -0.54) (0.62, -0.46) (0.46, -0.18)
+            };
+        \draw[acaTealLine!85, line width=0.55pt]
+            plot[smooth cycle, tension=0.75] coordinates {
+                (0.54, 0.02) (0.94, 0.08) (1.22, -0.10)
+                (1.24, -0.38) (0.94, -0.54) (0.62, -0.46) (0.46, -0.18)
+            };
+
+        \fill[acaGreenFill]
+            (0.88, -0.24) ellipse [x radius=0.20, y radius=0.14];
+        \draw[acaGreenLine!90!black, line width=0.65pt]
+            (0.88, -0.24) ellipse [x radius=0.20, y radius=0.14];
+
+        % Faint unguided drift toward decoy
+        \draw[inkMuted!75, densely dashed, line width=0.75pt]
+            (-1.18, 0.76) .. controls (-1.12, 0.26) and (-1.04, -0.08) .. (-0.94, -0.32);
+
+        % Guided score-descent trajectory into native binding basin (lower-middle arc)
+        \draw[arrow short, color=acaOrangeLine!85!black, line width=1.35pt]
+            (-1.18, 0.76) .. controls (-0.54, 0.34) and (0.12, -0.04) .. (0.78, -0.20);
+
+        % Distinct energy-gradient guidance force vector normal to upper contours (clearly separated from trajectory!)
+        \draw[arrow short, color=acaRedLine!90!black, line width=1.05pt]
+            (0.28, 0.62) -- (0.72, 0.12);
+
+        % Starting noisy pose marker
+        \fill[vizRose] (-1.18, 0.76) circle (2.8pt);
+        \draw[white, line width=0.5pt] (-1.18, 0.76) circle (2.8pt);
+
+        % Native binding basin star marker
+        \node[star, star points=5, star point ratio=2.2,
+            fill=acaGreenLine!85!black, draw=white, line width=0.4pt,
+            inner sep=1.4pt] at (0.88, -0.24) {};
+    \end{scope}
+
+    % Axes
+    \draw[axis_arr] (-1.62,-0.95) -- (1.86,-0.95);
+    \draw[axis_arr] (-1.62,-0.95) -- (-1.62,1.22)
+        node[anchor=south, font=\sffamily\footnotesize, text=inkSub, yshift=1pt] {$q_2$};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=north]
+        at (0.10, -1.00) {Pose Coord. ($q_1$)};
+
+    % Clean non-overlapping trajectory & gradient annotations
+    \node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!85!black, anchor=west]
+        at (-1.04, 0.92) {$\mathbf{x}^{(T)}$ {\normalfont(high $E$)}};
+    \node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!85!black, anchor=west]
+        at (0.58, 0.48) {$-\eta\nabla E_\phi$};
+    \node[font=\sffamily\footnotesize, text=inkMuted, anchor=north]
+        at (-0.92, -0.58) {Decoy};
+    \node[font=\sffamily\footnotesize\bfseries, text=acaGreenLine!60!black, anchor=north]
+        at (0.80, -0.48) {Native Basin};
+
+    % Compact energy scale legend at bottom
+    \node[font=\sffamily\footnotesize, text=inkMuted, anchor=east] at (-0.60, -1.58) {High $E$};
+    \fill[heatLo] (-0.52,-1.66) rectangle (-0.18,-1.50);
+    \fill[maskLo] (-0.18,-1.66) rectangle (0.16,-1.50);
+    \fill[vizPurple!32] (0.16,-1.66) rectangle (0.50,-1.50);
+    \fill[acaGreenFill] (0.50,-1.66) rectangle (0.84,-1.50);
+    \draw[acaGreyLine!60, line width=0.4pt] (-0.52,-1.66) rectangle (0.84,-1.50);
+    \node[font=\sffamily\footnotesize, text=acaGreenLine!60!black, anchor=west] at (0.90, -1.58) {Low $\Delta G$};
+\end{scope}
+
+
+% ==================== STAGE 3: Physics-Aware Refinement & Screening ====================
+\node[teal_node, minimum width=\wStageThree, text width=3.88cm, minimum height=1.55cm,
+    anchor=north west] (s3_decode) at ($(s2_funnel.north east)+(\gapTwoThree,0)$) {%
+    {\small\bfseries Joint Atom-Type \&\\Coord. Decoding}\\[2pt]
+    Discrete $\hat{\mathbf{v}}_L$ \& coords $\hat{\mathbf{X}}_L^{(0)}$
+};
+
+\node[green_node, line width=1.1pt, minimum width=\wStageThree, text width=3.88cm, minimum height=1.55cm,
+    anchor=south west] (s3_cand) at ($(s2_step.south east)+(\gapTwoThree,0)$) {%
+    {\small\bfseries High-Affinity\\Candidate Complex}\\[2pt]
+    $\Delta G \le -9.8\;\text{kcal/mol}$\\[1pt]
+    $\text{QED} > 0.72$ (clash-free)
+};
+
+\node[gold_node, minimum width=\wStageThree, text width=3.88cm, minimum height=1.70cm,
+    anchor=center] (s3_relax) at ($(s3_decode.south)!0.50!(s3_cand.north)$) {%
+    {\small\bfseries Clash-Free FF Relaxation}\\[2pt]
+    Pocket-fixed force-field opt.\\[1pt]
+    {\footnotesize\color{acaRedLine!85!black}\bfseries Steric Clash $> \tau_{\mathrm{clash}}$?}
+};
+
+
+% ==================== BACKGROUND ZONES (Equal-Height Aligned by Construction) ====================
+\coordinate (zTop) at ($(s2_intra.north)+(0,0.62)$);
+\coordinate (zBot) at ($(s2_score.south)+(0,-0.26)$);
+
+\begin{pgfonlayer}{background}
+    % Stage 1 Zone
+    \node[zone_box, fill=acaBlueBg, draw=acaBlueLine, dashed,
+        fit=(s1_pocket)(s1_viz)(zTop -| s1_pocket.west)(zBot -| s1_pocket.east)] (zone1) {};
+
+    % Stage 2 Outer Hero Zone (thick solid border + signature purple bg)
+    \node[zone_box, fill=acaPurpleBg, draw=acaPurpleLine, line width=1.35pt,
+        fit=(s2_intra)(s2_score)(s2_funnel)(s2_step)(zTop -| s2_intra.west)(zBot -| s2_funnel.east)] (zone2) {};
+
+    % Stage 2 Inner L-Layer Denoiser Frame
+    \node[rectangle, rounded corners=5pt, fill=white, fill opacity=0.55,
+        draw=acaPurpleLine!80, densely dashed, line width=0.8pt,
+        inner xsep=5pt, inner ysep=5pt,
+        fit=(s2_intra)(s2_mp)(s2_score)] (l_stack) {};
+
+    % Stage 3 Zone
+    \node[zone_box, fill=acaGreenBg, draw=acaGreenLine, dashed,
+        fit=(s3_decode)(s3_relax)(s3_cand)(zTop -| s3_decode.west)(zBot -| s3_decode.east)] (zone3) {};
+\end{pgfonlayer}
+
+% Stage Header Pills (darkened high-contrast text, generous padding)
+\node[zone_pill, fill=acaBlueFill, draw=acaBlueLine, text=acaBlueLine!60!black,
+    anchor=center] at (zone1.north) {Stage 1: Pocket \& Ligand Conditioning};
+
+\node[zone_pill, fill=acaPurpleFill, draw=acaPurpleLine, line width=1.0pt,
+    text=acaPurpleLine!55!black, anchor=center] at (zone2.north)
+    {Stage 2: Coupled $SE(3)$-Equivariant Co-Diffusion Backbone};
+
+\node[zone_pill, fill=acaGreenFill, draw=acaGreenLine, text=acaGreenLine!55!black,
+    anchor=center] at (zone3.north) {Stage 3: Physics-Aware Refinement};
+
+% ×L Equivariant Denoiser badge
+\node[rectangle, rounded corners=2.5pt, fill=acaPurpleFill, draw=acaPurpleLine,
+    line width=0.65pt, inner xsep=5pt, inner ysep=1.5pt,
+    font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!55!black,
+    anchor=south west] at ($(l_stack.north west)+(0.10,0.02)$) {$\times L$ Equivariant Denoiser};
+
+
+% ==================== MAIN FORWARD ARROWS (Pure Orthogonal / Straight) ====================
+% Stage 1 -> Stage 2: two clean straight horizontal arrows
+\coordinate (mid12) at ($(zone1.east)!0.50!(zone2.west)$);
+\draw[arrow thick] (s1_pocket.east) -- (s2_intra.west);
+\node[tag, anchor=south] at ($(mid12 |- s1_pocket.east)+(0,2.5pt)$) {$\mathcal{G}_P$};
+
+\draw[arrow thick] (s1_viz.east |- s2_mp.west) -- (s2_mp.west);
+\node[tag, anchor=south] at ($(mid12 |- s2_mp.west)+(0,2.5pt)$) {$\mathcal{G}_L^{(T)}$};
+
+% Inside Stage 2 L-Layer stack
+\draw[arrow short] (s2_intra.south) -- (s2_mp.north);
+\draw[arrow short] (s2_mp.south) -- (s2_score.north);
+
+% Score Correction -> Reverse Co-Diffusion Step (100% dead-level horizontal!)
+\draw[arrow short] (s2_score.east) -- (s2_step.west);
+
+% Energy Funnel -> Reverse Co-Diffusion Step (short vertical guidance indicator)
+\draw[arrow short, densely dashed, color=acaOrangeLine!85!black]
+    (s2_funnel.south) -- (s2_step.north);
+
+% Stage 2 -> Stage 3: clean orthogonal stair-step; rail well clear of zone2.east (+0.52cm) & label centered in right white space!
+\coordinate (rail23) at ($(zone2.east)+(0.52,0)$);
+\draw[arrow thick, rounded corners=5pt]
+    (s2_step.east) -- (rail23 |- s2_step.east) -- (rail23 |- s3_decode.west) -- (s3_decode.west);
+\coordinate (lbl23x) at ($(rail23)!0.50!(zone3.west)$);
+\node[tag, align=center, anchor=center]
+    at (lbl23x |- s2_mp.center)
+    {Denoised\\$(\hat{\mathbf{h}}^{(0)},\hat{\mathbf{X}}_L^{(0)})$};
+
+% Inside Stage 3 (100% strictly collinear vertical!)
+\draw[arrow short] (s3_decode.south) -- (s3_relax.north);
+\draw[arrow short, color=acaGreenLine!75!black] (s3_relax.south) -- (s3_cand.north)
+    node[midway, right=3pt, font=\sffamily\footnotesize\bfseries, text=acaGreenLine!60!black]
+    {No ($\le \tau_{\mathrm{clash}}$)};
+
+
+% ==================== ORTHOGONAL DASHED FEEDBACK LOOP (3-Segment U-Rail >= 1.0cm Outside Zones) ====================
+\coordinate (fbRight)   at ($(zone3.east)+(1.02,0)$);
+\coordinate (fbY)       at ($(zone2.south)+(0,-1.02)$);
+\coordinate (fbStart)   at (fbRight |- s3_relax.east);
+\coordinate (fbCornerR) at (fbRight |- fbY);
+\coordinate (fbCornerL) at (s2_score.south |- fbY);
+
+% Segment 1: departure from s3_relax.east to outer rail
+\draw[residual_seg, rounded corners=5pt] (s3_relax.east) -- (fbStart) -- (fbCornerR);
+% Segment 2: long horizontal independent rail below all zones
+\draw[residual_seg] (fbCornerR) -- (fbCornerL);
+% Segment 3: vertical entry with arrowhead into s2_score.south
+\draw[residual] (fbCornerL) -- (s2_score.south);
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!80!black, anchor=south]
+    at ($(s3_relax.east)!0.55!(fbStart)+(0,2pt)$) {Yes};
+
+\node[font=\sffamily\footnotesize\bfseries, text=acaRedLine!80!black, anchor=south]
+    at ($(fbCornerL)!0.50!(fbCornerR)+(0,2.5pt)$)
+    {Guided Re-Sampling Feedback (triggered when steric clash $> \tau_{\mathrm{clash}}$)};
+
+
+% ==================== BOTTOM QUANTITATIVE PANEL: CrossDocked2020 Dual Benchmark ====================
+\coordinate (qTopLeft)  at ($(zone1.west |- fbY)+(0,-0.55)$);
+\coordinate (qTopRight) at ($(zone3.east |- fbY)+(0,-0.55)$);
+\coordinate (qBotRight) at ($(qTopRight)+(0,-4.20)$);
+
+\begin{pgfonlayer}{background}
+    \node[rectangle, rounded corners=6pt, fill=white, draw=acaGreyLine!75, line width=0.85pt,
+        fit=(qTopLeft)(qBotRight), inner sep=0pt] (quant_panel) {};
+\end{pgfonlayer}
+
+% Panel Header
+\node[font=\sffamily\small\bfseries, text=inkMain, anchor=north west]
+    at ($(quant_panel.north west)+(0.40,-0.20)$)
+    {CrossDocked2020 Quantitative Benchmark};
+\node[font=\sffamily\footnotesize, text=inkMuted, anchor=north east]
+    at ($(quant_panel.north east)+(-0.40,-0.22)$)
+    {(Illustrative self-consistent values; arrows denote favorable direction)};
+
+% Subtle horizontal rule below header & vertical divider between dual charts
+\draw[acaGreyLine!30, line width=0.6pt]
+    ($(quant_panel.north west)+(0.35,-0.70)$) -- ($(quant_panel.north east)+(-0.35,-0.70)$);
+\coordinate (qMidX) at ($(quant_panel.north west)!0.50!(quant_panel.north east)$);
+\draw[acaGreyLine!30, line width=0.6pt]
+    ($(qMidX)+(0,-0.86)$) -- ($(qMidX |- quant_panel.south)+(0,0.32)$);
+
+% ---- Left Sub-Chart: Mean Vina Docking Score (kcal/mol, 0 to -10, length = |val|/10 * 5.6cm) ----
+\coordinate (c1Origin) at ($(quant_panel.south west)+(3.60,0.82)$);
+\begin{scope}[shift={(c1Origin)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=south]
+        at (2.80, 2.26) {Mean Vina Docking Score (kcal/mol, $\downarrow$ better)};
+
+    \foreach \v/\x in {0/0.0, -2/1.12, -4/2.24, -6/3.36, -8/4.48, -10/5.60} {
+        \draw[inkSub, line width=0.6pt] (\x, 0) -- (\x, -0.09);
+        \node[font=\sffamily\footnotesize, text=inkMuted, anchor=north] at (\x, -0.11) {\v};
+    }
+
+    % Pocket2Mol: -7.12 -> 3.987cm
+    \fill[acaGreyFill] (0, 1.66) rectangle (3.987, 2.02);
+    \draw[acaGreyLine, line width=0.7pt] (0, 1.66) rectangle (3.987, 2.02);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=east] at (-0.12, 1.84) {Pocket2Mol};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (4.06, 1.84) {$-7.12$};
+
+    % TargetDiff: -7.35 -> 4.116cm
+    \fill[acaBlueFill] (0, 1.14) rectangle (4.116, 1.50);
+    \draw[acaBlueLine, line width=0.7pt] (0, 1.14) rectangle (4.116, 1.50);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=east] at (-0.12, 1.32) {TargetDiff};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (4.19, 1.32) {$-7.35$};
+
+    % DiffSBDD: -7.68 -> 4.301cm
+    \fill[acaTealFill] (0, 0.62) rectangle (4.301, 0.98);
+    \draw[acaTealLine, line width=0.7pt] (0, 0.62) rectangle (4.301, 0.98);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=east] at (-0.12, 0.80) {DiffSBDD};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (4.38, 0.80) {$-7.68$};
+
+    % EvoFold-Bind (Ours): -8.94 -> 5.006cm
+    \fill[vizPurple!80] (0, 0.10) rectangle (5.006, 0.46);
+    \draw[acaPurpleLine!75!black, line width=0.9pt] (0, 0.10) rectangle (5.006, 0.46);
+    \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!55!black, anchor=east]
+        at (-0.12, 0.28) {EvoFold-Bind (Ours)};
+    \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!55!black, anchor=west]
+        at (5.08, 0.28) {$-8.94$};
+
+    \draw[inkSub, line width=0.8pt] (0, 0) -- (0, 2.16);
+    \draw[axis_arr] (0, 0) -- (5.90, 0);
+\end{scope}
+
+% ---- Right Sub-Chart: Clash-Free Pose Validity (%, full 0% to 100% axis, length = val/100 * 5.6cm) ----
+\coordinate (c2Origin) at ($(qMidX |- quant_panel.south)+(3.60,0.82)$);
+\begin{scope}[shift={(c2Origin)}]
+    \node[font=\sffamily\footnotesize\bfseries, text=inkMain, anchor=south]
+        at (2.80, 2.26) {Clash-Free Pose Validity (\%, $\uparrow$ better)};
+
+    \foreach \v/\x in {0/0.0, 20/1.12, 40/2.24, 60/3.36, 80/4.48, 100/5.60} {
+        \draw[inkSub, line width=0.6pt] (\x, 0) -- (\x, -0.09);
+        \node[font=\sffamily\footnotesize, text=inkMuted, anchor=north] at (\x, -0.11) {\v};
+    }
+
+    % Pocket2Mol: 74.6% -> 4.178cm
+    \fill[acaGreyFill] (0, 1.66) rectangle (4.178, 2.02);
+    \draw[acaGreyLine, line width=0.7pt] (0, 1.66) rectangle (4.178, 2.02);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=east] at (-0.12, 1.84) {Pocket2Mol};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (4.25, 1.84) {$74.6\%$};
+
+    % TargetDiff: 79.2% -> 4.435cm
+    \fill[acaBlueFill] (0, 1.14) rectangle (4.435, 1.50);
+    \draw[acaBlueLine, line width=0.7pt] (0, 1.14) rectangle (4.435, 1.50);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=east] at (-0.12, 1.32) {TargetDiff};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (4.51, 1.32) {$79.2\%$};
+
+    % DiffSBDD: 83.5% -> 4.676cm
+    \fill[acaTealFill] (0, 0.62) rectangle (4.676, 0.98);
+    \draw[acaTealLine, line width=0.7pt] (0, 0.62) rectangle (4.676, 0.98);
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=east] at (-0.12, 0.80) {DiffSBDD};
+    \node[font=\sffamily\footnotesize, text=inkSub, anchor=west] at (4.75, 0.80) {$83.5\%$};
+
+    % EvoFold-Bind (Ours): 96.4% -> 5.398cm
+    \fill[vizPurple!80] (0, 0.10) rectangle (5.398, 0.46);
+    \draw[acaPurpleLine!75!black, line width=0.9pt] (0, 0.10) rectangle (5.398, 0.46);
+    \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!55!black, anchor=east]
+        at (-0.12, 0.28) {EvoFold-Bind (Ours)};
+    \node[font=\sffamily\footnotesize\bfseries, text=acaPurpleLine!55!black, anchor=west]
+        at (5.47, 0.28) {$96.4\%$};
+
+    \draw[inkSub, line width=0.8pt] (0, 0) -- (0, 2.16);
+    \draw[axis_arr] (0, 0) -- (5.90, 0);
+\end{scope}
+
+
+% ==================== CENTERED MAIN FIGURE TITLE (by calc midpoint) ====================
+\coordinate (figMid) at ($(zone1.north west)!0.50!(zone3.north east)$);
+\node[font=\sffamily\large\bfseries, text=inkMain, anchor=south]
+    at ($(figMid)+(0,0.88)$)
+    {EvoFold-Bind: $SE(3)$-Equivariant Diffusion and Energy-Guided De Novo Protein--Ligand Co-Design};
+\node[font=\sffamily\footnotesize, text=inkMuted, anchor=south]
+    at ($(figMid)+(0,0.44)$)
+    {End-to-end 3D pocket-conditioned co-diffusion, energy-guided score refinement, and clash-free candidate screening};
+
+\end{tikzpicture}
+\end{document}

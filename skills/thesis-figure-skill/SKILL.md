@@ -11,7 +11,7 @@ description: |
 核心纪律：**按构造布局（无手算宏观坐标）+ 标准 draw.io 经典无阴影审美 + 跨平台无衬线字体 + 单命令零 Token 几何硬闸门**。
 
 - **默认输出 LaTeX/TikZ**（矢量嵌入论文、公式精确、风格统一）。**严禁**用 Python/matplotlib 或 HTML/SVG 替代。
-- **仅当**用户明确要求“可拖拽编辑 / draw.io / 渐变 3D 汇报路线图”时，转入 draw.io 分支并按需加载 `references/drawio-modes.md`。
+- **仅当**用户明确要求“可拖拽编辑 / draw.io / 渐变 3D 汇报路线图”时，转入 draw.io 分支并按需加载 `references/drawio-modes.md`（使用 `python <SKILL_DIR>/scripts/figtool.py drawio-check <file.drawio>` 执行跨平台 XML 与几何硬检）。
 - **路径基准**：下文中所有 `scripts/...` 与 `references/...` 均相对于**本 `SKILL.md` 所在目录（记作 `<SKILL_DIR>`）**；跨目录执行时请补全 `<SKILL_DIR>/scripts/figtool.py`。
 
 ---
@@ -35,7 +35,7 @@ python <SKILL_DIR>/scripts/figtool.py env
 
 | 模式 | 触发条件 | 路径 |
 |---|---|---|
-| **模板复用** | 用户要求套模板 / 匹配现有骨架 A–G | 选最贴合骨架 → 完整复制 → 全量替换内容与语义校正 |
+| **模板复用** | 用户要求套模板 / 匹配现有骨架 A–H | 选最贴合骨架 → 完整复制 → 全量替换内容与语义校正 |
 | **原创设计** | 用户要求从零原创 / 独特版面 / 复刻参考图 / 骨架改动 ≥3 处 | 以 `tikz-template.tex` 为起点按构造编写，按需内嵌微图与公式 |
 | **沉淀入库** | 用户要求把已有 `.tex` 存进模板库 | 跳过下文，直接加载 `references/save-skeleton.md` |
 
@@ -74,7 +74,8 @@ python <SKILL_DIR>/scripts/figtool.py build <file.tex> --print-width 15.5
 一条命令零 Token 完成全套检查：
 `静态 lint（微斜线/箭头规范/CJK 地雷）→ xelatex 编译 → Missing character & 宋体退化核验 → PyMuPDF 几何防重叠（文字互叠/溢出/穿删/撞框线/歪斜连线/子框超区/撑框比例）→ 高分 PNG 渲染`。
 
-- **退出码语义**：`0` = `PASS / WARN`（0 硬错误、0 候选）；`1` = `CHECK_CANDIDATES`（0 硬错误，仅需在 Step 4 目检候选区，可加 `--verbose` 展开全部候选）；`2` = `FAIL`（`hard_errors > 0`，必须按行号与坐标集中修完重跑直至 `hard_errors = 0`）。
+- **状态标签与退出码语义**：POSIX 下退出码 `0` = `PASS / WARN`（0 硬错误、0 候选）、`1` = `CHECK_CANDIDATES`（`hard=0`，仅需在 Step 4 目检候选区，可加 `--verbose` 展开）、`2` = `FAIL`（`hard > 0`，必须按行号与坐标集中修完重跑直至 `hard=0`）。**注意：Windows PowerShell 会将所有非零退出码折叠为 `1`**，因此跨平台（尤其 Windows）**必须以首行状态标签 `[PASS]` / `[WARN]` / `[CHECK_CANDIDATES]` / `[FAIL]` 及 `hard=0`（或 `--json`）为准**，切勿仅靠退出码区分 `CHECK_CANDIDATES` 与 `FAIL`。
+- **draw.io 分支硬检**：对 `.drawio` 文件执行 `python <SKILL_DIR>/scripts/figtool.py drawio-check <file.drawio>`，零外部依赖完成 XML 合法性、唯一 ID、断链、三层 Z-order、兄弟框重叠与子元素溢出校验。
 
 ---
 
@@ -97,7 +98,7 @@ python <SKILL_DIR>/scripts/figtool.py build <file.tex> --print-width 15.5
 | TikZ 工程底线、按构造布局、路由宏与避坑 | `references/tikz-engineering.md` |
 | 图契约、顶会审美规范与 5 镜头视觉审查 | `references/design-and-review.md` |
 | 标准 preamble、字体级联与 canonical 样式 | `references/tikz-template.tex` |
-| 黄金骨架库 A–G 选型表与预览 | `references/tikz-snippets/README.md` |
+| 黄金骨架库 A–H 选型表与预览 | `references/tikz-snippets/README.md` |
 | 扩展色值与语义映射对照 | `references/tikz-colors.md` |
 | 分层架构图专项 | `references/layered-architecture.md` |
 | 时序交互图专项 | `references/sequence-diagram.md` |

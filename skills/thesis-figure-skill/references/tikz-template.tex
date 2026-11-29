@@ -77,6 +77,18 @@
         base_box, rounded corners=5pt, line width=1.3pt,
         fill=acaPurpleFill, draw=acaPurpleLine,
     },
+    small_box/.style={
+        rectangle, rounded corners=3pt, align=center,
+        minimum height=0.58cm, inner xsep=6pt, inner ysep=4pt,
+        line width=0.7pt, fill=white, draw=acaGreyLine!80,
+        font=\sffamily\scriptsize, text=inkMain,
+    },
+    formula_box/.style={
+        rectangle, rounded corners=4pt, align=center,
+        inner sep=8pt, line width=0.8pt,
+        fill=acaGreyBg, draw=acaGreyLine!75,
+        font=\sffamily\footnotesize, text=inkMain,
+    },
     blue_node/.style={base_box, fill=acaBlueFill, draw=acaBlueLine},
     green_node/.style={base_box, fill=acaGreenFill, draw=acaGreenLine},
     orange_node/.style={base_box, fill=acaOrangeFill, draw=acaOrangeLine},
@@ -103,6 +115,10 @@
     arrow short/.style={
         -{Stealth[length=3.2pt 1.0, width'=0pt 0.55, sep=0pt 0.3]},
         line width=0.8pt, shorten >=1pt, shorten <=0.5pt, color=inkSub,
+    },
+    axis_arr/.style={
+        -{Stealth[length=3pt 0.8, width'=0pt 0.55]},
+        line width=0.55pt, color=inkMuted,
     },
     biarrow/.style={
         {Stealth[length=4.5pt 1.2, width'=0pt 0.58]}-{Stealth[length=4.5pt 1.2, width'=0pt 0.58]},
