@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Bad Vertical CJK" id="neg-vert">
+    <mxGraphModel dx="1060" dy="300" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1060" pageHeight="300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="bad_nav" value="研究背景" style="rounded=1;horizontal=0;whiteSpace=wrap;html=1;fillColor=#1565C0;fontColor=#FFFFFF;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="28" y="40" width="38" height="120" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -3,14 +3,14 @@
 > **When to load**: ONLY when the user explicitly requests an editable `.drawio` diagram, gradient presentation roadmap, or research showcase figure, or when a reference image uses multi-tier roadmaps, 3D perspective trapezoids, concentric rings, or inverted pyramids. `<SKILL_DIR>` denotes the directory containing `SKILL.md`.
 >
 > **Structure**:
-> - **Part 1 (Primary workflow, default)**: Native `.drawio` XML publication standards (Canvas-to-Font ratio, anti-monotony rhythm, palettes, 6 layout modes, 3-layer Z-order, and `figtool.py drawio-check --render`).
+> - **Part 1 (Primary workflow, default)**: Native `.drawio` XML publication standards (Canvas-to-Font ratio, anti-monotony rhythm, palettes, 6 layout modes, 3-layer Z-order, and `drawio_tool.py check --render`).
 > - **Part 2 (Optional appendix)**: HTML + CSS + SVG snippets ONLY when an extra browser `.html` preview or draw.io-unfriendly primitives (3D trapezoids, hollow stroked glyphs) are needed. **Never mix CSS properties into native draw.io XML.**
 
 ---
 
 ## Part 1: Native draw.io XML Publication Standards (Primary Workflow)
 
-> **Benchmarks**: Portrait layered roadmaps (Mode F) match `examples/03_layered_roadmap.png` and full-source `examples/18_low_altitude_roadmap.{drawio,png}` (`examples/18_low_altitude_roadmap.png`); landscape floating-sidebar + nested-center architectures (Mode D) match full-source `examples/04_sidebar_center.{drawio,png}` (`examples/04_sidebar_center.png`).
+> **Benchmarks** (in the repository's top-level `examples/` gallery, not bundled inside standalone `.skill` installs): Portrait layered roadmaps (Mode F) match `03_layered_roadmap.{drawio,png}` and `18_low_altitude_roadmap.{drawio,png}`; landscape floating-sidebar + nested-center architectures (Mode D) match `04_sidebar_center.{drawio,png}`. For minimal bundled positive XML samples inside this skill, see `references/eval/fixtures/positive/minimal-mode-f.drawio` (Mode F portrait) and `references/eval/fixtures/positive/minimal-mode-d.drawio` (Mode D landscape).
 
 ### 1.1 Canvas-to-Font Ratio & Typography Laws
 
@@ -87,7 +87,7 @@ Pick **1 scheme** in Step 1 (default **Scheme A**); never mix schemes or default
 
 1. **Top title banner**: Full-width dark banner (`height=54–68px`, `fontSize=20–22px` bold white, optional `13–14px` subtitle) flush with the stack below.
 2. **Upright CJK vertical sidebars (enforced by `ERROR:drawio-bad-vertical`)**:
-   - **NEVER apply `horizontal=0;` or `rotation=-90;` / `rotation=90;` to any node with CJK text** — draw.io lays CJK sideways/bottom-up and `drawio-check` rejects it! (**Pure-English** side tabs may legally use native `horizontal=0;`, e.g., `examples/04_sidebar_center.drawio`.)
+   - **NEVER apply `horizontal=0;` or `rotation=-90;` / `rotation=90;` to any node with CJK text** — draw.io lays CJK sideways/bottom-up and `drawio_tool.py check` rejects it! (**Pure-English** side tabs may legally use native `horizontal=0;`, e.g., showcase `04_sidebar_center.drawio`.)
    - **Only bulletproof CJK upright pattern**: `html=1;whiteSpace=wrap;align=center;verticalAlign=middle;` with `<br>` (`&lt;br&gt;`) between characters (for tall rails, wrap in `&lt;div style=&quot;line-height:1.6;&quot;&gt;...&lt;/div&gt;`):
      ```xml
      <mxCell id="nav_l1" value="研&lt;br&gt;究&lt;br&gt;背&lt;br&gt;景"
@@ -100,7 +100,7 @@ Pick **1 scheme** in Step 1 (default **Scheme A**); never mix schemes or default
 4. **Breathing-room spacing**: Pure `↓` single-arrow gap **`24–32px`**; local labeled feedback **`32–36px`**; cross-zone bent routing **`56–72px`**; container padding `14–18px`; sibling card gap `16–20px`; sidebar vertical card gap `18–22px`; side-tab gap **`>= 14px`**.
 5. **No floating text fragments**: Anchor keywords as (a) centered Hero sub-column footers (`12.5–13px`), (b) outer-frame pill rows, or (c) card-embedded HTML pills / child cells (`parent="<card_id>"`, `fontSize >= 12px`).
 6. **Native shapes, `mxArrows2.js` `dy` & gradients**:
-   - **Block arrows**: `shape=mxgraph.arrows2.arrow;dy=0.45;dx=14;notch=0;` (`dx=11;` compact; `28×24` or `32×24`). Per native `mxArrows2.js` (`Arrow2Shape`) and `figtool.py --render`, `dy` is total top+bottom wing inset, so **`shaft_h = h * (1 - dy)`** (`h * dy / 2` per wing): `dy=0.45` → **55% shaft**, `dy=0.35` → 65% shaft, `dy=0.50` → 50% shaft.
+   - **Block arrows**: `shape=mxgraph.arrows2.arrow;dy=0.45;dx=14;notch=0;` (`dx=11;` compact; `28×24` or `32×24`). Per native `mxArrows2.js` (`Arrow2Shape`) and `drawio_tool.py check --render`, `dy` is total top+bottom wing inset, so **`shaft_h = h * (1 - dy)`** (`h * dy / 2` per wing): `dy=0.45` → **55% shaft**, `dy=0.35` → 65% shaft, `dy=0.50` → 50% shaft.
    - **3D DB**: `shape=cylinder3;size=14;`.
    - **Native gradient** (never CSS `linear-gradient`): `fillColor=#0D47A1;gradientColor=#1976D2;gradientDirection=south;`.
 
@@ -132,8 +132,8 @@ Pick **1 scheme** in Step 1 (default **Scheme A**); never mix schemes or default
 
 | Element | Native XML `style` (`fontSize >= 12.5px`, `shadow=0`) |
 |---------|-------------------------------------------------------|
-| Top title banner | `rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#1565C0;gradientColor=#0D47A1;gradientDirection=south;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=21;fontStyle=1;shadow=0;` |
-| Bridge banner | `rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#0D47A1;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=16;fontStyle=1;shadow=0;` |
+| Top title banner | `x="28" width="1004"` (full width) or `x="84" width="892"` (center column): `rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#1565C0;gradientColor=#0D47A1;gradientDirection=south;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=21;fontStyle=1;shadow=0;` |
+| Bridge banner | `x="84" width="892"` (matches center tiers; Layer 2 spine edges may target this Layer 3 cell safely): `rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#0D47A1;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=16;fontStyle=1;shadow=0;` |
 | Primary tier bg | `rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#93C5FD;strokeWidth=1.5;shadow=0;` |
 | Amber challenge bg | `rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=1.5;shadow=0;` |
 | Dashed sub-column | `rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#60A5FA;strokeWidth=1.5;dashed=1;dashPattern=6 4;shadow=0;` |
@@ -185,7 +185,7 @@ Pick **1 scheme** in Step 1 (default **Scheme A**); never mix schemes or default
 Deliver **native `.drawio` XML** (editable in [app.diagrams.net](https://app.diagrams.net)) + **2× preview PNG** via:
 
 ```bash
-python <SKILL_DIR>/scripts/figtool.py drawio-check <file.drawio> --render <out.png>
+python <SKILL_DIR>/scripts/drawio_tool.py check <file.drawio> --render <out.png>
 ```
 
 Runs **7 structural & typography audits** and renders a **2× headless-browser vector PNG**:
@@ -198,14 +198,14 @@ Runs **7 structural & typography audits** and renders a **2× headless-browser v
 7. `drawio-bad-vertical` (`ERROR`): blocks `horizontal=0` / `rotation=-90`/`90` on CJK nodes
 
 **Rendering & static-check boundary (never use crude PIL bitmaps)**:
-- `--render <out.png>` compiles `.drawio` XML (`absoluteArcSize=1`, dashes, native gradients, straight/orthogonal/`curved=1` edges, block arrows, cylinders, English `horizontal=0`, HTML `<br>`/`<b>`/`<span>`, `sourcePerimeterSpacing`/`targetPerimeterSpacing`) into standalone **HTML + SVG** and renders via headless Edge/Chrome (`--headless=new --force-device-scale-factor=2`; check readiness via `figtool.py env`). Local `drawio -x -f png -s 2 -o out.png input.drawio` also works; otherwise export via [app.diagrams.net](https://app.diagrams.net).
-- **Critical boundary**: `drawio-check` validates XML rectangles and font declarations, **not actual HTML text wrapping or clipping inside narrow cells** — even after `[PASS] ... | hard=0 cand=0 warn=0`, always visually inspect `<out.png>` with `read_file`!
+- `--render <out.png>` compiles `.drawio` XML (`absoluteArcSize=1`, dashes, native gradients, straight/orthogonal/`curved=1` edges, block arrows, cylinders, English `horizontal=0`, HTML `<br>`/`<b>`/`<span>`, `sourcePerimeterSpacing`/`targetPerimeterSpacing`) into standalone **HTML + SVG** and renders via headless Edge/Chrome (`--headless=new --force-device-scale-factor=2`; check readiness via `drawio_tool.py env`). Local `drawio -x -f png -s 2 -o out.png input.drawio` also works; otherwise export via [app.diagrams.net](https://app.diagrams.net).
+- **Critical boundary**: `drawio_tool.py check` validates XML rectangles and font declarations, **not actual HTML text wrapping or clipping inside narrow cells** — even after `[PASS] ... | hard=0 cand=0 warn=0`, always visually inspect `<out.png>` with `read_file`!
 
 ---
 
 ### 1.8 5-Lens Visual Review & Delivery Checklist
 
-Inspect `<out.png>` against benchmarks (Mode F → `examples/03_layered_roadmap.png` / `examples/18_low_altitude_roadmap.png`; Mode D → `examples/04_sidebar_center.{drawio,png}`):
+Inspect `<out.png>` against the Mode F / Mode D standards above:
 1. **Impression & rhythm**: Clear focal anchor and morphological variety across tiers/zones (Mode F heterogeneous tiers + orange Hero column; Mode D cage-free floating cards + `24–30px` 3-tier nested core).
 2. **Font scale & fullness**: Crisp at thesis width; cards `65–80%` full; canvas `1000–1260px`.
 3. **Alignment & zero border touch**: Symmetric rows/tabs (`>= 14px` side-tab gap), `Feedback Loop`/`Input`/`Output` clear of strokes/borders, clean `4px` arrow gaps, zero overlaps.
@@ -213,7 +213,7 @@ Inspect `<out.png>` against benchmarks (Mode F → `examples/03_layered_roadmap.
 5. **Palette & editability**: Single restrained scheme, `shadow="0"` globally (restrained shadow allowed only on Mode D dark core), 100% native editable `mxCell` shapes.
 
 **Checklist**:
-- [ ] `python <SKILL_DIR>/scripts/figtool.py drawio-check <file.drawio> --render <out.png>` → **`[PASS] ... | hard=0 cand=0 warn=0`**
+- [ ] `python <SKILL_DIR>/scripts/drawio_tool.py check <file.drawio> --render <out.png>` → **`[PASS] ... | hard=0 cand=0 warn=0`**
 - [ ] Width `1000–1160px` (portrait Mode F/B/E) or `1160–1260px` (landscape Mode D/A/C; up to `1280px` only if min `fontSize >= 13px`); all text `>= 12px` and `>= 0.0095 * W`
 - [ ] Mode-specific anti-monotony rhythm & focal point (no heavy Mode D sidebar cages; `24–30px` nested radii)
 - [ ] Tight cards (`65–80%` full), `>= 14px` side-tab gap, zero border touch, `sourcePerimeterSpacing=4`

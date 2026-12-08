@@ -8,11 +8,16 @@
 .DS_Store
 .worktrees/
 __pycache__/
+*.pyc
 test-output/
 .claude/
 thesis-figure-test/
 *.lint.png
 *.overlap.json
 
-# 满意成图库（本地，含未发表论文原文，不入库）
+# Release bundles (built via python tools/sync_skills.py --pack and attached to GitHub Releases)
+dist/
+*.skill
+
+# Local private figure library (unpublished drafts, never committed)
 gallery/

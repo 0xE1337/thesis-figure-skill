@@ -9,7 +9,7 @@
 
 | File | Archetype | Typography Benchmark | Embedded Micro-Charts & Features | Best For | Preview |
 |---|---|---|---|---|---|
-| `example-skeleton-A-dualcolumn.tex` | **A: Dual-Column Symmetric** | English Conf. | Sine wave + attention heatmap + causal mask + probability bars | Encoder-Decoder, Transformers, teacher-student distillation, dual-stream | ![example-A](previews/example-skeleton-A-dualcolumn.png) |
+| `example-skeleton-A-dualcolumn.tex` | **A: Encoder-Decoder / Cross-Linked Dual-Stream** | English Conf. | Sine wave + attention heatmap + causal mask + probability bars | Encoder-Decoder, Transformers, teacher-student distillation, cross-linked dual-stream (for side-by-side baseline vs. proposed comparison, use `examples/02_comparison.tex` or Original Design) | ![example-A](previews/example-skeleton-A-dualcolumn.png) |
 | `example-skeleton-B-horizontal.tex` | **B: 5-Stage Horizontal Pipeline** | English Conf. | Affinity matrix + comparison bars + KPI cards | Multi-stage training/inference pipelines, representation learning | ![example-B](previews/example-skeleton-B-horizontal.png) |
 | `example-skeleton-C-centralhero.tex` | **C: Central Hero + 4 Panels** | English Conf. | Two-column hyperparam table + benchmark bars + 8×8 heatmap + latency breakdown | Model Cards, holistic architecture & performance overviews | ![example-C](previews/example-skeleton-C-centralhero.png) |
 | `example-skeleton-D-vertical-sidepanel.tex` | **D: 3-Stage Vertical + Right Analytics** | English Conf. | Mini training curve + Gaussian density + convergence lines + 6-axis radar | Federated learning, crypto protocols, system + security/ablation analysis | ![example-D](previews/example-skeleton-D-vertical-sidepanel.png) |

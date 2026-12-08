@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Minimal Mode D Positive" id="pos-mode-d">
+    <mxGraphModel dx="1260" dy="620" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1260" pageHeight="620" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <!-- Layer 1: Background Containers (outer to inner, Scheme C) -->
+        <mxCell id="canvas_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=44;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="10" y="10" width="1240" height="600" as="geometry"/>
+        </mxCell>
+        <mxCell id="center_outer_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=60;whiteSpace=wrap;html=1;fillColor=#D3DBDF;strokeColor=#607D8B;strokeWidth=2.2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="346" y="112" width="568" height="434" as="geometry"/>
+        </mxCell>
+        <mxCell id="center_mid_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=52;whiteSpace=wrap;html=1;fillColor=#E5E8F3;strokeColor=#5C6BC0;strokeWidth=2.2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="378" y="212" width="504" height="248" as="geometry"/>
+        </mxCell>
+        <mxCell id="center_core_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=52;whiteSpace=wrap;html=1;fillColor=#2C383E;strokeColor=#00897B;strokeWidth=3;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="572" y="268" width="284" height="176" as="geometry"/>
+        </mxCell>
+        <!-- Layer 2: Connectors (curved S-curves + core flow + feedback cue) -->
+        <mxCell id="e_feat1" value="" style="edgeStyle=orthogonalEdgeStyle;curved=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.36;sourcePerimeterSpacing=1;targetPerimeterSpacing=1.5;strokeColor=#5C6BC0;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="feat_1" target="center_core_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_feat2" value="" style="edgeStyle=orthogonalEdgeStyle;curved=1;html=1;exitX=1;exitY=0.5;entryX=0;entryY=0.66;sourcePerimeterSpacing=1;targetPerimeterSpacing=1.5;strokeColor=#5C6BC0;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="feat_2" target="center_core_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_core12" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=2;targetPerimeterSpacing=2;strokeColor=#00897B;strokeWidth=1.8;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="core_m1" target="core_out">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_feedback" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=0;entryX=0.7619;entryY=1;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#D32F2F;strokeWidth=1.5;dashed=1;dashPattern=4 3;endArrow=classic;endFill=1;endSize=5;" edge="1" parent="1" source="bot_p2" target="center_mid_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- Layer 3: Foreground Content -->
+        <mxCell id="main_banner" value="Minimal Mode D Landscape Architecture Framework" style="rounded=1;absoluteArcSize=1;arcSize=22;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#313F47;gradientColor=#253036;gradientDirection=south;strokeColor=none;fontColor=#FFFFFF;fontSize=20;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="150" y="24" width="960" height="50" as="geometry"/>
+        </mxCell>
+        <mxCell id="main_subtitle" value="Floating Cage-Free Sidebars + 3-Tier Nested Center (Scheme C, 1260×620px)" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#455A64;fontSize=13;fontStyle=2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="230" y="79" width="800" height="22" as="geometry"/>
+        </mxCell>
+        <!-- Floating Dark Vertical Side Tabs (14px gap from cards) -->
+        <mxCell id="tab_left" value="Core Capabilities" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;horizontal=0;align=center;verticalAlign=middle;fillColor=#263238;strokeColor=none;fontColor=#FFFFFF;fontSize=13.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="28" y="235" width="30" height="188" as="geometry"/>
+        </mxCell>
+        <mxCell id="tab_right" value="Deployment Targets" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;horizontal=0;align=center;verticalAlign=middle;fillColor=#263238;strokeColor=none;fontColor=#FFFFFF;fontSize=13.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="1202" y="235" width="30" height="188" as="geometry"/>
+        </mxCell>
+        <!-- Left Floating Indigo Cards (No outer cage) -->
+        <mxCell id="l_c1" value="&lt;div style='font-size:14px;font-weight:700;color:#263238;margin-bottom:8px;line-height:1.25;'&gt;Multi-Source Sensing&lt;/div&gt;&lt;div style='font-size:13px;color:#546E7A;line-height:1.42;'&gt;Streaming telemetry ingestion with clock alignment and schema validation&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E8EAF6;strokeColor=#7986CB;strokeWidth=2;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="191" width="220" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="l_c2" value="&lt;div style='font-size:14px;font-weight:700;color:#263238;margin-bottom:8px;line-height:1.25;'&gt;Verified Robustness&lt;/div&gt;&lt;div style='font-size:13px;color:#546E7A;line-height:1.42;'&gt;Certified perturbation bounds via randomized smoothing over latent states&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E8EAF6;strokeColor=#7986CB;strokeWidth=2;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="343" width="220" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="l_accent" value="" style="rounded=1;absoluteArcSize=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#9FA8DA;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="90" y="486" width="184" height="2.5" as="geometry"/>
+        </mxCell>
+        <!-- Right Floating Mint Cards (No outer cage) -->
+        <mxCell id="r_c1" value="&lt;div style='font-size:14px;font-weight:700;color:#263238;margin-bottom:8px;line-height:1.25;'&gt;Cloud Orchestration&lt;/div&gt;&lt;div style='font-size:13px;color:#546E7A;line-height:1.42;'&gt;Automated multi-tenant policy enforcement and real-time incident triage&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="968" y="191" width="220" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="r_c2" value="&lt;div style='font-size:14px;font-weight:700;color:#263238;margin-bottom:8px;line-height:1.25;'&gt;Edge Fleet Runtime&lt;/div&gt;&lt;div style='font-size:13px;color:#546E7A;line-height:1.42;'&gt;Low-latency on-device inference with federated model synchronization&lt;/div&gt;" style="rounded=1;absoluteArcSize=1;arcSize=34;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=0;spacingTop=15;spacingLeft=14;spacingRight=12;spacingBottom=12;fillColor=#E0F2F1;strokeColor=#00897B;strokeWidth=2;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="968" y="343" width="220" height="124" as="geometry"/>
+        </mxCell>
+        <mxCell id="r_accent" value="" style="rounded=1;absoluteArcSize=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#80CBC4;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="986" y="486" width="184" height="2.5" as="geometry"/>
+        </mxCell>
+        <!-- Macro L->R Block Arrows + Labels -->
+        <mxCell id="lbl_input" value="Input" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#607D8B;fontSize=13;fontStyle=2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="294" y="296" width="50" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr_left" value="" style="shape=mxgraph.arrows2.arrow;dy=0.55;dx=13;notch=0;whiteSpace=wrap;html=1;fillColor=#B0BEC5;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="304" y="322" width="30" height="20" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl_output" value="Output" style="text;html=1;whiteSpace=wrap;align=center;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#607D8B;fontSize=13;fontStyle=2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="916" y="296" width="50" height="22" as="geometry"/>
+        </mxCell>
+        <mxCell id="arr_right" value="" style="shape=mxgraph.arrows2.arrow;dy=0.55;dx=13;notch=0;whiteSpace=wrap;html=1;fillColor=#B0BEC5;strokeColor=none;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="926" y="322" width="30" height="20" as="geometry"/>
+        </mxCell>
+        <!-- Center Outer Layer: Header + Top/Bottom Pills + Feedback Label -->
+        <mxCell id="center_hdr" value="Unified Intelligence Fusion Layer" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#263238;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="430" y="126" width="400" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="top_p1" value="Telemetry Stream Normalizer" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="378" y="170" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="top_p2" value="Knowledge Graph Mapper" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="642" y="170" width="240" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="bot_p1" value="Policy &amp; Audit Store" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="378" y="496" width="240" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="bot_p2" value="Alert Dispatch &amp; Routing" style="rounded=1;absoluteArcSize=1;arcSize=24;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#B0BEC5;strokeColor=#78909C;strokeWidth=1.4;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="642" y="496" width="240" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="lbl_feedback" value="Feedback Loop" style="text;html=1;whiteSpace=wrap;align=right;verticalAlign=middle;fillColor=none;strokeColor=none;fontColor=#D32F2F;fontSize=13;fontStyle=2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="622" y="467" width="122" height="22" as="geometry"/>
+        </mxCell>
+        <!-- Center Middle Layer: Header + White Feature Cards -->
+        <mxCell id="mid_hdr" value="Multi-Modal Feature Extraction" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#5C6BC0;strokeColor=none;fontColor=#FFFFFF;fontSize=14.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="460" y="224" width="340" height="30" as="geometry"/>
+        </mxCell>
+        <mxCell id="feat_1" value="Network Flow&lt;br/&gt;Features" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=4;fillColor=#FFFFFF;strokeColor=#7986CB;strokeWidth=1.5;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="398" y="282" width="138" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="feat_2" value="Host Telemetry&lt;br/&gt;Features" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=4;fillColor=#FFFFFF;strokeColor=#7986CB;strokeWidth=1.5;fontColor=#263238;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="398" y="366" width="138" height="56" as="geometry"/>
+        </mxCell>
+        <!-- Center Inner Dark Core: Scoring Engine -->
+        <mxCell id="core_hdr" value="Deep Scoring Core" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#00897B;strokeColor=none;fontColor=#FFFFFF;fontSize=14.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="604" y="280" width="220" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="core_m1" value="Cross-Attention Fusion&lt;br/&gt;&amp;amp; Temporal GNN" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#37474F;strokeColor=#00897B;strokeWidth=1.8;fontColor=#ECEFF1;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="598" y="326" width="232" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="core_out" value="Verified Risk Alert" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#D32F2F;strokeColor=none;fontColor=#FFFFFF;fontSize=13.5;fontStyle=1;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="610" y="394" width="208" height="36" as="geometry"/>
+        </mxCell>
+        <!-- Equal-Width Bottom Confidence Scale Bar -->
+        <mxCell id="scale_bar" value="Confidence Scale: Low  —  Medium  —  High  —  Critical" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#37474F;strokeColor=none;fontColor=#CFD8DC;fontSize=13;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="346" y="560" width="568" height="36" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

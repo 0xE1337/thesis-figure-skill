@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Overlapping Cards" id="neg-ov">
+    <mxGraphModel dx="1060" dy="300" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1060" pageHeight="300" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="card_a" value="Card A" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="100" y="60" width="260" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="card_b" value="Card B" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="240" y="90" width="260" height="90" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -38,7 +38,10 @@ Before writing any TikZ code, commit to a 4-line contract at the top of the `.te
    - **Cover-test invariant**: Covering any panel or micro-chart must hide information that cannot be reconstructed elsewhere — never repeat a 5-stage top pipeline as a redundant 5-stage bottom summary bar.
    - Embed **key equations**, **tensor shapes**, or **mini data plots** (heatmap / convergence curve / ablation bars / radar chart occupying 55%–70% of its panel and `>= 4cm×3cm`) inside core modules instead of bare labels like "Attention" or "FFN".
    - Enforce **strict mathematical self-consistency** across panels (probabilities sum to 1, plotted coordinates satisfy equations, bar heights match printed values, no symbol overloaded across unrelated meanings). Use exact user data verbatim; if illustrating a concept without real numbers, use internally consistent example values and disclose *"illustrative values — replace with measured data"* in delivery notes.
-4. **Breathing Room & Balance**:
+4. **Clean Zone Architecture & Breathing Room (Anti-Box-in-Box Law)**:
+   - **Flat solid zones over nested dashed cages**: Default to a **single `background` layer** of clean **solid** rounded zones (`acaBlueBg`/`acaBlueLine`, `acaPurpleBg`/`acaPurpleLine`, etc., matching our `11_evomind` & `15_hetkv_serve` benchmarks). **Never** stack 3 layers of nested boxes or wrap every side panel and sub-tier in dashed cages (reserve dashed strokes sparingly for 1 optional feedback/logical grouping).
+   - **Zone pills sit cleanly INSIDE the top of each zone**: Place `zone_pill` above the top row inside `fit=` (creating a crisp internal header) rather than straddling outer borders like sticky tabs.
+   - **Vary visual morphology**: Combine standard rounded modules with white inner formula/micro-chart cards, decision diamonds, cylinders, circular loops, or a clean white bottom quantitative curve panel (on Complex figures) — never render every single component as an identical rectangular box.
    - Align sibling rows to equal height and sibling columns to equal width; maintain 20%–30% internal zone whitespace; avoid awkward dead voids `> 3cm×2cm` (thin wires do not count as fill).
 
 ### Zero-Step Measurement for Reference Figure Replication

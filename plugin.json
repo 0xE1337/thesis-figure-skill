@@ -1,0 +1,17 @@
+{
+  "name": "thesis-figure-skill",
+  "displayName": "Thesis Figure Suite",
+  "version": "4.0.0",
+  "description": "Composable 4-skill academic figure workflow suite: pre-draw design grilling (thesis-figure-grill), by-construction LaTeX/TikZ diagrams (thesis-figure-skill), zero-LaTeX editable draw.io roadmaps (thesis-drawio), and independent quantitative figure review (thesis-figure-review).",
+  "author": {
+    "name": "0xE1337",
+    "url": "https://github.com/0xE1337"
+  },
+  "homepage": "https://github.com/0xE1337/thesis-figure-skill",
+  "repository": "https://github.com/0xE1337/thesis-figure-skill",
+  "suggestedPrompts": [
+    "Grill me with thesis-figure-grill to plan my paper's main figure before drawing",
+    "Draw a publication-grade LaTeX/TikZ architecture diagram or editable draw.io roadmap for my draft",
+    "Review my existing paper figure with thesis-figure-review for overlaps, print font size, and visual hierarchy"
+  ]
+}

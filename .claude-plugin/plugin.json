@@ -1,0 +1,22 @@
+{
+  "name": "thesis-figure-skill",
+  "version": "4.0.0",
+  "description": "Composable 4-skill academic figure workflow suite: pre-draw design grilling (thesis-figure-grill), LaTeX/TikZ diagrams (thesis-figure-skill), zero-LaTeX editable draw.io roadmaps (thesis-drawio), and independent figure review (thesis-figure-review).",
+  "author": {
+    "name": "0xE1337",
+    "url": "https://github.com/0xE1337"
+  },
+  "homepage": "https://github.com/0xE1337/thesis-figure-skill",
+  "repository": "https://github.com/0xE1337/thesis-figure-skill",
+  "license": "MIT",
+  "keywords": [
+    "academic",
+    "thesis",
+    "latex",
+    "tikz",
+    "drawio",
+    "figures",
+    "review",
+    "grilling"
+  ]
+}

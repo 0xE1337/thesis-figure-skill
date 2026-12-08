@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Minimal Mode F Positive" id="pos-roadmap">
+    <mxGraphModel dx="1060" dy="420" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1060" pageHeight="420" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <!-- Layer 1: Background -->
+        <mxCell id="tier1_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#93C5FD;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="106" width="892" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="tier2_bg" value="" style="rounded=1;absoluteArcSize=1;arcSize=18;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#F59E0B;strokeWidth=1.5;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="264" width="892" height="120" as="geometry"/>
+        </mxCell>
+        <!-- Layer 2: Edges -->
+        <mxCell id="e1" value="" style="edgeStyle=none;rounded=0;html=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;sourcePerimeterSpacing=4;targetPerimeterSpacing=4;strokeColor=#1565C0;strokeWidth=2.4;endArrow=classic;endFill=1;endSize=8;" edge="1" parent="1" source="tier1_bg" target="tier2_bg">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <!-- Layer 3: Foreground -->
+        <mxCell id="title_bar" value="可编辑技术路线图最小正例" style="rounded=1;absoluteArcSize=1;arcSize=16;whiteSpace=wrap;html=1;fillColor=#1565C0;gradientColor=#0D47A1;gradientDirection=south;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=21;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="84" y="24" width="892" height="58" as="geometry"/>
+        </mxCell>
+        <mxCell id="nav_l1" value="研&lt;br&gt;究&lt;br&gt;背&lt;br&gt;景" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#1565C0;strokeColor=#0D47A1;strokeWidth=1;fontColor=#FFFFFF;fontSize=15;fontStyle=1;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="28" y="106" width="38" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="c1" value="&lt;b&gt;多源感知融合&lt;/b&gt;&lt;br&gt;异构数据采集与时序同步" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;strokeWidth=1.4;fontColor=#1E293B;fontSize=14;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="104" y="122" width="416" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="c2" value="&lt;b&gt;边云协同推理&lt;/b&gt;&lt;br&gt;轻量化模型部署与实时决策" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#60A5FA;strokeWidth=1.4;fontColor=#1E293B;fontSize=14;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="540" y="122" width="416" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;关键科学问题&lt;/b&gt;&lt;br&gt;动态拓扑下的低时延高精度融合约束" style="rounded=1;absoluteArcSize=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#FBBF24;strokeWidth=1.4;fontColor=#1E293B;fontSize=14;spacing=6;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="104" y="280" width="852" height="88" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

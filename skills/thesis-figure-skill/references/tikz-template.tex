@@ -22,6 +22,8 @@
     \IfFontExistsTF{Noto Sans CJK SC}{\setCJKmainfont{Noto Sans CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{%
       \IfFontExistsTF{Microsoft YaHei}{\setCJKmainfont{Microsoft YaHei}\setCJKsansfont{Microsoft YaHei}}{%
         \IfFontExistsTF{FandolHei}{\setCJKmainfont{FandolHei}\setCJKsansfont{FandolHei}}{}}}}}
+% Prevent stretched CJK inter-character tracking inside narrow text-width nodes
+\xeCJKsetup{CJKglue=\hskip 0pt}
 
 % bending is REQUIRED so arrowheads align cleanly on bent/rounded paths
 \usetikzlibrary{arrows.meta, bending, positioning, fit, backgrounds, calc, matrix, chains, shapes.geometric}

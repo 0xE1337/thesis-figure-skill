@@ -1,0 +1,19 @@
+{
+  "name": "thesis-figure-skill",
+  "owner": {
+    "name": "0xE1337",
+    "url": "https://github.com/0xE1337"
+  },
+  "metadata": {
+    "description": "Composable 4-skill academic figure workflow suite for AI agents (grill -> TikZ / draw.io -> independent review).",
+    "version": "4.0.0"
+  },
+  "plugins": [
+    {
+      "name": "thesis-figure-skill",
+      "source": "./",
+      "description": "4-skill academic figure suite: thesis-figure-grill, thesis-figure-skill (LaTeX/TikZ), thesis-drawio (zero-LaTeX editable roadmaps), and thesis-figure-review (zero-LaTeX independent referee).",
+      "version": "4.0.0"
+    }
+  ]
+}
